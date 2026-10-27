@@ -1,5 +1,5 @@
 {
-  "comment": "Same tree as app/basic/fs/lfs1/tree.json. Earlier branches win, re-checked every tick.",
+  "comment": "Same tree as examples/zephyr/tree.json. Earlier branches win, re-checked every tick.",
   "root": {
     "type": "reactive_fallback",
     "children": [
