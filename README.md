@@ -10,11 +10,16 @@ include/orchard/orchard_json.h  JSON tree loader
 include/orchard/orchard_port.h  clock + file loading (per OS)
 src/port_zephyr.c               Zephyr kernel + fs API (no POSIX layer)
 src/port_posix.c                POSIX.1-2008: clock_gettime, open/read
+examples/zephyr/                Raspberry Pi Pico: buttons + PWM LEDs
 examples/posix/                 terminal demo with simulated buttons/LEDs
+docs/                           tree format, C API, platforms, formats
 ```
 
 The core files (`orchard.c`, `orchard_json.c`) depend only on `<string.h>`.
 The port files are optional helpers.
+
+Documentation: [docs/](docs/README.md). Start with the
+[tree format](docs/tree-format.md).
 
 ## Node types
 
@@ -68,7 +73,11 @@ CONFIG_ORCHARD=y
 CONFIG_FILE_SYSTEM=y   # only for orchard_load_json_file()
 ```
 
-See `app/basic` in the parent project for a GPIO/PWM-LED example.
+See [examples/zephyr](examples/zephyr) for a GPIO/PWM-LED example:
+
+```sh
+west build -b rpi_pico external/orchard/examples/zephyr
+```
 
 ## POSIX
 
