@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+
+if(CONFIG_ORCHARD)
+  set(ORCHARD_DIR ${CMAKE_CURRENT_LIST_DIR}/..)
+
+  zephyr_include_directories(${ORCHARD_DIR}/include)
+  zephyr_library()
+  zephyr_library_sources(
+    ${ORCHARD_DIR}/src/orchard.c
+    ${ORCHARD_DIR}/src/orchard_json.c
+    ${ORCHARD_DIR}/src/port_common.c
+    ${ORCHARD_DIR}/src/port_zephyr.c
+  )
+endif()

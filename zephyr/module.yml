@@ -1,0 +1,4 @@
+name: orchard
+build:
+  cmake: zephyr
+  kconfig: zephyr/Kconfig

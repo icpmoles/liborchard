@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config ORCHARD
+	bool "Orchard behavior tree runtime"
+	help
+	  Small behavior tree runtime with a JSON tree loader. Trees are loaded
+	  into a caller-owned node pool, nothing is allocated from the heap.
+	  Loading trees from files needs CONFIG_FILE_SYSTEM.
