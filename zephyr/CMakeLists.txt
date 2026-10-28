@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 
 if(CONFIG_ORCHARD)
   set(ORCHARD_DIR ${CMAKE_CURRENT_LIST_DIR}/..)

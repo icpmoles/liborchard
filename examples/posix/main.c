@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
  *
  * POSIX demo: simulated buttons and LEDs driven by a tree loaded from JSON.
  *

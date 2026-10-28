@@ -22,7 +22,9 @@ The core files (`orchard.c`, `orchard_json.c`) depend only on `<string.h>`.
 optional helpers.
 
 Documentation: [docs/](docs/README.md). Start with the
-[tree format](docs/tree-format.md).
+[tree format](docs/tree-format.md). An HTML and PDF version with the API
+reference is built with Doxygen in a container, see
+[Building the documentation](docs/README.md#building-the-documentation).
 
 ## Node types
 
@@ -103,3 +105,7 @@ cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \
 ```
 
 The QNX build has not been tested yet.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

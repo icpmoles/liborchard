@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
  *
  * POSIX.1-2008 port: only clock_gettime(CLOCK_MONOTONIC) and open/read, so it
  * builds on glibc (Ubuntu), musl and QNX Neutrino alike.

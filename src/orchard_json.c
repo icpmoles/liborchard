@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
  *
  * Recursive descent JSON reader that builds orchard nodes directly, without
  * an intermediate DOM.

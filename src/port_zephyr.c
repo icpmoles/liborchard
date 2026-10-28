@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
  *
  * Zephyr port: kernel uptime and the native file system API (fs_open/fs_read),
  * so it needs no POSIX layer.

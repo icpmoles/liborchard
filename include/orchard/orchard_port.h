@@ -1,9 +1,14 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
+ */
+
+/**
+ * @file
+ * @brief OS services: monotonic clock and file loading.
  *
- * OS services used by orchard. Implemented in src/port_zephyr.c (Zephyr
- * kernel and file system APIs) and src/port_posix.c (POSIX.1-2008: Linux,
- * QNX, ...). The core does not need these, they are a convenience.
+ * Implemented in src/port_zephyr.c (Zephyr kernel and file system APIs) and
+ * src/port_posix.c (POSIX.1-2008: Linux, QNX, ...). The core does not need
+ * these, they are a convenience.
  */
 
 #ifndef ORCHARD_ORCHARD_PORT_H_
@@ -18,20 +23,31 @@
 extern "C" {
 #endif
 
-/* Monotonic milliseconds, wraps around after ~49 days */
+/** @brief Monotonic milliseconds, wraps around after ~49 days. */
 uint32_t orchard_port_now_ms(void);
 
-/*
- * Read the file at `path` into `buf` (at most `cap` bytes). Returns the
- * number of bytes read, or a negative errno value. A file larger than `cap`
- * is an error (-EFBIG), not silently truncated.
+/**
+ * @brief Read a whole file into a buffer.
+ *
+ * @param path File to read.
+ * @param buf  Destination buffer.
+ * @param cap  Size of `buf` in bytes.
+ * @return Number of bytes read, or a negative errno value. A file larger than
+ *         `cap` is an error (-EFBIG), not silently truncated.
  */
 long orchard_port_read_file(const char *path, char *buf, size_t cap);
 
-/*
- * orchard_port_read_file() + orchard_load_json(). Returns 0 on success, a
- * negative errno value if the file could not be read (err->msg is set to a
- * short description), or -1 if it is not a valid tree.
+/**
+ * @brief orchard_port_read_file() + orchard_load_json().
+ *
+ * @param tree Tree set up with orchard_init().
+ * @param path Tree file to load.
+ * @param buf  Scratch buffer for the file contents, free again on return.
+ * @param cap  Size of `buf` in bytes.
+ * @param err  Reason of the failure, may be NULL.
+ * @return 0 on success, a negative errno value if the file could not be read
+ *         (err->msg is set to a short description), or -1 if it is not a
+ *         valid tree.
  */
 int orchard_load_json_file(struct orchard_tree *tree, const char *path, char *buf, size_t cap,
 			   struct orchard_json_error *err);

@@ -11,3 +11,18 @@ Examples:
 - [examples/zephyr](../examples/zephyr): Raspberry Pi Pico, 3 buttons and 5 PWM LEDs,
   tree compiled into the image
 - [examples/posix](../examples/posix): the same tree in a terminal, buttons simulated from stdin
+
+## Building the documentation
+
+These pages and the API reference from the headers are built with Doxygen, into HTML
+(`public/index.html`) and PDF (`public/orchard.pdf`). The toolchain is defined in
+`docs/Dockerfile`; from the repository root:
+
+```sh
+docker build -t orchard-docs docs
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-docs
+```
+
+With `doxygen`, `graphviz` and LaTeX installed locally, `docs/build-docs.sh` does the
+same without the container. API comments in `include/orchard/` use `/** ... */` with
+`@brief`, `@param` and `@return`.

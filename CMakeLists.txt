@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 #
 # Standalone POSIX build (Linux, QNX, ...). Zephyr builds use zephyr/CMakeLists.txt.
 #

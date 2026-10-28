@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
  *
  * MCUmgr group for orchard trees: structure, last-tick status, reload.
  */

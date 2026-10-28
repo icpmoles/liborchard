@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
  *
  * Zephyr example: buttons (sw0..sw2) and PWM LEDs (pwm-led0..4) driven by
  * the behavior tree in tree.json, which is compiled into the image.
