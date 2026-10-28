@@ -10,7 +10,7 @@
 
 ## Examples
 
-Both examples run the same tree: hold button 0 and LED 1 blinks fast, hold button 1
+All the examples run the same tree: hold button 0 and LED 1 blinks fast, hold button 1
 (but not button 2) and LEDs 2 and 3 turn on, otherwise LED 0 blinks slowly as a
 heartbeat. The [worked example](tree-format.md#worked-example) explains it tick by tick.
 
@@ -18,6 +18,8 @@ heartbeat. The [worked example](tree-format.md#worked-example) explains it tick 
   and LEDs on PWM, with the tree compiled into the image and a shell to simulate buttons
 - [examples/posix](../examples/posix/README.md): in a terminal on Linux or QNX, with
   simulated buttons and LEDs, the tree read from a file and reloadable while it runs
+- [examples/cpp](../examples/cpp/README.md): the same tree from C++, with member functions
+  as leaves, exceptions stopped at the C boundary, and a scripted run on a simulated clock
 - [examples/common](../examples/common/README.md): the same tree built in C, used by both
   examples as an alternative to the JSON file
 

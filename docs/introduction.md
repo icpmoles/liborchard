@@ -17,6 +17,7 @@ src/port_zephyr.c                 Zephyr kernel + fs API (no POSIX layer)
 src/port_posix.c                  POSIX.1-2008: clock_gettime, open/read
 examples/zephyr/                  Raspberry Pi Pico: buttons + PWM LEDs
 examples/posix/                   terminal demo with simulated buttons/LEDs
+examples/cpp/                     C++ example: member functions as leaves, scripted run
 examples/common/                  the example tree built in C, used by both examples
 scripts/                          draw tree files (CLI, Doxygen filter, Sphinx directive)
 docs/                             tree format, C API, platforms, formats, SMP
@@ -68,7 +69,8 @@ for (;;) {
 Leaf names are resolved when the tree is loaded, so an unknown name is a load
 error and not a runtime failure. The loader keeps no strings: the file buffer
 can be reused once loading returns. On a Cortex-M a node is 28 bytes. The
-[C API](api.md) page covers leaves, halting, reporting and threads.
+[C API](api.md) page covers leaves, halting, reporting and threads. The headers also
+work from C++, see [Using from C++](api.md#using-from-c).
 
 A tree that never changes can also be built in C, with nested calls that mirror the
 file, and without linking the JSON parser:
@@ -108,6 +110,7 @@ west build -b rpi_pico external/orchard/examples/zephyr
 cmake -B build && cmake --build build
 ./build/orchard_demo examples/posix/tree.json
 ./build/orchard_demo --code       # the same tree, built in C
+./build/orchard_cpp_demo          # the C++ example, if a C++ compiler is found
 ```
 
 Type `0`/`1`/`2` and Enter to toggle a simulated button, `t` to print the

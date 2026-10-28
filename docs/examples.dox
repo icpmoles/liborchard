@@ -47,6 +47,13 @@
  */
 
 /**
+ * @example cpp/main.cpp
+ * C++ example: member functions as leaves through a template adapter that
+ * stops exceptions, a simulated clock, and a scripted timeline of button
+ * presses. See the C++ example README.
+ */
+
+/**
  * @example common/example_tree.c
  * The example tree built in C with orchard_build.h, shared by both examples.
  */

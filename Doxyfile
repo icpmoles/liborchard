@@ -35,6 +35,7 @@ INPUT                  = README.md \
                          docs \
                          examples/zephyr/README.md \
                          examples/posix/README.md \
+                         examples/cpp/README.md \
                          examples/common/README.md \
                          include/orchard
 FILE_PATTERNS          = *.h *.md *.dox

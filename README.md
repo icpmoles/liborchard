@@ -31,7 +31,7 @@ device behaves differently, without rebuilding the firmware.
   the file buffer.
 - **Small, portable core.** C99, depending only on the freestanding headers and
   `<string.h>`. The OS is reached through two functions, a monotonic clock and a file
-  read, and both are optional.
+  read, and both are optional. The headers work from C++ as they are.
 - **Errors at load time, not at run time.** Unknown node types, unknown leaf names and
   malformed trees are rejected with a line, a column and a message. Leaf names are
   resolved to function pointers once, so a tick never compares strings.
@@ -51,8 +51,9 @@ device behaves differently, without rebuilding the firmware.
 - [Documentation](docs/README.md): tree format, C API, platforms, serialization formats
   and the SMP group. An HTML and PDF version with the API reference is built with
   Doxygen, see [Building the documentation](docs/README.md#building-the-documentation).
-- Examples: [examples/zephyr](examples/zephyr) (Raspberry Pi Pico, buttons and PWM LEDs)
-  and [examples/posix](examples/posix) (the same tree in a terminal)
+- Examples: [examples/zephyr](examples/zephyr) (Raspberry Pi Pico, buttons and PWM LEDs),
+  [examples/posix](examples/posix) (the same tree in a terminal) and
+  [examples/cpp](examples/cpp) (the same tree from C++)
 
 ### Background
 

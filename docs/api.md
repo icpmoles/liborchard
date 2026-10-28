@@ -268,6 +268,32 @@ Leaves run in the ticking thread. Keep them short: a leaf that blocks delays the
 tree. For slow work, start it in the leaf, return RUNNING, and check for completion on
 later ticks.
 
+## Using from C++
+
+Orchard is compiled as C, and every header declares its functions inside
+`extern "C"`. A C++ program includes the headers and links against the library as it
+is. The headers build without warnings as C++11, C++17 and C++20, with GCC and Clang.
+
+- **Leaves are plain functions.** A leaf is an `orchard_leaf_fn`, so it can be a free
+  function, a static member function or a lambda without captures. For per-object state,
+  pass the object as the `user` pointer of `orchard_init()` and call its methods from an
+  adapter. Lambdas that capture variables cannot be passed.
+- **Exceptions must not leave a leaf.** `orchard_tick()` is C code: an exception thrown
+  through it skips updating the node statuses and leaves the tree inconsistent. Catch
+  everything in the leaf and return `ORCHARD_FAILURE`, and mark the leaf `noexcept`.
+- **Linkage.** Strictly, the C++ standard gives C++ functions a different language
+  linkage than the C function pointers orchard expects. GCC, Clang and MSVC (and QNX's
+  `qcc`, which is GCC) treat them the same. For strict portability, define the leaves
+  inside `extern "C"`.
+- **Memory is still the application's.** `std::array<orchard_node, 64>` works as the
+  pool, passed with `.data()` and `.size()`. Orchard never allocates, so it needs no
+  allocator.
+- **Zephyr.** The same headers work in a Zephyr C++ application (`CONFIG_CPP=y`).
+
+[examples/cpp](../examples/cpp/README.md) puts these together: member functions as leaves
+through a template adapter that catches exceptions, a simulated clock, and a scripted run
+that CMake also uses as a test.
+
 ## Stack and memory
 
 - No heap allocation, anywhere.

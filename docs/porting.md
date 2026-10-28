@@ -74,7 +74,8 @@ QNX Neutrino.
 cmake -B build && cmake --build build
 ```
 
-This builds `liborchard.a` and the `orchard_demo` example. Set
+This builds `liborchard.a`, the `orchard_demo` example and, if CMake finds a C++
+compiler, the `orchard_cpp_demo` C++ example, which `ctest --test-dir build` runs. Set
 `-DORCHARD_BUILD_EXAMPLES=OFF` to build only the library.
 
 To use it from another CMake project:
