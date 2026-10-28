@@ -54,6 +54,18 @@ device behaves differently, without rebuilding the firmware.
 - Examples: [examples/zephyr](examples/zephyr) (Raspberry Pi Pico, buttons and PWM LEDs)
   and [examples/posix](examples/posix) (the same tree in a terminal)
 
+### Background
+
+- Michele Colledanchise and Petter Ögren,
+  [Behavior Trees in Robotics and AI: An Introduction](https://arxiv.org/abs/1709.00084).
+  The standard introduction to behavior trees: the node types, why reactive trees suit
+  robots, and how they compare to state machines.
+- [Behavior tree (artificial intelligence, robotics and control)](https://en.wikipedia.org/wiki/Behavior_tree_%28artificial_intelligence,_robotics_and_control%29)
+  on Wikipedia, a shorter overview.
+
+Orchard's `sequence`, `fallback` and their reactive variants follow the definitions in
+the book.
+
 ### License
 
 MIT, see [LICENSE](./LICENSE).
