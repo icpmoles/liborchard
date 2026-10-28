@@ -183,23 +183,20 @@ caught by the loader.
 
 ### In Doxygen documentation
 
-The figure above is drawn from `examples/zephyr/tree.json` on every documentation build.
-`scripts/doxygen_orchard.py` is a Doxygen input filter (`FILTER_PATTERNS` in the
-Doxyfile) that replaces a line like this, in any Markdown page:
+The figure above is drawn from `examples/zephyr/tree.json` on every documentation build,
+so it always matches the file. To draw a tree in a Markdown page, put a line like this
+on its own:
 
 ```
 \orchardtree ../examples/zephyr/tree.json "Caption"
 ```
 
-with a Graphviz figure of the tree. The path is relative to the page and the caption is
-optional. Lines inside code blocks are left alone. An invalid tree is printed as a
-Doxygen warning and shown as a warning box in the page. The filter needs `python3`,
-which the container in `docs/Dockerfile` installs.
+Doxygen then shows a figure of that tree in its place. The path is relative to the page
+and the caption is optional. If the tree is invalid, the build prints a warning and the
+page shows the error instead of the figure.
 
-The same filter fixes links that work in the repository but not in Doxygen's output:
-links to a section of another page (`api.md#building-a-tree-in-code`), to an example
-folder (its README), and to an example source file (its page under "Examples"). The
-pages keep plain Markdown links.
+This is done by `scripts/doxygen_orchard.py`, a Doxygen input filter (`FILTER_PATTERNS`
+in the Doxyfile) that needs `python3`. The container in `docs/Dockerfile` installs it.
 
 ### In Sphinx documentation
 

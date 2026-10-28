@@ -42,6 +42,13 @@ Figures are Graphviz sources in `docs/figures/`, included in the pages with
 `\dotfile name.dot "caption"`. Doxygen renders them to SVG for HTML and PDF for the PDF;
 preview one with `dot -Tsvg docs/figures/layers.dot -o layers.svg`.
 
+Every Markdown page goes through `scripts/doxygen_orchard.py` before Doxygen reads it.
+It draws `\orchardtree` lines as figures (see [Drawing a tree](tree-format.md#drawing-a-tree)),
+and fixes links that work in the repository but not in Doxygen's output: links to a
+section of another page (`api.md#building-a-tree-in-code`), to an example folder (its
+README) and to an example source file (its page under "Examples"). So keep writing plain
+Markdown links. Lines inside code blocks are left alone.
+
 The source files of the examples are listed in `docs/examples.dox`, one `@example` block
 each, and appear under "Examples" with every orchard call linked to its reference. Add a
 block there for a new example file. The example READMEs are pages of their own, listed in
