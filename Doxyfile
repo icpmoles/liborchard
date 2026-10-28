@@ -72,3 +72,7 @@ CALL_GRAPH             = NO
 CALLER_GRAPH           = NO
 INCLUDE_GRAPH          = YES
 INCLUDED_BY_GRAPH      = YES
+DOTFILE_DIRS           = docs/figures
+
+# Expands \orchardtree lines in pages into figures, see scripts/doxygen_orchard.py
+FILTER_PATTERNS        = *.md=scripts/doxygen_orchard.py

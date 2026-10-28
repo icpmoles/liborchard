@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MIT
+// Orchard's layers: only the port touches the OS, only the application touches hardware.
+digraph layers {
+	graph [rankdir=TB, nodesep=0.35, ranksep=0.35, fontname="Helvetica", fontsize=10];
+	node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+	       color="#888888", margin="0.15,0.07"];
+	edge  [fontname="Helvetica", fontsize=9, color="#555555", arrowsize=0.7];
+
+	app    [label="Application\nmain loop, leaf callbacks", fillcolor="#e8f0fe", color="#6c8ebf"];
+	hw     [label="GPIO, PWM, sensors\n(or stdin on POSIX)", fillcolor="#e8f0fe", color="#6c8ebf"];
+
+	core   [label="Orchard core\norchard.c  orchard_json.c  orchard_report.c\nC99, no OS calls, no heap",
+	        fillcolor="#e9f5e9", color="#82b366"];
+
+	port   [label="orchard_port.h\norchard_port_now_ms()\norchard_port_read_file()",
+	        fillcolor="#fff4e0", color="#d6a54a"];
+	pz     [label="port_zephyr.c", fillcolor="#fff4e0", color="#d6a54a"];
+	pp     [label="port_posix.c", fillcolor="#fff4e0", color="#d6a54a"];
+
+	zos    [label="Zephyr\nk_uptime_get_32()\nfs_open(), fs_read()", fillcolor="#f2f2f2"];
+	pos    [label="Linux, QNX\nclock_gettime()\nopen(), read()", fillcolor="#f2f2f2"];
+
+	app  -> core [label=" orchard_tick(),\n orchard_load_json()"];
+	app  -> core [label=" leaf\n callbacks", style=dashed, dir=back];
+	app  -> hw   [label=" drivers"];
+	app  -> port [label=" orchard_load_json_file(),\n clock for orchard_init()"];
+	port -> pz   [label=" Zephyr build"];
+	port -> pp   [label=" POSIX build"];
+	pz   -> zos;
+	pp   -> pos;
+
+	{rank=same; app; hw;}
+	{rank=same; core; port;}
+}

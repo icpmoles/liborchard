@@ -1,13 +1,35 @@
 # Platforms
 
+## What the port is for
+
 The core (`src/orchard.c`, `src/orchard_json.c`) is C99 and uses only `<string.h>`,
-`<stdint.h>`, `<stdbool.h>` and `<stddef.h>`. The rest is in two small port files that
-provide the functions in `orchard_port.h`:
+`<stdint.h>`, `<stdbool.h>` and `<stddef.h>`. It never calls the operating system. The
+two things it needs from one, a clock and a way to read the tree file, are behind
+`orchard_port.h`, the OS abstraction layer. Each OS has one small file that implements
+it, and a build compiles exactly one of them.
+
+\dotfile layers.dot "Only the port calls the OS. Only the application touches the hardware."
+
+The port does **not** cover inputs and outputs. Buttons, LEDs and motors are reached by
+the leaf callbacks, which belong to the application and call whatever driver it uses
+(Zephyr GPIO, a Linux character device, stdin in the POSIX example). That is why the same
+tree file runs unchanged on a board and in a terminal: only the leaf table differs.
 
 | function                   | used by                   |
 |----------------------------|---------------------------|
 | `orchard_port_now_ms()`    | `wait` nodes, through the `now_ms` pointer in `orchard_init()` |
 | `orchard_port_read_file()` | `orchard_load_json_file()` (in `src/port_common.c`) |
+
+These are the only two places where orchard reaches the OS:
+
+\dotfile port-calls.dot "Calls that go through the port while loading and while ticking."
+
+- While **loading**, `orchard_load_json_file()` reads the file through the port into the
+  application's buffer, then hands the buffer to the parser. After that the tree lives
+  in the node pool and the file is no longer needed.
+- While **ticking**, the core calls the port only for `wait` nodes, and only through the
+  `now_ms` pointer that the application passed to `orchard_init()`. Leaves are called
+  directly, without the port in between.
 
 Both are optional: pass your own clock to `orchard_init()` and load with
 `orchard_load_json()`, and you need no port at all.

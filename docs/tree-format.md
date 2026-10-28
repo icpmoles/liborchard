@@ -154,6 +154,65 @@ reactive_fallback
    └─ led_on 0, wait 500, led_off 0, wait 500
 ```
 
+\orchardtree ../examples/zephyr/tree.json "The example tree. Composites in green, actions in blue boxes, conditions in blue ellipses, waits in grey. Children are ticked left to right."
+
+## Drawing a tree
+
+`scripts/orchard_tree.py` draws any tree file like the figure above. It needs only
+Python 3, plus Graphviz to render images:
+
+```sh
+scripts/orchard_tree.py tree.json -o tree.svg     # or .png, .pdf
+scripts/orchard_tree.py tree.json > tree.dot      # DOT source
+```
+
+`--no-comments` leaves out the `"comment"` keys. The script runs the same checks as
+the loader, so it also works as a quick lint: an invalid file prints the error with the
+path of the node (`root.children[1]: invert needs exactly one child`) and exits with
+status 1. It does not know the application's leaf names, so an unknown leaf name is only
+caught by the loader.
+
+### In Doxygen documentation
+
+The figure above is drawn from `examples/zephyr/tree.json` on every documentation build.
+`scripts/doxygen_orchard.py` is a Doxygen input filter (`FILTER_PATTERNS` in the
+Doxyfile) that replaces a line like this, in any Markdown page:
+
+```
+\orchardtree ../examples/zephyr/tree.json "Caption"
+```
+
+with a `\dot` figure of the tree. The path is relative to the page and the caption is
+optional. Lines inside code blocks are left alone. An invalid tree is printed as a
+Doxygen warning and shown as a warning box in the page. The filter needs `python3`,
+which the container in `docs/Dockerfile` installs.
+
+### In Sphinx documentation
+
+`scripts/sphinx_orchard.py` is a Sphinx extension with an `orchard-tree` directive, for
+projects that document their trees with Sphinx (for example next to Zephyr's docs). In
+`conf.py`:
+
+```python
+sys.path.insert(0, "path/to/orchard/scripts")
+extensions = ["sphinx_orchard"]
+graphviz_output_format = "svg"
+```
+
+Then in a page:
+
+```rst
+.. orchard-tree:: ../app/tree.json
+   :caption: Main behavior tree
+   :align: center
+```
+
+The path is relative to the page (or to the source directory if it starts with `/`), and
+the page is rebuilt when the tree file changes. The figure is drawn by
+`sphinx.ext.graphviz`, which the extension loads, so it works in HTML and LaTeX output.
+Options: `:caption:`, `:align:`, `:alt:`, `:name:`, `:class:` and `:no-comments:`. An
+invalid tree is reported as a build warning with the same message as the script.
+
 - With no button pressed, the first two branches fail on their condition, and the idle
   sequence runs. It is a memory `sequence`, so it resumes in the middle of its waits
   instead of turning the LEDs off on every tick.

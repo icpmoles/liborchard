@@ -26,14 +26,16 @@ orchard_init(&tree, pool, ARRAY_SIZE(pool), leaves, ARRAY_SIZE(leaves),
 	     &my_context, orchard_port_now_ms);
 ```
 
-- **`pool`** holds every node of the loaded tree. One JSON node object uses one pool
+\dotfile init.dot "orchard_init() only stores pointers: the application owns all the memory."
+
+- <b>`pool`</b> holds every node of the loaded tree. One JSON node object uses one pool
   entry. A node is 28 bytes on 32-bit targets. `orchard_node_count()` returns how many
   entries the current tree uses.
-- **`leaves`** is the table of callbacks that tree files can name. Orchard keeps a
+- <b>`leaves`</b> is the table of callbacks that tree files can name. Orchard keeps a
   pointer to it, so it must stay valid (a `static const` array is the usual choice).
-- **`my_context`** is passed to every leaf as `user`. Pass `NULL` if the leaves use
+- <b>`my_context`</b> is passed to every leaf as `user`. Pass `NULL` if the leaves use
   globals.
-- **`now_ms`** is the clock for `wait` nodes. Use `orchard_port_now_ms` from the port, or
+- <b>`now_ms`</b> is the clock for `wait` nodes. Use `orchard_port_now_ms` from the port, or
   your own function returning monotonic milliseconds (wraparound is handled).
 
 ## Loading

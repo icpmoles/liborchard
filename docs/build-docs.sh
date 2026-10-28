@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Build the documentation into public/: HTML at public/index.html, PDF at
-# public/orchard.pdf. Needs doxygen, graphviz and a LaTeX installation; the
+# public/orchard.pdf. Needs doxygen, graphviz, python3 and a LaTeX installation; the
 # container in docs/Dockerfile has all of them.
 
 set -eu

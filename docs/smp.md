@@ -20,10 +20,10 @@ static K_MUTEX_DEFINE(tree_lock);
 orchard_mgmt_attach(&tree, &tree_lock, request_reload);
 ```
 
-- **`tree_lock`** must be held whenever the application ticks, loads or halts the tree.
+- <b>`tree_lock`</b> must be held whenever the application ticks, loads or halts the tree.
   The SMP handlers take it while they read, so they never see a tree in the middle of a
   tick or a reload. They wait at most 100 ms for it and answer `busy` (rc 10) otherwise.
-- **`request_reload`** is called by the reload command, from the SMP thread. It should
+- <b>`request_reload`</b> is called by the reload command, from the SMP thread. It should
   only ask the ticking thread to reload, for example by setting a flag. Pass `NULL` to
   answer reload requests with `not supported`.
 

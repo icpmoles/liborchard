@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: MIT
 #
-# Documentation toolchain: Doxygen, Graphviz and LaTeX for the PDF.
+# Documentation toolchain: Doxygen, Graphviz, Python (figures of tree files) and LaTeX
+# for the PDF.
 #
 #   docker build -t orchard-docs docs
 #   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-docs
 #
 # Run from the repository root. Output goes to public/.
 
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -17,6 +18,7 @@ RUN apt-get update \
 	graphviz \
 	make \
 	git \
+	python3 \
 	ghostscript \
 	texlive-latex-base \
 	texlive-latex-recommended \
