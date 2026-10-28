@@ -8,11 +8,18 @@
 - [Platforms](porting.md): Zephyr, POSIX (Linux, QNX), and adding a new port
 - [SMP group](smp.md): read the tree and its live status from a host over MCUmgr
 
-Examples:
+## Examples
 
-- [examples/zephyr](../examples/zephyr): Raspberry Pi Pico, 3 buttons and 5 PWM LEDs,
-  tree compiled into the image
-- [examples/posix](../examples/posix): the same tree in a terminal, buttons simulated from stdin
+Both examples run the same tree: hold button 0 and LED 1 blinks fast, hold button 1
+(but not button 2) and LEDs 2 and 3 turn on, otherwise LED 0 blinks slowly as a
+heartbeat. The [worked example](tree-format.md#worked-example) explains it tick by tick.
+
+- [examples/zephyr](../examples/zephyr/README.md): on a Raspberry Pi Pico, buttons on GPIO
+  and LEDs on PWM, with the tree compiled into the image and a shell to simulate buttons
+- [examples/posix](../examples/posix/README.md): in a terminal on Linux or QNX, with
+  simulated buttons and LEDs, the tree read from a file and reloadable while it runs
+- [examples/common](../examples/common/README.md): the same tree built in C, used by both
+  examples as an alternative to the JSON file
 
 ## Building the documentation
 
@@ -34,6 +41,11 @@ same without the container. API comments in `include/orchard/` use `/** ... */` 
 Figures are Graphviz sources in `docs/figures/`, included in the pages with
 `\dotfile name.dot "caption"`. Doxygen renders them to SVG for HTML and PDF for the PDF;
 preview one with `dot -Tsvg docs/figures/layers.dot -o layers.svg`.
+
+The source files of the examples are listed in `docs/examples.dox`, one `@example` block
+each, and appear under "Examples" with every orchard call linked to its reference. Add a
+block there for a new example file. The example READMEs are pages of their own, listed in
+`INPUT` in the Doxyfile.
 
 The HTML navigation has a "PDF version" entry, from `docs/DoxygenLayout.xml`. That file
 is Doxygen's default layout (`doxygen -l`) plus that one line; regenerate it the same way

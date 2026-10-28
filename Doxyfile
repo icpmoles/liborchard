@@ -33,8 +33,11 @@ INPUT                  = README.md \
                          docs/README.md \
                          docs/introduction.md \
                          docs \
+                         examples/zephyr/README.md \
+                         examples/posix/README.md \
+                         examples/common/README.md \
                          include/orchard
-FILE_PATTERNS          = *.h *.md
+FILE_PATTERNS          = *.h *.md *.dox
 RECURSIVE              = NO
 USE_MDFILE_AS_MAINPAGE = ./README.md
 # docs/README.md is a page of its own, not the documentation of the docs/ directory

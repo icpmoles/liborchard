@@ -196,6 +196,11 @@ optional. Lines inside code blocks are left alone. An invalid tree is printed as
 Doxygen warning and shown as a warning box in the page. The filter needs `python3`,
 which the container in `docs/Dockerfile` installs.
 
+The same filter fixes links that work in the repository but not in Doxygen's output:
+links to a section of another page (`api.md#building-a-tree-in-code`), to an example
+folder (its README), and to an example source file (its page under "Examples"). The
+pages keep plain Markdown links.
+
 ### In Sphinx documentation
 
 `scripts/sphinx_orchard.py` is a Sphinx extension with an `orchard-tree` directive, for

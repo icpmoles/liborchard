@@ -1,0 +1,57 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Source files of the examples, listed under "Examples" in the HTML and the
+ * PDF. Paths are relative to EXAMPLE_PATH (examples/). Each example's README
+ * is a page of its own.
+ */
+
+/**
+ * @example posix/main.c
+ * POSIX demo: simulated buttons and LEDs, the tree loaded from a file with
+ * orchard_load_json_file() and reloaded on request, the status printed with
+ * orchard_print(). See the POSIX example README.
+ */
+
+/**
+ * @example posix/tree.json
+ * The tree loaded by the POSIX demo.
+ */
+
+/**
+ * @example zephyr/src/main.c
+ * Zephyr example: leaves on GPIO buttons and PWM LEDs from the devicetree, the
+ * tree compiled into the image and loaded with orchard_load_json(), or built in
+ * C with CONFIG_EXAMPLE_TREE_CODE. See the Zephyr example README.
+ */
+
+/**
+ * @example zephyr/tree.json
+ * The tree compiled into the Zephyr example image.
+ */
+
+/**
+ * @example zephyr/prj.conf
+ * Kconfig settings of the Zephyr example.
+ */
+
+/**
+ * @example zephyr/CMakeLists.txt
+ * Build of the Zephyr example: compiles tree.json into the image, or adds the
+ * tree built in C.
+ */
+
+/**
+ * @example zephyr/Kconfig
+ * The example's own option, CONFIG_EXAMPLE_TREE_CODE.
+ */
+
+/**
+ * @example common/example_tree.c
+ * The example tree built in C with orchard_build.h, shared by both examples.
+ */
+
+/**
+ * @example common/example_tree.h
+ * Declaration of example_tree_build().
+ */
