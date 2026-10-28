@@ -36,6 +36,7 @@ static const struct {
 	{"invert", ORCHARD_INVERT},
 	{"wait", ORCHARD_WAIT},
 	{"action", ORCHARD_LEAF},
+	/* Same node type, the flag only changes how it is reported */
 	{"condition", ORCHARD_LEAF},
 };
 
@@ -193,6 +194,7 @@ static struct orchard_node *new_node(struct parser *ps)
 	}
 	node = &tree->pool[tree->used++];
 	memset(node, 0, sizeof(*node));
+	node->status = ORCHARD_IDLE;
 	return node;
 }
 
@@ -229,7 +231,7 @@ static bool resolve_leaf(struct parser *ps, struct orchard_node *node, struct st
 	}
 	for (size_t i = 0; i < tree->num_leaves; i++) {
 		if (str_eq(name, tree->leaves[i].name)) {
-			node->fn = tree->leaves[i].fn;
+			node->leaf = &tree->leaves[i];
 			return true;
 		}
 	}
@@ -301,6 +303,9 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 					return fail(ps, "unknown node type");
 				}
 				node->type = (uint8_t)node_types[i].type;
+				if (str_eq(t, "condition")) {
+					node->flags |= ORCHARD_FLAG_CONDITION;
+				}
 				has_type = true;
 			} else if (str_eq(key, "children")) {
 				if (!parse_children(ps, node)) {

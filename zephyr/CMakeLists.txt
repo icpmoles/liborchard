@@ -8,7 +8,9 @@ if(CONFIG_ORCHARD)
   zephyr_library_sources(
     ${ORCHARD_DIR}/src/orchard.c
     ${ORCHARD_DIR}/src/orchard_json.c
+    ${ORCHARD_DIR}/src/orchard_report.c
     ${ORCHARD_DIR}/src/port_common.c
     ${ORCHARD_DIR}/src/port_zephyr.c
   )
+  zephyr_library_sources_ifdef(CONFIG_ORCHARD_MCUMGR ${ORCHARD_DIR}/src/orchard_mgmt.c)
 endif()

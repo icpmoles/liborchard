@@ -5,6 +5,8 @@ Headers:
 - `orchard/orchard.h`: tree, nodes, tick and halt (needed by everything)
 - `orchard/orchard_json.h`: `orchard_load_json()` from a buffer in memory
 - `orchard/orchard_port.h`: clock and `orchard_load_json_file()`, implemented per platform
+- `orchard/orchard_report.h`: walk the tree, read each node's last status, print it
+- `orchard/orchard_mgmt.h`: Zephyr only, serve the tree over SMP ([smp.md](smp.md))
 
 ## Setting up a tree
 
@@ -132,12 +134,71 @@ the tree a branch that does it, or check for it in the application.
 
 Check `arg` in every leaf: it comes from a file, not from the compiler.
 
+## Reporting
+
+Every node remembers the status it returned the last time it ran, and whether it ran
+during the last tick:
+
+```c
+enum orchard_status orchard_node_status(const struct orchard_node *node);
+bool orchard_node_ticked(const struct orchard_node *node);
+```
+
+The status is `ORCHARD_IDLE` for a node that never ran, or that was halted while it was
+RUNNING. Nodes that did not run during the last tick keep their old status, so together
+the two values show both the current path and what happened before. `tree->ticks` counts
+ticks since the tree was loaded, and `tree->gen` changes whenever it is reloaded or
+cleared.
+
+`orchard_report.h` walks the tree and names its nodes:
+
+```c
+void orchard_visit(const struct orchard_tree *tree, orchard_visit_fn fn, void *ctx);
+const char *orchard_node_type_name(const struct orchard_node *node); /* "wait", "condition", ... */
+const char *orchard_node_leaf_name(const struct orchard_node *node); /* "button", or NULL */
+const char *orchard_status_name(enum orchard_status status);         /* "RUNNING", ... */
+```
+
+`orchard_visit()` calls `fn` for every node in pre-order (parent before children), with
+the node's position in that order and its depth.
+
+`orchard_print()` uses it to print one line per node, through a callback so it works with
+`puts`, the Zephyr shell or a log:
+
+```c
+static void print_line(void *ctx, const char *line)
+{
+	puts(line);
+}
+
+orchard_print(&tree, print_line, NULL);
+```
+
+```
+* RUNNING reactive_fallback
+* RUNNING   reactive_sequence
+* SUCCESS     condition button 0
+* RUNNING     sequence
+  SUCCESS       action led_on 1
+* RUNNING       wait 100ms
+  FAILURE   reactive_sequence
+  IDLE      sequence
+```
+
+`*` marks the nodes ticked during the last tick. In this example button 0 is held, so the
+first branch is blinking LED 1 and waiting. The second branch failed on an earlier tick,
+and the idle branch was halted.
+
+`orchard_print()` uses `snprintf()` from `<stdio.h>`. The rest of the core does not need
+stdio, and `orchard_visit()` is enough to build your own report.
+
 ## Threads
 
-A tree is not thread-safe. Tick it, load it and halt it from one thread. The examples
-let the shell set flags or overrides with atomics, and the tree thread acts on them.
-In `app/basic` of the parent project, `bt reload` sets a flag, and the tree thread
-reloads between two ticks.
+A tree is not thread-safe. Tick it, load it, halt it and read its status from one thread,
+or protect all of these with one lock. The examples let the shell set flags or overrides
+with atomics, and the tree thread acts on them. In `app/basic` of the parent project,
+`bt reload` sets a flag and the tree thread reloads between two ticks, while `bt tree`
+and the SMP group take the tree's mutex to read it.
 
 Leaves run in the ticking thread. Keep them short: a leaf that blocks delays the whole
 tree. For slow work, start it in the leaf, return RUNNING, and check for completion on
@@ -147,7 +208,8 @@ later ticks.
 
 - No heap allocation, anywhere.
 - RAM: `sizeof(struct orchard_node)` × pool size, plus one `struct orchard_tree`
-  (about 32 bytes), plus the file buffer if you load from a file.
+  (40 bytes on 32-bit targets), plus the file buffer if you load from a file.
+- Each tick first clears the "ticked" flag of every node, one byte write per node.
 - Stack while loading: the parser recurses once per level of JSON nesting, capped at
   `ORCHARD_JSON_MAX_DEPTH` (24). 2 KiB of thread stack is plenty, even with `-Og`.
 - Stack while ticking: one recursion per tree level, a few dozen bytes each.

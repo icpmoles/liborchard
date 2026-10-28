@@ -19,6 +19,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 add_library(orchard STATIC
   src/orchard.c
   src/orchard_json.c
+  src/orchard_report.c
   src/port_common.c
   src/port_posix.c
 )

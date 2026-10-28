@@ -5,18 +5,21 @@ QNX). Trees are loaded from JSON at runtime into a node pool you provide.
 Orchard never allocates from the heap.
 
 ```
-include/orchard/orchard.h       core: node types, tick, halt
-include/orchard/orchard_json.h  JSON tree loader
-include/orchard/orchard_port.h  clock + file loading (per OS)
-src/port_zephyr.c               Zephyr kernel + fs API (no POSIX layer)
-src/port_posix.c                POSIX.1-2008: clock_gettime, open/read
-examples/zephyr/                Raspberry Pi Pico: buttons + PWM LEDs
-examples/posix/                 terminal demo with simulated buttons/LEDs
-docs/                           tree format, C API, platforms, formats
+include/orchard/orchard.h         core: node types, tick, halt
+include/orchard/orchard_json.h    JSON tree loader
+include/orchard/orchard_port.h    clock + file loading (per OS)
+include/orchard/orchard_report.h  walk the tree, print the last tick's status
+include/orchard/orchard_mgmt.h    Zephyr: MCUmgr (SMP) group for the tree status
+src/port_zephyr.c                 Zephyr kernel + fs API (no POSIX layer)
+src/port_posix.c                  POSIX.1-2008: clock_gettime, open/read
+examples/zephyr/                  Raspberry Pi Pico: buttons + PWM LEDs
+examples/posix/                   terminal demo with simulated buttons/LEDs
+docs/                             tree format, C API, platforms, formats, SMP
 ```
 
 The core files (`orchard.c`, `orchard_json.c`) depend only on `<string.h>`.
-The port files are optional helpers.
+`orchard_report.c` adds `snprintf()` for the text printout. The port files are
+optional helpers.
 
 Documentation: [docs/](docs/README.md). Start with the
 [tree format](docs/tree-format.md).
@@ -70,7 +73,8 @@ west manifest, Zephyr picks it up automatically. Enable it with:
 
 ```
 CONFIG_ORCHARD=y
-CONFIG_FILE_SYSTEM=y   # only for orchard_load_json_file()
+CONFIG_FILE_SYSTEM=y     # only for orchard_load_json_file()
+CONFIG_ORCHARD_MCUMGR=y  # optional: tree status over SMP, see docs/smp.md
 ```
 
 See [examples/zephyr](examples/zephyr) for a GPIO/PWM-LED example:
@@ -86,8 +90,8 @@ cmake -B build && cmake --build build
 ./build/orchard_demo examples/posix/tree.json
 ```
 
-Type `0`/`1`/`2` and Enter to toggle a simulated button, `r` to reload the
-tree, `q` to quit.
+Type `0`/`1`/`2` and Enter to toggle a simulated button, `t` to print the
+tree with the status of the last tick, `r` to reload the tree, `q` to quit.
 
 The POSIX port uses only `clock_gettime(CLOCK_MONOTONIC)`, `open`, `read`,
 `close` and (in the demo) `poll`, which are all part of QNX Neutrino's

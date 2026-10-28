@@ -5,8 +5,9 @@
  *
  *   orchard_demo [tree.json]
  *
- * Type a button number and Enter to toggle it (pressed/released), "r" to
- * reload the tree file, "q" to quit. LED states are printed when they change.
+ * Type a button number and Enter to toggle it (pressed/released), "t" to
+ * print the tree with the status of the last tick, "r" to reload the tree
+ * file, "q" to quit. LED states are printed when they change.
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -20,6 +21,7 @@
 
 #include <orchard/orchard.h>
 #include <orchard/orchard_port.h>
+#include <orchard/orchard_report.h>
 
 #define NUM_BUTTONS 3
 #define NUM_LEDS 5
@@ -108,6 +110,12 @@ static void print_io(const struct io *io)
 	fflush(stdout);
 }
 
+static void print_line(void *ctx, const char *line)
+{
+	(void)ctx;
+	puts(line);
+}
+
 /* Handle one line of stdin, returns false on quit/EOF */
 static bool handle_input(struct orchard_tree *tree, const char *path, struct io *io)
 {
@@ -119,6 +127,10 @@ static bool handle_input(struct orchard_tree *tree, const char *path, struct io 
 	if (line[0] == 'r') {
 		orchard_halt(tree);
 		load(tree, path);
+	} else if (line[0] == 't') {
+		printf("tick %lu\n", (unsigned long)tree->ticks);
+		orchard_print(tree, print_line, NULL);
+		fflush(stdout);
 	} else if (line[0] >= '0' && line[0] < '0' + NUM_BUTTONS) {
 		io->button[line[0] - '0'] = !io->button[line[0] - '0'];
 	}
@@ -137,7 +149,7 @@ int main(int argc, char **argv)
 	if (!load(&tree, path)) {
 		return EXIT_FAILURE;
 	}
-	printf("type 0-%d + Enter to toggle a button, r to reload, q to quit\n",
+	printf("type 0-%d + Enter to toggle a button, t to print the tree, r to reload, q to quit\n",
 	       NUM_BUTTONS - 1);
 
 	/* Force a first print */

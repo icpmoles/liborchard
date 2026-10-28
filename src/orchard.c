@@ -23,18 +23,20 @@ void orchard_clear(struct orchard_tree *tree)
 {
 	tree->used = 0;
 	tree->root = NULL;
+	tree->ticks = 0;
+	tree->gen++;
 }
 
 /* Reset a node that was RUNNING and is not going to be ticked to completion */
 static void halt_node(struct orchard_node *node)
 {
-	if (!node->running) {
+	if (node->status != ORCHARD_RUNNING) {
 		return;
 	}
 	for (struct orchard_node *c = node->child; c != NULL; c = c->next) {
 		halt_node(c);
 	}
-	node->running = false;
+	node->status = ORCHARD_IDLE;
 	node->cur = NULL;
 	node->state = 0;
 }
@@ -96,22 +98,26 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 		}
 		break;
 	case ORCHARD_WAIT:
-		if (!node->running) {
+		if (node->status != ORCHARD_RUNNING) {
 			node->state = tree->now_ms();
 		}
 		s = (tree->now_ms() - node->state >= (uint32_t)node->arg) ? ORCHARD_SUCCESS
 									     : ORCHARD_RUNNING;
 		break;
 	case ORCHARD_LEAF:
-		s = node->fn(tree->user, node->arg, &node->state);
+		s = node->leaf->fn(tree->user, node->arg, &node->state);
+		if (s > ORCHARD_RUNNING) {
+			s = ORCHARD_FAILURE;
+		}
 		break;
 	default:
 		s = ORCHARD_FAILURE;
 		break;
 	}
 
-	node->running = (s == ORCHARD_RUNNING);
-	if (!node->running) {
+	node->status = (uint8_t)s;
+	node->flags |= ORCHARD_FLAG_TICKED;
+	if (s != ORCHARD_RUNNING) {
 		node->state = 0;
 	}
 	return s;
@@ -122,6 +128,11 @@ enum orchard_status orchard_tick(struct orchard_tree *tree)
 	if (tree->root == NULL) {
 		return ORCHARD_FAILURE;
 	}
+	/* Cheap next to the tick itself, and keeps "ticked" exact for reporting */
+	for (size_t i = 0; i < tree->used; i++) {
+		tree->pool[i].flags &= (uint8_t)~ORCHARD_FLAG_TICKED;
+	}
+	tree->ticks++;
 	return tick_node(tree, tree->root);
 }
 

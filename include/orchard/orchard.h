@@ -23,6 +23,8 @@ enum orchard_status {
 	ORCHARD_SUCCESS,
 	ORCHARD_FAILURE,
 	ORCHARD_RUNNING,
+	/* Only reported for nodes that never ran or were halted, leaves must not return it */
+	ORCHARD_IDLE,
 };
 
 enum orchard_node_type {
@@ -54,15 +56,20 @@ struct orchard_leaf_def {
 	orchard_leaf_fn fn;
 };
 
+/* orchard_node.flags */
+#define ORCHARD_FLAG_TICKED 0x01U    /* ticked during the last orchard_tick() */
+#define ORCHARD_FLAG_CONDITION 0x02U /* leaf written as "condition" (else "action") */
+
 struct orchard_node {
 	struct orchard_node *child; /* first child */
 	struct orchard_node *next;  /* next sibling */
 	struct orchard_node *cur;   /* composites: child that returned RUNNING */
-	orchard_leaf_fn fn;
+	const struct orchard_leaf_def *leaf;
 	int32_t arg;    /* leaf argument, or wait duration in ms */
 	uint32_t state; /* leaf scratch, or wait start time */
 	uint8_t type;   /* enum orchard_node_type */
-	bool running;   /* returned RUNNING on the previous tick */
+	uint8_t status; /* enum orchard_status of the last tick, ORCHARD_IDLE if none */
+	uint8_t flags;  /* ORCHARD_FLAG_* */
 };
 
 struct orchard_tree {
@@ -74,6 +81,8 @@ struct orchard_tree {
 	size_t num_leaves;
 	void *user; /* passed to every leaf callback */
 	uint32_t (*now_ms)(void);
+	uint32_t ticks; /* orchard_tick() calls since the tree was loaded */
+	uint32_t gen;   /* incremented whenever the tree is replaced or cleared */
 };
 
 /*
@@ -98,6 +107,18 @@ void orchard_halt(struct orchard_tree *tree);
 static inline size_t orchard_node_count(const struct orchard_tree *tree)
 {
 	return tree->used;
+}
+
+/* Status of the node's last tick, ORCHARD_IDLE if it never ran or was halted */
+static inline enum orchard_status orchard_node_status(const struct orchard_node *node)
+{
+	return (enum orchard_status)node->status;
+}
+
+/* Whether the node was ticked during the last orchard_tick() */
+static inline bool orchard_node_ticked(const struct orchard_node *node)
+{
+	return (node->flags & ORCHARD_FLAG_TICKED) != 0U;
 }
 
 #ifdef __cplusplus

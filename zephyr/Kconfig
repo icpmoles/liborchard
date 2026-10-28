@@ -6,3 +6,38 @@ config ORCHARD
 	  Small behavior tree runtime with a JSON tree loader. Trees are loaded
 	  into a caller-owned node pool, nothing is allocated from the heap.
 	  Loading trees from files needs CONFIG_FILE_SYSTEM.
+
+config ORCHARD_MCUMGR
+	bool "MCUmgr (SMP) group for tree status"
+	depends on ORCHARD && MCUMGR
+	help
+	  SMP commands to read the loaded tree, the status of its last tick,
+	  and to ask the application to reload it. The application connects
+	  its tree with orchard_mgmt_attach(). Protocol in docs/smp.md.
+
+if ORCHARD_MCUMGR
+
+config ORCHARD_MCUMGR_GROUP_ID
+	int "SMP group ID"
+	default 64
+	help
+	  64 is the first ID reserved for user groups (MGMT_GROUP_ID_PERUSER).
+	  Change it if the application already uses 64; the host tools must
+	  use the same value.
+
+config ORCHARD_MCUMGR_TREE_CHUNK
+	int "Nodes per tree response"
+	default 16
+	help
+	  The tree command returns at most this many nodes, and the host
+	  asks again with an offset for the rest. Each node takes about 40
+	  bytes, keep the chunk within CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE.
+
+config ORCHARD_MCUMGR_MAX_NODES
+	int "Largest tree the status command reports"
+	default 128
+	help
+	  Size of the status buffer, one byte per node. Larger trees report
+	  only their first nodes.
+
+endif
