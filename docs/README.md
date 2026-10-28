@@ -33,3 +33,8 @@ same without the container. API comments in `include/orchard/` use `/** ... */` 
 Figures are Graphviz sources in `docs/figures/`, included in the pages with
 `\dotfile name.dot "caption"`. Doxygen renders them to SVG for HTML and PDF for the PDF;
 preview one with `dot -Tsvg docs/figures/layers.dot -o layers.svg`.
+
+The HTML navigation has a "PDF version" entry, from `docs/DoxygenLayout.xml`. That file
+is Doxygen's default layout (`doxygen -l`) plus that one line; regenerate it the same way
+after a Doxygen upgrade if Doxygen warns about missing layout entries. The link works in
+`public/`, where `build-docs.sh` puts the PDF next to the HTML.

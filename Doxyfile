@@ -30,11 +30,15 @@ WARN_NO_PARAMDOC       = NO
 WARN_AS_ERROR          = NO
 
 INPUT                  = README.md \
+                         docs/README.md \
                          docs \
                          include/orchard
 FILE_PATTERNS          = *.h *.md
 RECURSIVE              = NO
 USE_MDFILE_AS_MAINPAGE = ./README.md
+# docs/README.md is a page of its own, not the documentation of the docs/ directory
+IMPLICIT_DIR_DOCS      = NO
+LAYOUT_FILE            = docs/DoxygenLayout.xml
 EXAMPLE_PATH           = examples
 IMAGE_PATH             = docs
 
