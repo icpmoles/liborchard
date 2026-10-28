@@ -1,0 +1,18 @@
+{
+  "comment": "Halting resets the running child and the running nodes under it",
+  "ticks": ["tick 1", "tick 2: button 0 released"],
+  "root": {
+    "type": "reactive_sequence", "status": ["running", "failure"],
+    "children": [
+      { "type": "condition", "name": "button", "arg": 0, "status": ["success", "failure"] },
+      {
+        "type": "sequence", "status": ["running", "halted"],
+        "children": [
+          { "type": "action", "name": "led_on", "arg": 1, "status": ["success", "-"] },
+          { "type": "wait", "ms": 100, "status": ["running", "halted"] },
+          { "type": "action", "name": "led_off", "arg": 1, "status": ["-", "-"] }
+        ]
+      }
+    ]
+  }
+}

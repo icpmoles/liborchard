@@ -10,6 +10,17 @@ Composites are green boxes, actions blue boxes, conditions blue ellipses and
 waits grey. Children are drawn left to right in tick order. A composite with a
 "comment" shows it under its type.
 
+Figures that explain how a tree runs can give nodes a "status", one value per
+tick: "success", "failure", "running", "halted" or "-" (not ticked). The tree
+is then drawn once per tick, side by side, with the status on every node, and
+an optional top-level "ticks" array names the ticks. The C loader ignores both
+keys, so such a file still loads:
+
+    {"ticks": ["tick 1", "tick 2"],
+     "root": {"type": "invert", "status": ["failure", "success"], "children": [
+       {"type": "condition", "name": "button", "arg": 2,
+        "status": ["success", "failure"]}]}}
+
 Only the Python standard library is needed to produce DOT; rendering to an
 image needs Graphviz's `dot` on the PATH. The checks match the C loader, so a
 file that draws also loads. Import it to use to_dot() from other tools, as
@@ -29,10 +40,22 @@ LEAVES = ("action", "condition")
 COMMENT_WIDTH = 24
 
 STYLES = {
-    "composite": 'shape=box, style="filled", fillcolor="#e9f5e9", color="#82b366"',
-    "action": 'shape=box, style="rounded,filled", fillcolor="#e8f0fe", color="#6c8ebf"',
-    "condition": 'shape=ellipse, style="filled", fillcolor="#e8f0fe", color="#6c8ebf"',
-    "wait": 'shape=box, style="rounded,filled", fillcolor="#f2f2f2", color="#999999"',
+    "composite": {"shape": "box", "style": "filled", "fillcolor": "#e9f5e9", "color": "#82b366"},
+    "action": {"shape": "box", "style": "rounded,filled", "fillcolor": "#e8f0fe",
+               "color": "#6c8ebf"},
+    "condition": {"shape": "ellipse", "style": "filled", "fillcolor": "#e8f0fe",
+                  "color": "#6c8ebf"},
+    "wait": {"shape": "box", "style": "rounded,filled", "fillcolor": "#f2f2f2",
+             "color": "#999999"},
+}
+
+# Border colour and the line added to the label, per status
+STATUSES = {
+    "success": ("#2e7d32", "SUCCESS"),
+    "failure": ("#c62828", "FAILURE"),
+    "running": ("#e65100", "RUNNING"),
+    "halted": ("#757575", "halted"),
+    "-": ("#bdbdbd", None),
 }
 
 
@@ -94,39 +117,91 @@ def _label(node, where, comments):
     raise TreeError(f"{where}: unknown node type \"{kind}\"")
 
 
+def _statuses(node, where):
+    """The node's "status" as a list, one entry per tick ([] if it has none)."""
+    status = node.get("status", [])
+    if isinstance(status, str):
+        status = [status]
+    if not isinstance(status, list):
+        raise TreeError(f"{where}: \"status\" must be a string or an array")
+    for s in status:
+        if s not in STATUSES:
+            raise TreeError(f"{where}: unknown status \"{s}\", use one of "
+                            + ", ".join(STATUSES))
+    return status
+
+
+def _attrs(style, label, status):
+    attrs = dict(STYLES[style])
+    if status is not None:
+        color, text = STATUSES[status]
+        attrs["color"] = color
+        attrs["penwidth"] = "2"
+        if text is not None:
+            label += "\n" + text
+        if status in ("-", "halted"):
+            attrs["style"] += ",dashed"
+            attrs["fillcolor"] = "#ffffff"
+            attrs["fontcolor"] = "#757575"
+            attrs["penwidth"] = "1"
+    attrs["label"] = label
+    return ", ".join(f"{k}={_quote(v)}" for k, v in attrs.items())
+
+
 def to_dot(tree, comments=True, name="orchard_tree"):
     """Return the DOT source for a parsed tree file (the object with "root")."""
     if not isinstance(tree, dict) or "root" not in tree:
         raise TreeError('missing "root"')
 
-    nodes = []
-    edges = []
+    # Check the whole tree once, and flatten it: (style, label, statuses, parent index)
+    flat = []
 
-    def visit(node, where):
+    def visit(node, where, parent):
         if not isinstance(node, dict):
             raise TreeError(f"{where}: node must be an object")
         style, label = _label(node, where, comments)
-        ident = f"n{len(nodes)}"
-        nodes.append(f"\t{ident} [{STYLES[style]}, label={_quote(label)}];")
+        index = len(flat)
+        flat.append((style, label, _statuses(node, where), parent))
         children = node.get("children", [])
         if not isinstance(children, list):
             raise TreeError(f"{where}: \"children\" must be an array")
         for i, child in enumerate(children):
-            # One edge per line, in order: with ordering=out this keeps tick order
-            edges.append(f"\t{ident} -> {visit(child, f'{where}.children[{i}]')};")
-        return ident
+            visit(child, f"{where}.children[{i}]", index)
 
-    visit(tree["root"], "root")
+    visit(tree["root"], "root", None)
+
+    ticks = max(len(statuses) for _, _, statuses, _ in flat)
+    names = tree.get("ticks", [])
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise TreeError('"ticks" must be an array of strings')
+
+    body = []
+    for t in range(max(ticks, 1)):
+        prefix = f"t{t}_" if ticks else ""
+        lines = []
+        for i, (style, label, statuses, _) in enumerate(flat):
+            status = (statuses[t] if t < len(statuses) else "-") if ticks else None
+            lines.append(f"\t{prefix}n{i} [{_attrs(style, label, status)}];")
+        # One edge per line, in order: with ordering=out this keeps tick order
+        lines.append("")
+        lines += [f"\t{prefix}n{p} -> {prefix}n{i};"
+                  for i, (_, _, _, p) in enumerate(flat) if p is not None]
+        if ticks:
+            title = names[t] if t < len(names) else f"tick {t + 1}"
+            lines = [f"\tsubgraph cluster_{t} {{",
+                     f'\t\tlabel={_quote(title)}; style="rounded"; color="#cccccc";',
+                     *("\t" + line if line else line for line in lines),
+                     "\t}"]
+        body += lines + [""]
 
     return "\n".join([
         f"digraph {name} {{",
-        '\tgraph [rankdir=TB, ordering=out, nodesep=0.12, ranksep=0.35];',
+        '\tgraph [rankdir=TB, ordering=out, nodesep=0.12, ranksep=0.35, '
+        'fontname="Helvetica", fontsize=10];',
         '\tnode  [fontname="Helvetica", fontsize=9, margin="0.06,0.04"];',
         '\tedge  [color="#555555", arrowhead=none];',
         "",
-        *nodes,
-        "",
-        *edges,
+        *body,
         "}",
         "",
     ])

@@ -1,0 +1,11 @@
+{
+  "comment": "reactive_fallback: re-checks from the first child, halts the running one",
+  "ticks": ["tick 1", "tick 2: button 0 pressed"],
+  "root": {
+    "type": "reactive_fallback", "status": ["running", "success"],
+    "children": [
+      { "type": "condition", "name": "button", "arg": 0, "status": ["failure", "success"] },
+      { "type": "action", "name": "click", "arg": 1, "status": ["running", "halted"] }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "comment": "reactive_sequence: re-checks from the first child, halts the running one",
+  "ticks": ["tick 1", "tick 2: button 0 released"],
+  "root": {
+    "type": "reactive_sequence", "status": ["running", "failure"],
+    "children": [
+      { "type": "condition", "name": "button", "arg": 0, "status": ["success", "failure"] },
+      { "type": "action", "name": "click", "arg": 1, "status": ["running", "halted"] }
+    ]
+  }
+}

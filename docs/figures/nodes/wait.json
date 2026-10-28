@@ -1,0 +1,12 @@
+{
+  "comment": "wait: RUNNING for ms milliseconds from the tick it starts, with 10 ms ticks",
+  "ticks": ["tick 1, t = 0 ms", "ticks 2 to 50", "tick 51, t = 500 ms", "tick 52"],
+  "root": {
+    "type": "sequence", "status": ["running", "running", "success", "running"],
+    "children": [
+      { "type": "action", "name": "led_on", "arg": 0, "status": ["success", "-", "-", "success"] },
+      { "type": "wait", "ms": 500, "status": ["running", "running", "success", "running"] },
+      { "type": "action", "name": "led_off", "arg": 0, "status": ["-", "-", "success", "-"] }
+    ]
+  }
+}

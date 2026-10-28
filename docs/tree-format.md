@@ -38,41 +38,126 @@ it over.
 
 ## Node types
 
+### Reading the figures
+
+The figures below show small trees over a few ticks, one panel per tick:
+
+- a **green** border is SUCCESS, **red** is FAILURE, **orange** is RUNNING
+- a **dashed grey** node was not ticked in that tick
+- a **dashed "halted"** node was RUNNING and was reset in that tick (see
+  [Halting](#halting))
+
+Most of them use two leaves: the condition `button` (SUCCESS while the button is held)
+and the action `click`, which stays RUNNING until its button has been pressed and
+released. `click` is the multi-tick leaf in the [C API](api.md#writing-leaves). The
+figures are drawn from the files in `docs/figures/nodes/` and were checked against the
+runtime.
+
 ### sequence
 
-Ticks its children in order. It returns FAILURE as soon as one child fails, and SUCCESS
-once all of them succeed. If a child returns RUNNING, the sequence returns RUNNING too,
-and on the next tick it **resumes at that child**: the children before it are not ticked
-again.
+A sequence ticks its children in order, as long as they succeed:
 
-Use it for steps that happen one after another: "LED on, wait, LED off, wait".
+- a child returns SUCCESS: go on to the next child
+- a child returns FAILURE: stop, the sequence returns FAILURE
+- a child returns RUNNING: stop, the sequence returns RUNNING
+- all children returned SUCCESS: the sequence returns SUCCESS
+
+On the tick after it returned RUNNING, the sequence **resumes at the child that was
+running**. The children before it are not ticked again: they already succeeded, and the
+sequence remembers that. Once the sequence returns SUCCESS or FAILURE it forgets, and the
+next tick starts again from the first child.
+
+\orchardtree figures/nodes/sequence.json "A sequence waits for a click while button 0 is held. In tick 2 button 0 is released, but the sequence does not look at it again and finishes the click."
+
+Use a sequence for steps that happen one after another and must not be repeated, like
+"LED on, wait, LED off, wait". A sequence of conditions only is a logical AND.
+
+The memory is also the catch: a condition at the front is checked once, when the
+sequence starts, and not while a later child is running. To keep checking it, use a
+[reactive_sequence](#reactive_sequence).
+
+```json
+{ "type": "sequence", "children": [
+  { "type": "condition", "name": "button", "arg": 0 },
+  { "type": "action", "name": "click", "arg": 1 }
+]}
+```
 
 ### fallback
 
-The mirror of `sequence`: it returns SUCCESS as soon as one child succeeds, and FAILURE
-once all of them fail. It also resumes at a RUNNING child.
+A fallback is the mirror of a sequence: it ticks its children in order, as long as they
+**fail**:
 
-Use it for alternatives: "try A, otherwise B".
+- a child returns FAILURE: go on to the next child
+- a child returns SUCCESS: stop, the fallback returns SUCCESS
+- a child returns RUNNING: stop, the fallback returns RUNNING
+- all children returned FAILURE: the fallback returns FAILURE
 
-### reactive_sequence, reactive_fallback
+Like a sequence, it resumes at a running child on the next tick, and starts from the
+first child again once it has returned SUCCESS or FAILURE.
 
-Same rules, but they **start from the first child on every tick** instead of resuming.
-This is how a tree reacts to inputs: the conditions at the front are checked again
-every tick while a later child is RUNNING.
+\orchardtree figures/nodes/fallback.json "A fallback tries button 0 first. It fails, so the fallback runs the click. In tick 2 button 0 is pressed, but the fallback is busy with the click and does not check it."
 
-If an earlier child changes the result (a condition that becomes false in a reactive
-sequence, or true in a reactive fallback), the child that was RUNNING is **halted**: it
-and all of its descendants are reset, and will start from scratch the next time they
-run.
+Use a fallback for alternatives, in order of preference: "use A, otherwise B". A fallback
+of conditions only is a logical OR. A common pattern puts a check before the action that
+achieves it, `fallback(condition "door closed", action "close door")`, so the action
+only runs when it is needed.
+
+### reactive_sequence
+
+A reactive sequence follows the sequence rules, but **starts from the first child on
+every tick** instead of resuming. The children before the running one are ticked again
+each time, so a condition at the front is re-checked for as long as the sequence runs.
+
+When an earlier child stops the sequence (it returns FAILURE, or RUNNING), the child that
+was running before is [halted](#halting).
+
+\orchardtree figures/nodes/reactive_sequence.json "The same tree as a reactive sequence. In tick 2 button 0 is re-checked, it fails, and the click is halted."
+
+Use it for "do this while that holds": the conditions in front guard the action at the
+end. Everything in front of the running child runs on every tick, so put only
+conditions there, or actions that can safely repeat, such as `led_on`.
+
+### reactive_fallback
+
+A reactive fallback follows the fallback rules, but starts from the first child on every
+tick. When an earlier child returns SUCCESS (or RUNNING), the child that was running
+before is halted.
+
+\orchardtree figures/nodes/reactive_fallback.json "The same tree as a reactive fallback. In tick 2 button 0 is pressed, the first child succeeds, and the click is halted."
+
+Use it to choose between behaviors by priority: the first child that does not fail wins,
+and a higher-priority branch takes over as soon as its condition holds. The example
+trees use a reactive fallback as their root for this reason (see the
+[worked example](#worked-example)).
+
+### Halting
+
+When a reactive node moves to an earlier child, the child that was running is halted:
+it and every RUNNING node under it go back to the state they had before their first
+tick. Their status reads IDLE, composites forget which child was running, `wait` nodes
+forget their start time and leaves get `*state` cleared. The next time they are ticked,
+they start from scratch. Nodes that had already finished keep their status.
+
+\orchardtree figures/nodes/halt.json "When button 0 is released, the running sequence and its running wait are halted. led_on had already succeeded and is not touched, led_off had not run yet."
+
+`orchard_halt()` does the same for the whole tree.
 
 Halting does not undo anything. If a halted branch had turned an LED on, the LED stays
 on until another part of the tree turns it off. The example trees handle this with an
-idle branch that starts by clearing the outputs.
+idle branch that starts by clearing the outputs. Leaves are not told when they are
+halted: if an action must clean up (stop a motor), give the tree a branch that does it.
 
 ### invert
 
-Exactly one child. It turns SUCCESS into FAILURE and FAILURE into SUCCESS. RUNNING
-passes through unchanged.
+An invert has exactly one child, and returns the opposite of what the child returns:
+SUCCESS becomes FAILURE and FAILURE becomes SUCCESS. RUNNING passes through unchanged.
+
+\orchardtree figures/nodes/invert.json "invert around a condition: SUCCESS while button 2 is not pressed."
+
+Use it to turn a condition around ("button 2 is **not** pressed") without writing a
+second leaf. It works on any subtree, for example to make a fallback move on when a
+branch succeeds.
 
 ```json
 { "type": "invert", "children": [{ "type": "condition", "name": "button", "arg": 2 }] }
@@ -80,8 +165,21 @@ passes through unchanged.
 
 ### wait
 
-No children. It returns RUNNING for `"ms"` milliseconds after it starts, then SUCCESS.
-The resolution is the tick period: with 10 ms ticks, `"ms": 15` lasts 20 ms.
+A wait has no children. On the tick it starts, it records the time from the clock given
+to `orchard_init()`. It then returns RUNNING until `"ms"` milliseconds have passed, and
+SUCCESS on the first tick after that.
+
+\orchardtree figures/nodes/wait.json "A wait of 500 ms in a sequence, ticked every 10 ms. It succeeds on tick 51, the sequence finishes, and on tick 52 the sequence and the wait start over."
+
+- The resolution is the tick period: the wait succeeds on the first tick at or after
+  its end. With 10 ms ticks, `"ms": 15` lasts 20 ms, and `"ms": 0` succeeds on its
+  first tick.
+- A wait starts over every time it starts again: after it succeeded, or after it was
+  halted. While it is RUNNING it measures the time since it started, so if the
+  application stops ticking for a while, the wait succeeds on the next tick after its
+  end.
+- Clock wraparound is handled, so a wait can run across the 49-day wrap of a 32-bit
+  millisecond counter.
 
 ```json
 { "type": "wait", "ms": 500 }
@@ -89,12 +187,20 @@ The resolution is the tick period: with 10 ms ticks, `"ms": 15` lasts 20 ms.
 
 ### action, condition
 
-No children. Both call a C function that the application registers under `"name"`,
-passing `"arg"` (an integer, 0 if missing). Orchard treats them the same way. The two
-names exist so the tree says what you mean:
+Actions and conditions have no children. Both call a C function that the application
+registers under `"name"`, passing `"arg"` (an integer, 0 if missing) and 32 bits of
+storage that belong to the node. Orchard treats the two the same way. The two names
+exist so the tree says what you mean:
 
 - a **condition** checks something and returns SUCCESS or FAILURE right away
 - an **action** does something, and may return RUNNING while it is in progress
+
+\orchardtree figures/nodes/leaves.json "The condition answers in one tick. The click action stays RUNNING until button 1 has been pressed and released, then the sequence goes on to led_toggle."
+
+An action that takes several ticks returns RUNNING and keeps its progress in its
+storage, which is cleared whenever the node starts again or is halted. Keep each call
+short: leaves run in the ticking thread, and a leaf that blocks delays the whole tree.
+[Writing leaves](api.md#writing-leaves) shows both kinds in C.
 
 ```json
 { "type": "condition", "name": "button", "arg": 0 }
@@ -180,6 +286,12 @@ the loader, so it also works as a quick lint: an invalid file prints the error w
 path of the node (`root.children[1]: invert needs exactly one child`) and exits with
 status 1. It does not know the application's leaf names, so an unknown leaf name is only
 caught by the loader.
+
+To show how a tree runs, give its nodes a `"status"` with one value per tick:
+`"success"`, `"failure"`, `"running"`, `"halted"` or `"-"` (not ticked). The tree is then
+drawn once per tick, side by side, like the figures under [Node types](#node-types). A
+top-level `"ticks"` array names the ticks. The loader ignores both keys, so the file
+still loads. The files in `docs/figures/nodes/` are examples.
 
 ### In Doxygen documentation
 

@@ -1,0 +1,12 @@
+{
+  "comment": "A condition answers at once, an action may stay RUNNING for several ticks",
+  "ticks": ["tick 1: button 1 up", "button 1 pressed", "button 1 released"],
+  "root": {
+    "type": "sequence", "status": ["running", "running", "success"],
+    "children": [
+      { "type": "condition", "name": "button", "arg": 0, "status": ["success", "-", "-"] },
+      { "type": "action", "name": "click", "arg": 1, "status": ["running", "running", "success"] },
+      { "type": "action", "name": "led_toggle", "arg": 2, "status": ["-", "-", "success"] }
+    ]
+  }
+}

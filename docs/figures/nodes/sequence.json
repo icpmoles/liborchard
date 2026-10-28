@@ -1,0 +1,11 @@
+{
+  "comment": "sequence: resumes at the running child, earlier children are not ticked again",
+  "ticks": ["tick 1", "tick 2: button 0 released", "tick 3: click done"],
+  "root": {
+    "type": "sequence", "status": ["running", "running", "success"],
+    "children": [
+      { "type": "condition", "name": "button", "arg": 0, "status": ["success", "-", "-"] },
+      { "type": "action", "name": "click", "arg": 1, "status": ["running", "running", "success"] }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "comment": "invert: swaps SUCCESS and FAILURE",
+  "ticks": ["button 2 released", "button 2 pressed"],
+  "root": {
+    "type": "invert", "status": ["success", "failure"],
+    "children": [
+      { "type": "condition", "name": "button", "arg": 2, "status": ["failure", "success"] }
+    ]
+  }
+}
