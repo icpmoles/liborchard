@@ -1,0 +1,20 @@
+% SPDX-License-Identifier: MIT
+%
+% pdflatex stops on Unicode characters it has no definition for. Declare the
+% ones used in the Markdown pages; add new ones here.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{doxygen-unicode}
+
+\DeclareUnicodeCharacter{2248}{\ensuremath{\approx}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+
+% Box drawing, used by tree diagrams in code blocks
+\IfFileExists{pmboxdraw.sty}{%
+  \RequirePackage{pmboxdraw}%
+}{%
+  \DeclareUnicodeCharacter{2500}{-}%
+  \DeclareUnicodeCharacter{2502}{|}%
+  \DeclareUnicodeCharacter{251C}{+}%
+  \DeclareUnicodeCharacter{2514}{`}%
+}

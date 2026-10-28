@@ -34,7 +34,7 @@ INPUT                  = README.md \
                          include/orchard
 FILE_PATTERNS          = *.h *.md
 RECURSIVE              = NO
-USE_MDFILE_AS_MAINPAGE = README.md
+USE_MDFILE_AS_MAINPAGE = ./README.md
 EXAMPLE_PATH           = examples
 IMAGE_PATH             = docs
 
@@ -47,7 +47,11 @@ VERBATIM_HEADERS       = YES
 
 GENERATE_HTML          = YES
 HTML_OUTPUT            = html
-HTML_COLORSTYLE        = AUTO_LIGHT
+HTML_COLORSTYLE        = LIGHT
+HTML_EXTRA_STYLESHEET  = external/doxygen-awesome-css/doxygen-awesome.css \
+                         external/doxygen-awesome-css/doxygen-awesome-sidebar-only.css
+DISABLE_INDEX          = NO
+FULL_SIDEBAR           = NO
 GENERATE_TREEVIEW      = YES
 SEARCHENGINE           = YES
 SERVER_BASED_SEARCH    = NO
@@ -59,6 +63,7 @@ PDF_HYPERLINKS         = YES
 PAPER_TYPE             = a4
 COMPACT_LATEX          = NO
 LATEX_BATCHMODE        = YES
+LATEX_EXTRA_STYLESHEET = docs/doxygen-unicode.sty
 
 HAVE_DOT               = YES
 DOT_IMAGE_FORMAT       = svg

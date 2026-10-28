@@ -16,9 +16,11 @@ Examples:
 
 These pages and the API reference from the headers are built with Doxygen, into HTML
 (`public/index.html`) and PDF (`public/orchard.pdf`). The toolchain is defined in
-`docs/Dockerfile`; from the repository root:
+`docs/Dockerfile`. The HTML theme, [doxygen-awesome-css](https://github.com/jothepro/doxygen-awesome-css),
+is a git submodule pinned to v2.5.0. From the repository root:
 
 ```sh
+git submodule update --init
 docker build -t orchard-docs docs
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-docs
 ```

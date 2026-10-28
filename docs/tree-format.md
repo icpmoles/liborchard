@@ -38,7 +38,7 @@ it over.
 
 ## Node types
 
-### `sequence`
+### sequence
 
 Ticks its children in order. It returns FAILURE as soon as one child fails, and SUCCESS
 once all of them succeed. If a child returns RUNNING, the sequence returns RUNNING too,
@@ -47,14 +47,14 @@ again.
 
 Use it for steps that happen one after another: "LED on, wait, LED off, wait".
 
-### `fallback`
+### fallback
 
 The mirror of `sequence`: it returns SUCCESS as soon as one child succeeds, and FAILURE
 once all of them fail. It also resumes at a RUNNING child.
 
 Use it for alternatives: "try A, otherwise B".
 
-### `reactive_sequence`, `reactive_fallback`
+### reactive_sequence, reactive_fallback
 
 Same rules, but they **start from the first child on every tick** instead of resuming.
 This is how a tree reacts to inputs: the conditions at the front are checked again
@@ -69,7 +69,7 @@ Halting does not undo anything. If a halted branch had turned an LED on, the LED
 on until another part of the tree turns it off. The example trees handle this with an
 idle branch that starts by clearing the outputs.
 
-### `invert`
+### invert
 
 Exactly one child. It turns SUCCESS into FAILURE and FAILURE into SUCCESS. RUNNING
 passes through unchanged.
@@ -78,7 +78,7 @@ passes through unchanged.
 { "type": "invert", "children": [{ "type": "condition", "name": "button", "arg": 2 }] }
 ```
 
-### `wait`
+### wait
 
 No children. It returns RUNNING for `"ms"` milliseconds after it starts, then SUCCESS.
 The resolution is the tick period: with 10 ms ticks, `"ms": 15` lasts 20 ms.
@@ -87,7 +87,7 @@ The resolution is the tick period: with 10 ms ticks, `"ms": 15` lasts 20 ms.
 { "type": "wait", "ms": 500 }
 ```
 
-### `action`, `condition`
+### action, condition
 
 No children. Both call a C function that the application registers under `"name"`,
 passing `"arg"` (an integer, 0 if missing). Orchard treats them the same way. The two
