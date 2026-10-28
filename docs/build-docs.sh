@@ -31,6 +31,8 @@ make -C build/doxygen/latex -s pdf >build/doxygen/latex.log 2>&1 || {
 
 cp -R build/doxygen/html/. public/
 cp build/doxygen/latex/refman.pdf public/orchard.pdf
+# The main page links to ./LICENSE
+cp LICENSE public/LICENSE
 
 echo "HTML: public/index.html"
 echo "PDF:  public/orchard.pdf"

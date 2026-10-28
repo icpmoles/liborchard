@@ -1,5 +1,6 @@
 # Orchard documentation
 
+- [Introduction](introduction.md): repository layout, node types, a minimal program, quick start
 - [Tree format](tree-format.md): the JSON file, every node type, how ticks flow, and
   drawing a tree file (script and Sphinx directive)
 - [C API](api.md): setting up a tree, writing leaves, ticking, reporting status

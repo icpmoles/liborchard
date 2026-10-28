@@ -94,7 +94,7 @@ cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \
 cmake --build build-qnx
 ```
 
-Use `gcc_ntox86_64` for an x86-64 target. The QNX build has not been tested yet.
+Use `gcc_ntox86_64` for an x86-64 target. Tested with QNX SDP 8.0.
 
 Zephyr's own POSIX layer (`CONFIG_POSIX_API`) is not a supported target for
 `port_posix.c`. Use `port_zephyr.c` on Zephyr.
