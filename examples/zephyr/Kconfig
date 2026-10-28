@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+
+config EXAMPLE_TREE_CODE
+	bool "Build the tree in C instead of loading tree.json"
+	help
+	  Build the same tree with orchard_build.h, from
+	  examples/common/example_tree.c. tree.json is then not compiled into
+	  the image.
+
+source "Kconfig.zephyr"

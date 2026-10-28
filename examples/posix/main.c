@@ -4,10 +4,11 @@
  * POSIX demo: simulated buttons and LEDs driven by a tree loaded from JSON.
  *
  *   orchard_demo [tree.json]
+ *   orchard_demo --code       same tree, built in C (examples/common/example_tree.c)
  *
  * Type a button number and Enter to toggle it (pressed/released), "t" to
  * print the tree with the status of the last tick, "r" to reload the tree
- * file, "q" to quit. LED states are printed when they change.
+ * file (or build it again), "q" to quit. LED states are printed when they change.
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -22,6 +23,8 @@
 #include <orchard/orchard.h>
 #include <orchard/orchard_port.h>
 #include <orchard/orchard_report.h>
+
+#include "example_tree.h"
 
 #define NUM_BUTTONS 3
 #define NUM_LEDS 5
@@ -82,14 +85,27 @@ static const struct orchard_leaf_def leaves[] = {
 static struct orchard_node pool[64];
 static char file_buf[4096];
 
+/* path NULL: build the tree in C instead of loading a file */
 static bool load(struct orchard_tree *tree, const char *path)
 {
-	struct orchard_json_error err;
-	int rc = orchard_load_json_file(tree, path, file_buf, sizeof(file_buf), &err);
+	if (path == NULL) {
+		struct orchard_builder b;
 
-	if (rc != 0) {
-		fprintf(stderr, "%s:%u:%u: %s (%d)\n", path, err.line, err.col, err.msg, rc);
-		return false;
+		if (example_tree_build(&b, tree) != 0) {
+			fprintf(stderr, "example_tree_build: %s%s%s\n", b.err,
+				b.err_name != NULL ? ": " : "", b.err_name != NULL ? b.err_name : "");
+			return false;
+		}
+		path = "example_tree.c";
+	} else {
+		struct orchard_json_error err;
+		int rc = orchard_load_json_file(tree, path, file_buf, sizeof(file_buf), &err);
+
+		if (rc != 0) {
+			fprintf(stderr, "%s:%u:%u: %s (%d)\n", path, err.line, err.col, err.msg,
+				rc);
+			return false;
+		}
 	}
 	printf("loaded %s: %zu/%zu nodes\n", path, orchard_node_count(tree),
 	       sizeof(pool) / sizeof(pool[0]));
@@ -144,6 +160,9 @@ int main(int argc, char **argv)
 	struct io io = {0};
 	struct io shown;
 
+	if (strcmp(path, "--code") == 0) {
+		path = NULL;
+	}
 	orchard_init(&tree, pool, sizeof(pool) / sizeof(pool[0]), leaves,
 		     sizeof(leaves) / sizeof(leaves[0]), &io, orchard_port_now_ms);
 	if (!load(&tree, path)) {

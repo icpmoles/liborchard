@@ -3,9 +3,9 @@
 - [Introduction](introduction.md): repository layout, node types, a minimal program, quick start
 - [Tree format](tree-format.md): the JSON file, every node type, how ticks flow, and
   drawing a tree file (script and Sphinx directive)
-- [C API](api.md): setting up a tree, writing leaves, ticking, reporting status
+- [C API](api.md): setting up a tree, building one in code, writing leaves, ticking,
+  reporting status
 - [Platforms](porting.md): Zephyr, POSIX (Linux, QNX), and adding a new port
-- [Serialization formats](serialization.md): why JSON, and what to use instead on small targets
 - [SMP group](smp.md): read the tree and its live status from a host over MCUmgr
 
 Examples:

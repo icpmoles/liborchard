@@ -35,6 +35,8 @@ device behaves differently, without rebuilding the firmware.
 - **Errors at load time, not at run time.** Unknown node types, unknown leaf names and
   malformed trees are rejected with a line, a column and a message. Leaf names are
   resolved to function pointers once, so a tick never compares strings.
+- **JSON or C.** Load trees from a file at run time, or build fixed ones in C with the
+  same checks, and leave the JSON parser out of the image.
 - **Bounded stack.** Parsing recursion is capped at 24 levels of nesting, ticking
   recursion is the depth of the tree.
 - **Observable.** Every node keeps the status of its last tick. Print it as text or, on

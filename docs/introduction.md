@@ -9,6 +9,7 @@ and how to build for Zephyr and POSIX. The other pages go into detail
 ```
 include/orchard/orchard.h         core: node types, tick, halt
 include/orchard/orchard_json.h    JSON tree loader
+include/orchard/orchard_build.h   build a tree in C instead of loading JSON
 include/orchard/orchard_port.h    clock + file loading (per OS)
 include/orchard/orchard_report.h  walk the tree, print the last tick's status
 include/orchard/orchard_mgmt.h    Zephyr: MCUmgr (SMP) group for the tree status
@@ -16,6 +17,7 @@ src/port_zephyr.c                 Zephyr kernel + fs API (no POSIX layer)
 src/port_posix.c                  POSIX.1-2008: clock_gettime, open/read
 examples/zephyr/                  Raspberry Pi Pico: buttons + PWM LEDs
 examples/posix/                   terminal demo with simulated buttons/LEDs
+examples/common/                  the example tree built in C, used by both examples
 scripts/                          draw tree files (CLI, Doxygen filter, Sphinx directive)
 docs/                             tree format, C API, platforms, formats, SMP
 ```
@@ -68,6 +70,21 @@ error and not a runtime failure. The loader keeps no strings: the file buffer
 can be reused once loading returns. On a Cortex-M a node is 28 bytes. The
 [C API](api.md) page covers leaves, halting, reporting and threads.
 
+A tree that never changes can also be built in C, with nested calls that mirror the
+file, and without linking the JSON parser:
+
+```c
+orchard_build_begin(&b, &tree);
+root = orchard_new_reactive_fallback(&b,
+	orchard_new_reactive_sequence(&b,
+		orchard_new_condition(&b, "button", 0),
+		orchard_new_action(&b, "led_on", 1)),
+	orchard_new_action(&b, "led_off", 1));
+orchard_build_end(&b, root);
+```
+
+See [Building a tree in code](api.md#building-a-tree-in-code).
+
 ## Zephyr
 
 Orchard is a Zephyr module (`zephyr/module.yml`). Because it is listed in the
@@ -90,6 +107,7 @@ west build -b rpi_pico external/orchard/examples/zephyr
 ```sh
 cmake -B build && cmake --build build
 ./build/orchard_demo examples/posix/tree.json
+./build/orchard_demo --code       # the same tree, built in C
 ```
 
 Type `0`/`1`/`2` and Enter to toggle a simulated button, `t` to print the

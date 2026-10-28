@@ -4,6 +4,7 @@ Headers:
 
 - `orchard/orchard.h`: tree, nodes, tick and halt (needed by everything)
 - `orchard/orchard_json.h`: `orchard_load_json()` from a buffer in memory
+- `orchard/orchard_build.h`: build a tree in C instead of loading JSON
 - `orchard/orchard_port.h`: clock and `orchard_load_json_file()`, implemented per platform
 - `orchard/orchard_report.h`: walk the tree, read each node's last status, print it
 - `orchard/orchard_mgmt.h`: Zephyr only, serve the tree over SMP ([smp.md](smp.md))
@@ -68,6 +69,67 @@ never compare strings.
 
 Loading replaces the previous tree. It does not halt it first: call `orchard_halt()`
 before reloading if the old tree may be RUNNING and your leaves care (see below).
+
+## Building a tree in code
+
+When the tree is fixed at compile time, `orchard_build.h` builds it with C calls
+instead. The nodes come from the same pool, leaf names are resolved the same way, and
+the result ticks exactly like a loaded tree. The calls nest like the tree file:
+
+```c
+#include <orchard/orchard_build.h>
+
+struct orchard_builder b;
+
+orchard_build_begin(&b, &tree);
+struct orchard_node *root = orchard_new_reactive_fallback(&b,
+	orchard_new_reactive_sequence(&b,
+		orchard_new_condition(&b, "button", 0),
+		orchard_new_action(&b, "led_on", 1)),
+	orchard_new_action(&b, "led_off", 1));
+
+if (orchard_build_end(&b, root) != 0) {
+	printf("%s %s\n", b.err, b.err_name ? b.err_name : "");
+}
+```
+
+| call                                       | node                                   |
+|--------------------------------------------|----------------------------------------|
+| `orchard_new_sequence(&b, child, ...)`     | `sequence`, children in tick order     |
+| `orchard_new_fallback(&b, child, ...)`     | `fallback`                             |
+| `orchard_new_reactive_sequence(&b, ...)`   | `reactive_sequence`                    |
+| `orchard_new_reactive_fallback(&b, ...)`   | `reactive_fallback`                    |
+| `orchard_new_invert(&b, child)`            | `invert`                               |
+| `orchard_new_wait(&b, ms)`                 | `wait`                                 |
+| `orchard_new_action(&b, "name", arg)`      | `action`                               |
+| `orchard_new_condition(&b, "name", arg)`   | `condition`                            |
+
+The composite macros add the list terminator themselves, so do not end the list with
+`NULL`.
+
+Errors are sticky: a call that fails returns NULL and records the first error in
+`b.err`, and every call that gets that NULL as a child returns NULL too. So only
+`orchard_build_end()` needs checking. It returns -1 and leaves the tree empty if any call
+failed, with the same messages as the loader (`unknown leaf name`, with the name in
+`b.err_name`; `node pool exhausted`; `invert needs exactly one child`, ...). It also
+catches mistakes that cannot happen in a JSON file:
+
+| message                                  | cause                                          |
+|------------------------------------------|------------------------------------------------|
+| `node already has a parent`              | the same node used twice, which would corrupt the tree |
+| `node created but not added to the tree` | a node that is not under the root              |
+| `root is a child of another node`        | the root passed to `orchard_build_end()` is used elsewhere |
+| `node is not from this tree`             | a node built with another tree's builder       |
+
+`orchard_build_begin()` clears the tree, so building again replaces it, like
+reloading. The C arguments are evaluated in an unspecified order, so the nodes may sit
+in the pool in any order. That does not matter: the tree order is the order of the
+arguments, and reports walk the tree, not the pool.
+
+A tree built in code does not need `orchard_json.c`. If nothing calls
+`orchard_load_json()`, the linker drops the parser: in the Zephyr example this saves
+about 3 KB of flash. Both examples can build their tree this way
+([examples/common/example_tree.c](../examples/common/example_tree.c)).
 
 ## Ticking
 

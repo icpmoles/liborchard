@@ -52,6 +52,18 @@ buttons #..  leds .*...
 uart:~$ bt button 0 hw
 ```
 
+## Building the tree in C instead
+
+```sh
+west build -b rpi_pico external/orchard/examples/zephyr -- -DCONFIG_EXAMPLE_TREE_CODE=y
+```
+
+builds the same tree with `orchard_build.h`, from
+[examples/common/example_tree.c](../common/example_tree.c), shared with the POSIX
+example. `tree.json` is then not compiled in, and since nothing calls the JSON loader the
+linker drops it: the image is about 3 KB smaller. The behavior and the shell are the
+same. See [Building a tree in code](../../docs/api.md#building-a-tree-in-code).
+
 ## Loading from a file instead
 
 To edit trees without reflashing, enable a file system (for example LittleFS on the

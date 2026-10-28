@@ -2,7 +2,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Zephyr example: buttons (sw0..sw2) and PWM LEDs (pwm-led0..4) driven by
- * the behavior tree in tree.json, which is compiled into the image.
+ * the behavior tree in tree.json, which is compiled into the image. With
+ * CONFIG_EXAMPLE_TREE_CODE=y the same tree is built in C instead.
  */
 
 #include <zephyr/kernel.h>
@@ -22,10 +23,14 @@
 #define NUM_BUTTON 3
 #define TICK_MS 10
 
+#ifdef CONFIG_EXAMPLE_TREE_CODE
+#include "example_tree.h"
+#else
 /* Generated from tree.json by CMakeLists.txt */
 static const char tree_json[] = {
 #include "tree.json.inc"
 };
+#endif
 
 #define SETUP_LED(idx, _)                                                                  \
 	BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(pwm_led##idx)),                      \
@@ -122,10 +127,31 @@ static const struct orchard_leaf_def leaves[] = {
 static struct orchard_node pool[64];
 static struct orchard_tree tree;
 
-int main(void)
+static int load_tree(void)
 {
+#ifdef CONFIG_EXAMPLE_TREE_CODE
+	struct orchard_builder b;
+
+	if (example_tree_build(&b, &tree) != 0) {
+		printk("example_tree_build: %s%s%s\n", b.err, b.err_name != NULL ? ": " : "",
+		       b.err_name != NULL ? b.err_name : "");
+		return -1;
+	}
+	printk("Tree built in C, %zu/%zu nodes\n", orchard_node_count(&tree), ARRAY_SIZE(pool));
+#else
 	struct orchard_json_error err;
 
+	if (orchard_load_json(&tree, tree_json, sizeof(tree_json), &err) != 0) {
+		printk("tree.json:%u:%u: %s\n", err.line, err.col, err.msg);
+		return -1;
+	}
+	printk("Tree loaded, %zu/%zu nodes\n", orchard_node_count(&tree), ARRAY_SIZE(pool));
+#endif
+	return 0;
+}
+
+int main(void)
+{
 	ARRAY_FOR_EACH(leds, i) {
 		if (!pwm_is_ready_dt(leds[i])) {
 			printk("LED %u not ready\n", i);
@@ -143,11 +169,9 @@ int main(void)
 
 	orchard_init(&tree, pool, ARRAY_SIZE(pool), leaves, ARRAY_SIZE(leaves), NULL,
 		     orchard_port_now_ms);
-	if (orchard_load_json(&tree, tree_json, sizeof(tree_json), &err) != 0) {
-		printk("tree.json:%u:%u: %s\n", err.line, err.col, err.msg);
+	if (load_tree() != 0) {
 		return 0;
 	}
-	printk("Tree loaded, %zu/%zu nodes\n", orchard_node_count(&tree), ARRAY_SIZE(pool));
 
 	while (1) {
 		orchard_tick(&tree);

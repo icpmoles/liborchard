@@ -156,6 +156,15 @@ reactive_fallback
 
 \orchardtree ../examples/zephyr/tree.json "The example tree. Composites in green, actions in blue boxes, conditions in blue ellipses, waits in grey. Children are ticked left to right."
 
+- With no button pressed, the first two branches fail on their condition, and the idle
+  sequence runs. It is a memory `sequence`, so it resumes in the middle of its waits
+  instead of turning the LEDs off on every tick.
+- When button 0 is pressed, the first branch's condition succeeds on the next tick. Its
+  blink sequence returns RUNNING, so the root returns RUNNING and halts the idle branch.
+  LED 0 stays as it was at that moment.
+- When button 0 is released, the first branch fails and the idle branch starts over: it
+  turns LED 1 off, so the blink does not leave it on.
+
 ## Drawing a tree
 
 `scripts/orchard_tree.py` draws any tree file like the figure above. It needs only
@@ -182,7 +191,7 @@ Doxyfile) that replaces a line like this, in any Markdown page:
 \orchardtree ../examples/zephyr/tree.json "Caption"
 ```
 
-with a `\dot` figure of the tree. The path is relative to the page and the caption is
+with a Graphviz figure of the tree. The path is relative to the page and the caption is
 optional. Lines inside code blocks are left alone. An invalid tree is printed as a
 Doxygen warning and shown as a warning box in the page. The filter needs `python3`,
 which the container in `docs/Dockerfile` installs.
@@ -212,12 +221,3 @@ the page is rebuilt when the tree file changes. The figure is drawn by
 `sphinx.ext.graphviz`, which the extension loads, so it works in HTML and LaTeX output.
 Options: `:caption:`, `:align:`, `:alt:`, `:name:`, `:class:` and `:no-comments:`. An
 invalid tree is reported as a build warning with the same message as the script.
-
-- With no button pressed, the first two branches fail on their condition, and the idle
-  sequence runs. It is a memory `sequence`, so it resumes in the middle of its waits
-  instead of turning the LEDs off on every tick.
-- When button 0 is pressed, the first branch's condition succeeds on the next tick. Its
-  blink sequence returns RUNNING, so the root returns RUNNING and halts the idle branch.
-  LED 0 stays as it was at that moment.
-- When button 0 is released, the first branch fails and the idle branch starts over: it
-  turns LED 1 off, so the blink does not leave it on.

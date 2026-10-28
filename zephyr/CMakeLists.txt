@@ -7,6 +7,7 @@ if(CONFIG_ORCHARD)
   zephyr_library()
   zephyr_library_sources(
     ${ORCHARD_DIR}/src/orchard.c
+    ${ORCHARD_DIR}/src/orchard_build.c
     ${ORCHARD_DIR}/src/orchard_json.c
     ${ORCHARD_DIR}/src/orchard_report.c
     ${ORCHARD_DIR}/src/port_common.c
