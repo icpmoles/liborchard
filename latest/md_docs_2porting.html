@@ -28,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;bccadbe</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;e0ff43d</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -94,7 +94,7 @@ $(function(){initNavTree('md_docs_2porting.html','',''); });
   <div class="headertitle"><div class="title">Platforms </div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p><a class="anchor" id="autotoc_md8"></a></p>
+<div class="textblock"><p><a class="anchor" id="autotoc_md9"></a></p>
 <h1 class="doxsection"><a class="anchor" id="docs_porting_what-the-port-is-for"></a>
 What the port is for</h1>
 <p>The core (<span class="tt">src/orchard.c</span>, <span class="tt">src/orchard_json.c</span>) is C99 and uses only <span class="tt">&lt;string.h&gt;</span>, <span class="tt">&lt;stdint.h&gt;</span>, <span class="tt">&lt;stdbool.h&gt;</span> and <span class="tt">&lt;stddef.h&gt;</span>. It never calls the operating system. The two things it needs from one, a clock and a way to read the tree file, are behind <span class="tt"><a class="el" href="orchard__port_8h.html" title="OS services: monotonic clock and file loading.">orchard_port.h</a></span>, the OS abstraction layer. Each OS has one small file that implements it, and a build compiles exactly one of them.</p>

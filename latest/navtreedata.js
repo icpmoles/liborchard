@@ -30,6 +30,7 @@ var NAVTREE =
       [ "Getting started", "index.html#autotoc_md2", null ],
       [ "Background", "index.html#autotoc_md3", null ],
       [ "License", "index.html#autotoc_md4", null ],
+      [ "Credits", "index.html#autotoc_md5", null ],
       [ "Examples", "md_docs_2README.html#docs_README_examples", null ],
       [ "Building the documentation", "md_docs_2README.html#docs_README_building-the-documentation", null ]
     ] ],

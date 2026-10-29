@@ -9,5 +9,6 @@ var searchData=
   ['col_6',['col',['../structorchard__json__error.html#a5b3459995e9dac33d53127330cda0e5d',1,'orchard_json_error']]],
   ['commands_7',['Commands',['../md_docs_2smp.html#docs_smp_commands',1,'Commands'],['../md_examples_2posix_2README.html#examples_posix_README_commands',1,'Commands']]],
   ['condition_8',['action, condition',['../md_docs_2tree-format.html#docs_tree_format_action-condition',1,'']]],
-  ['cur_9',['cur',['../structorchard__node.html#a147be9113a1cd52c0ced47c40b6bc3ca',1,'orchard_node']]]
+  ['credits_9',['Credits',['../index.html#autotoc_md5',1,'']]],
+  ['cur_10',['cur',['../structorchard__node.html#a147be9113a1cd52c0ced47c40b6bc3ca',1,'orchard_node']]]
 ];
