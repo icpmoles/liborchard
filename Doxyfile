@@ -53,7 +53,7 @@ ENABLE_PREPROCESSING   = YES
 MACRO_EXPANSION        = NO
 PREDEFINED             = __DOXYGEN__
 
-SOURCE_BROWSER         = NO
+SOURCE_BROWSER         = YES
 VERBATIM_HEADERS       = YES
 
 GENERATE_HTML          = YES
@@ -78,9 +78,10 @@ LATEX_EXTRA_STYLESHEET = docs/doxygen-unicode.sty
 
 HAVE_DOT               = YES
 DOT_IMAGE_FORMAT       = svg
-INTERACTIVE_SVG        = NO
-CALL_GRAPH             = NO
-CALLER_GRAPH           = NO
+INTERACTIVE_SVG        = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+EXCLUDE_SYMBOLS        = std*
 INCLUDE_GRAPH          = YES
 INCLUDED_BY_GRAPH      = YES
 DOTFILE_DIRS           = docs/figures
