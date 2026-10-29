@@ -6,5 +6,6 @@ var searchData=
   ['build_20and_20run_3',['Build and run',['../md_examples_2posix_2README.html#examples_posix_README_build-and-run',1,'Build and run'],['../md_examples_2cpp_2README.html#examples_cpp_README_build-and-run',1,'Build and run']]],
   ['building_20a_20tree_20in_20code_4',['Building a tree in code',['../md_docs_2api.html#docs_api_building-a-tree-in-code',1,'']]],
   ['building_20the_20documentation_5',['Building the documentation',['../md_docs_2README.html#docs_README_building-the-documentation',1,'']]],
-  ['building_20the_20tree_20in_20c_20instead_6',['Building the tree in C instead',['../md_examples_2zephyr_2README.html#examples_zephyr_README_building-the-tree-in-c-instead',1,'Building the tree in C instead'],['../md_examples_2posix_2README.html#examples_posix_README_building-the-tree-in-c-instead',1,'Building the tree in C instead']]]
+  ['building_20the_20tree_20in_20c_20instead_6',['Building the tree in C instead',['../md_examples_2zephyr_2README.html#examples_zephyr_README_building-the-tree-in-c-instead',1,'Building the tree in C instead'],['../md_examples_2posix_2README.html#examples_posix_README_building-the-tree-in-c-instead',1,'Building the tree in C instead']]],
+  ['building_20trees_7',['Loading and building trees',['../md_changelogs.html#changelogs_loading-and-building-trees',1,'']]]
 ];

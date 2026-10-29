@@ -113,6 +113,19 @@ var NAVTREE =
       [ "Why build a tree in C", "md_examples_2common_2README.html#examples_common_README_why-build-a-tree-in-c", null ],
       [ "Reading the code", "md_examples_2common_2README.html#examples_common_README_reading-the-code", null ]
     ] ],
+    [ "Changelog", "md_changelogs.html", [
+      [ "<a href=\"https://tangled.org/icpmol.es/orchard/tree/v0.1.0\">0.1.0</a> - 2026-10-29", "md_changelogs.html#changelogs_010---2026-10-29", [
+        [ "Runtime", "md_changelogs.html#changelogs_runtime", null ],
+        [ "Loading and building trees", "md_changelogs.html#changelogs_loading-and-building-trees", null ],
+        [ "Reporting", "md_changelogs.html#changelogs_reporting", null ],
+        [ "Platforms", "md_changelogs.html#changelogs_platforms", null ],
+        [ "Zephyr MCUmgr (SMP) group", "md_changelogs.html#changelogs_zephyr-mcumgr-smp-group", null ],
+        [ "Examples", "md_changelogs.html#changelogs_examples", null ],
+        [ "Tools", "md_changelogs.html#changelogs_tools", null ],
+        [ "Documentation", "md_changelogs.html#changelogs_documentation", null ],
+        [ "License", "md_changelogs.html#changelogs_license", null ]
+      ] ]
+    ] ],
     [ "Data Structures", "annotated.html", [
       [ "Data Structures", "annotated.html", "annotated_dup" ],
       [ "Data Structure Index", "classes.html", null ],

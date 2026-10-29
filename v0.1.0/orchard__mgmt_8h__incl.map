@@ -1,0 +1,13 @@
+<map id="include/orchard/orchard_mgmt.h" name="include/orchard/orchard_mgmt.h">
+<area shape="rect" id="Node000001" title="MCUmgr (SMP) group for the tree status (Zephyr only)." alt="" coords="51,5,207,44"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,92,114,117"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,47,82,82,78,79,114,42"/>
+<area shape="rect" id="Node000003" href="$orchard_8h.html" title="Orchard core: tree, nodes, tick and halt." alt="" coords="138,92,261,117"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,42,181,80,176,81,145,47"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="68,165,142,189"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="186,116,133,158,131,153,181,118"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="166,165,233,189"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="201,115,202,150,197,148,198,119"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="257,165,320,189"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="215,115,265,155,260,155,213,120"/>
+</map>
