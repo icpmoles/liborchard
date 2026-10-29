@@ -1,5 +1,12 @@
 ## Orchard
 
+[Documentation Homepage](https://icpmoles.tngl.io/orchard/index.html)
+
+[PDF Documentation](https://icpmoles.tngl.io/orchard/orchard.pdf)
+
+[Repository](https://tangled.org/icpmol.es/orchard)
+
+
 Behavior trees for microcontrollers and embedded systems, in plain C.
 
 A behavior tree describes what a device should do as a tree of small decisions:
