@@ -19,7 +19,10 @@ examples/zephyr/                  Raspberry Pi Pico: buttons + PWM LEDs
 examples/posix/                   terminal demo with simulated buttons/LEDs
 examples/cpp/                     C++ example: member functions as leaves, scripted run
 examples/common/                  the example tree built in C, used by both examples
-scripts/                          draw tree files (CLI, Doxygen filter, Sphinx directive)
+scripts/                          tests, tree drawing, docs publishing (see scripts/README.md)
+tests/gtest/                      GoogleTest suite: core, loader, builder, report, POSIX port
+tests/ztest/                      Ztest suite on native_sim: Zephyr port and kernel
+docker/                           containers for the docs (docker/docs) and tests (docker/tests)
 docs/                             tree format, C API, platforms, formats, SMP
 ```
 

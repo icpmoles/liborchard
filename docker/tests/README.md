@@ -1,0 +1,52 @@
+# Test image
+
+Runs both test suites: GoogleTest for the core, the loader, the builder, reporting and
+the POSIX port, and Ztest for the Zephyr port and the runtime on the Zephyr kernel.
+
+```sh
+docker build -t orchard-tests docker/tests
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests
+```
+
+The default command is `scripts/run-tests.sh`, which runs both suites and exits with a
+non-zero status if one fails. To run one suite, give the script its name:
+
+```sh
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests scripts/run-tests.sh gtest
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests scripts/run-tests.sh ztest
+```
+
+Results are in the working tree: the CMake build and `ctest` log in `build/tests`, and
+twister's logs and reports (`twister.json`, JUnit XML) in `build/twister`. The tests
+themselves are described in [scripts](../../scripts/README.md#run-testssh) and
+[Running the tests](../../docs/README.md#running-the-tests).
+
+## What it contains
+
+| tool | used for |
+|------|----------|
+| GCC, G++, CMake, Ninja | building the library and both suites |
+| GoogleTest (`libgtest-dev`) | the GoogleTest suite |
+| Zephyr, in `/opt/zephyr` | the Ztest suite, with `ZEPHYR_BASE` pointing to it |
+| Zephyr's Python requirements, in `/opt/venv` | Zephyr's build and twister |
+| device-tree-compiler | Zephyr's build |
+
+The Ztest suite runs on `native_sim/native/64`, a Zephyr board that is a Linux program.
+It builds with the host compiler (`ZEPHYR_TOOLCHAIN_VARIANT=host`), so the image needs no
+Zephyr SDK and no Zephyr modules, only Zephyr itself. Orchard is added as a module from
+the mounted repository (`ZEPHYR_EXTRA_MODULES=/src`).
+
+## Zephyr version
+
+The image clones one Zephyr tag, set by the build argument `ZEPHYR_VERSION`. The default
+is the version the application is built with, v4.5.0-rc2. To test against another one:
+
+```sh
+docker build -t orchard-tests --build-arg ZEPHYR_VERSION=v4.4.0 docker/tests
+```
+
+Keep the default in step when the application moves to a new Zephyr.
+
+Of Zephyr's Python requirements, the image installs the base and build-test sets, and
+`natsort` for twister. It leaves out the run-test set, which adds tools for real
+hardware (pyOCD, OpenCV) that `native_sim` does not use.

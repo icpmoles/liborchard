@@ -3,7 +3,7 @@
 #
 # Build the documentation into public/: HTML at public/index.html, PDF at
 # public/orchard.pdf. Needs doxygen, graphviz, python3 and a LaTeX installation; the
-# container in docs/Dockerfile has all of them.
+# container in docker/docs/Dockerfile has all of them.
 
 set -eu
 

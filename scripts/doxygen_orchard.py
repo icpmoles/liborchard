@@ -29,6 +29,11 @@ in a repository browser:
    README.md goes to that README's page, and a link to a file under examples/
    goes to its page in "Examples" (listed in docs/examples.dox).
 
+4. Leaves no dead links to the repository. A link to any other file or folder
+   of the repository has no page in the output, so it becomes code text
+   instead, if the whole [text](target) is on one line. Files that
+   docs/build-docs.sh copies next to the HTML (PUBLISHED) stay links.
+
 Lines inside ``` and ~~~ blocks are copied unchanged, and the line count is kept.
 """
 
@@ -44,8 +49,11 @@ FENCE = re.compile(r"^\s*(```+|~~~+)")
 HEADING = re.compile(r"^(#{2,6})\s+(.*?)\s*#*\s*$")
 SECTION_LINK = re.compile(r"\]\(([^()\s#]*)#([^()\s]+)\)")
 FILE_LINK = re.compile(r"\]\(([^()\s#@:]+)\)")
+WHOLE_FILE_LINK = re.compile(r"\[([^\[\]]*)\]\(([^()\s#@:]+)\)")
 # Same as EXAMPLE_PATH in the Doxyfile
 EXAMPLE_PATH = "examples"
+# Copied into public/ by docs/build-docs.sh, so links to them work
+PUBLISHED = ("LICENSE",)
 
 
 def expand(page, line_no, path, caption):
@@ -98,19 +106,36 @@ def link_sections(line, page):
     return SECTION_LINK.sub(ref, line)
 
 
-def link_files(line, page):
-    def ref(match):
-        target = match.group(1)
-        full = os.path.relpath(os.path.join(os.path.dirname(os.path.abspath(page)), target))
-        if target.endswith(".md"):
-            return match.group(0)
-        if os.path.isfile(os.path.join(full, "README.md")):
-            return f"]({target.rstrip('/')}/README.md)"
-        if os.path.isfile(full) and full.startswith(EXAMPLE_PATH + os.sep):
-            return f"](@ref {os.path.relpath(full, EXAMPLE_PATH)})"
-        return match.group(0)
+def resolve(target, page):
+    """Where a link to a repository path goes in the output.
 
-    return FILE_LINK.sub(ref, line)
+    Returns the new target, the same target if Doxygen handles it (pages and
+    files next to the HTML), or None if it has no page in the output.
+    """
+    full = os.path.relpath(os.path.join(os.path.dirname(os.path.abspath(page)), target))
+    if target.endswith(".md") or full in PUBLISHED or not os.path.exists(full):
+        return target
+    if os.path.isfile(os.path.join(full, "README.md")):
+        return f"{target.rstrip('/')}/README.md"
+    if os.path.isfile(full) and full.startswith(EXAMPLE_PATH + os.sep):
+        return f"@ref {os.path.relpath(full, EXAMPLE_PATH)}"
+    return None
+
+
+def link_files(line, page):
+    def whole(match):
+        text, target = match.groups()
+        new = resolve(target, page)
+        if new is not None:
+            return f"[{text}]({new})"
+        return text if "`" in text else f"`{text}`"
+
+    def tail(match):
+        new = resolve(match.group(1), page)
+        return match.group(0) if new is None else f"]({new})"
+
+    # Links whose text starts on an earlier line only show their ](target) part
+    return FILE_LINK.sub(tail, WHOLE_FILE_LINK.sub(whole, line))
 
 
 def main():

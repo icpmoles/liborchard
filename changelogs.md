@@ -4,6 +4,27 @@ All notable changes to orchard are listed here. Versions follow
 [Semantic Versioning](https://semver.org/): until 1.0.0, a minor version may change the
 API or the tree format.
 
+## [Unreleased]
+
+### Added
+
+- Tests: a GoogleTest suite (`tests/gtest`) for every node type, the JSON loader and its
+  errors, the builder, reporting and the POSIX port, and a Ztest suite (`tests/ztest`)
+  for the Zephyr port and the runtime on `native_sim`. `scripts/run-tests.sh` runs both,
+  and `-DORCHARD_BUILD_TESTS=ON` adds the GoogleTest suite to the CMake build.
+- `docker/tests/Dockerfile`: a container with GoogleTest and Zephyr to run the tests.
+- `scripts/README.md`, describing every script.
+
+### Changed
+
+- The documentation container moved from `docs/Dockerfile` to `docker/docs/Dockerfile`.
+- `examples/common/example_tree.h` can be included from C++.
+
+### Fixed
+
+- The JSON loader rejected `-2147483648`, the smallest int32, with "integer out of
+  range". The whole int32 range is accepted now, as the tree format says.
+
 ## [0.1.0] - 2026-10-29
 
 First release: a behavior tree runtime in C99 for Zephyr and POSIX systems, with trees
@@ -86,4 +107,5 @@ loaded from JSON or built in C.
 
 - MIT.
 
+[Unreleased]: https://tangled.org/icpmol.es/orchard
 [0.1.0]: https://tangled.org/icpmol.es/orchard/tree/v0.1.0

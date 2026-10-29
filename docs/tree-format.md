@@ -308,7 +308,7 @@ and the caption is optional. If the tree is invalid, the build prints a warning 
 page shows the error instead of the figure.
 
 This is done by `scripts/doxygen_orchard.py`, a Doxygen input filter (`FILTER_PATTERNS`
-in the Doxyfile) that needs `python3`. The container in `docs/Dockerfile` installs it.
+in the Doxyfile) that needs `python3`. The container in `docker/docs/Dockerfile` installs it.
 
 ### In Sphinx documentation
 

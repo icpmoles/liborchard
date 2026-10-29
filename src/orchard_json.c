@@ -113,7 +113,8 @@ static bool parse_int(struct parser *ps, int32_t *out)
 	digits = ps->p;
 	while (ps->p < ps->end && *ps->p >= '0' && *ps->p <= '9') {
 		v = v * 10 + (*ps->p - '0');
-		if (v > INT32_MAX) {
+		/* INT32_MIN has no positive counterpart */
+		if (v > (neg ? -(int64_t)INT32_MIN : INT32_MAX)) {
 			return fail(ps, "integer out of range");
 		}
 		ps->p++;

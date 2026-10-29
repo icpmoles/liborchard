@@ -3,7 +3,7 @@
 # Documentation toolchain: Doxygen, Graphviz, Python (figures of tree files) and LaTeX
 # for the PDF.
 #
-#   docker build -t orchard-docs docs
+#   docker build -t orchard-docs docker/docs
 #   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-docs
 #
 # Run from the repository root. Output goes to public/.

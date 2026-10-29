@@ -23,16 +23,39 @@ heartbeat. The [worked example](tree-format.md#worked-example) explains it tick 
 - [examples/common](../examples/common/README.md): the same tree built in C, used by both
   examples as an alternative to the JSON file
 
+## Running the tests
+
+Two suites, both run by `scripts/run-tests.sh` ([scripts](../scripts/README.md#run-testssh)):
+
+- **GoogleTest** ([tests/gtest](../tests/gtest)) calls the C API from C++: every node type
+  tick by tick, including the scenarios drawn in [Node types](tree-format.md#node-types),
+  every loader error with its line and column, the builder, reporting and the POSIX port.
+- **Ztest** ([tests/ztest](../tests/ztest)) runs on Zephyr's `native_sim`: the Zephyr port
+  and the runtime on the Zephyr kernel, with the example tree compiled into the image.
+
+The toolchain for both is a container, `docker/tests/Dockerfile`. From the repository
+root:
+
+```sh
+docker build -t orchard-tests docker/tests
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests
+```
+
+Without the container, `scripts/run-tests.sh gtest` needs CMake, Ninja and GoogleTest
+(`libgtest-dev`), and `scripts/run-tests.sh ztest` needs `ZEPHYR_BASE` set to a Zephyr
+tree with its Python requirements. Ztest builds with the host compiler, so no Zephyr SDK
+is needed.
+
 ## Building the documentation
 
 These pages and the API reference from the headers are built with Doxygen, into HTML
 (`public/index.html`) and PDF (`public/orchard.pdf`). The toolchain is defined in
-`docs/Dockerfile`. The HTML theme, [doxygen-awesome-css](https://github.com/jothepro/doxygen-awesome-css),
+`docker/docs/Dockerfile`. The HTML theme, [doxygen-awesome-css](https://github.com/jothepro/doxygen-awesome-css),
 is a git submodule pinned to v2.5.0. From the repository root:
 
 ```sh
 git submodule update --init
-docker build -t orchard-docs docs
+docker build -t orchard-docs docker/docs
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-docs
 ```
 
@@ -48,8 +71,9 @@ Every Markdown page goes through `scripts/doxygen_orchard.py` before Doxygen rea
 It draws `\orchardtree` lines as figures (see [Drawing a tree](tree-format.md#drawing-a-tree)),
 and fixes links that work in the repository but not in Doxygen's output: links to a
 section of another page (`api.md#building-a-tree-in-code`), to an example folder (its
-README) and to an example source file (its page under "Examples"). So keep writing plain
-Markdown links. Lines inside code blocks are left alone.
+README) and to an example source file (its page under "Examples"). Links to other files
+of the repository have no page in the output, so they become code text there. So keep
+writing plain Markdown links. Lines inside code blocks are left alone.
 
 The source files of the examples are listed in `docs/examples.dox`, one `@example` block
 each, and appear under "Examples" with every orchard call linked to its reference. Add a

@@ -8,6 +8,10 @@
 #   ./build/orchard_cpp_demo             # C++ example, if a C++ compiler is found
 #   ctest --test-dir build               # runs the C++ example
 #
+# Tests (needs GoogleTest, e.g. libgtest-dev; docker/tests runs them with Ztest):
+#   cmake -B build -DORCHARD_BUILD_TESTS=ON && cmake --build build
+#   ctest --test-dir build --output-on-failure
+#
 # QNX: configure with the SDP toolchain, e.g.
 #   cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \
 #         -DCMAKE_C_COMPILER_TARGET=gcc_ntoaarch64le
@@ -54,4 +58,11 @@ if(ORCHARD_BUILD_EXAMPLES)
   else()
     message(STATUS "No C++ compiler, orchard_cpp_demo is not built")
   endif()
+endif()
+
+option(ORCHARD_BUILD_TESTS "Build the GoogleTest suite (needs a C++ compiler and GoogleTest)" OFF)
+if(ORCHARD_BUILD_TESTS)
+  enable_language(CXX)
+  enable_testing()
+  add_subdirectory(tests/gtest)
 endif()

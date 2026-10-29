@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 #
 # API and user documentation. Build it with docs/build-docs.sh, or in the
-# container described by docs/Dockerfile (see docs/README.md). Only the
+# container described by docker/docs/Dockerfile (see docs/README.md). Only the
 # settings that differ from Doxygen's defaults are listed here.
 
 PROJECT_NAME           = Orchard
@@ -38,6 +38,10 @@ INPUT                  = README.md \
                          examples/posix/README.md \
                          examples/cpp/README.md \
                          examples/common/README.md \
+                         scripts/README.md \
+                         docker/README.md \
+                         docker/docs/README.md \
+                         docker/tests/README.md \
                          changelogs.md \
                          include/orchard
 FILE_PATTERNS          = *.h *.md *.dox
