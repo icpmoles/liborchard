@@ -1,0 +1,89 @@
+# Changelog
+
+All notable changes to orchard are listed here. Versions follow
+[Semantic Versioning](https://semver.org/): until 1.0.0, a minor version may change the
+API or the tree format.
+
+## [0.1.0] - 2026-10-29
+
+First release: a behavior tree runtime in C99 for Zephyr and POSIX systems, with trees
+loaded from JSON or built in C.
+
+### Runtime
+
+- Node types `sequence`, `fallback`, `reactive_sequence`, `reactive_fallback`, `invert`,
+  `wait`, `action` and `condition`. Reactive nodes halt the running child when an
+  earlier child changes the result.
+- `orchard_init()`, `orchard_tick()`, `orchard_halt()` and `orchard_clear()` in
+  `orchard.h`. Nodes live in a pool the application provides, 28 bytes each on 32-bit
+  targets. Nothing is allocated from the heap.
+- Leaves are C callbacks registered by name, with an integer argument and 32 bits of
+  per-node state for actions that take several ticks. Names are resolved when the tree is
+  loaded, so a tick never compares strings.
+- `wait` nodes take any monotonic millisecond clock, and handle its 32-bit wraparound.
+
+### Loading and building trees
+
+- JSON tree loader, `orchard_load_json()` in `orchard_json.h`. It builds nodes straight
+  from the input, keeps no strings, and reports the first error with its line, column
+  and a message. Nesting is limited to `ORCHARD_JSON_MAX_DEPTH` (24).
+- `orchard_load_json_file()` in `orchard_port.h`, to load a tree file through the port.
+- Builder API in `orchard_build.h`, to build a tree in C with nested calls
+  (`orchard_new_sequence()`, `orchard_new_action()`, ...) and the same checks as the
+  loader. A tree built this way needs no JSON parser in the image.
+
+### Reporting
+
+- Each node keeps the status of its last tick and whether it was ticked:
+  `orchard_node_status()` and `orchard_node_ticked()`.
+- `orchard_visit()`, `orchard_print()` and names for statuses, node types and leaves in
+  `orchard_report.h`.
+
+### Platforms
+
+- Zephyr module (`zephyr/module.yml`), enabled with `CONFIG_ORCHARD`. The port uses the
+  kernel uptime and the native file system API, and does not need Zephyr's POSIX layer.
+- POSIX.1-2008 port for Linux and QNX, built with CMake as `liborchard.a`. Tested on
+  Ubuntu and on QNX SDP 8.0.
+- The headers can be used from C++ (C++11 and later) without a wrapper.
+
+### Zephyr MCUmgr (SMP) group
+
+- With `CONFIG_ORCHARD_MCUMGR`, a host can read the tree, read the status of the last
+  tick, and ask the application to reload the tree, over any SMP transport. Attached with
+  `orchard_mgmt_attach()`. Group ID 64 by default (`CONFIG_ORCHARD_MCUMGR_GROUP_ID`).
+
+### Examples
+
+- `examples/zephyr`: Raspberry Pi Pico with buttons on GPIO and LEDs on PWM, the tree
+  compiled into the image, and a `bt` shell command to simulate buttons.
+  `CONFIG_EXAMPLE_TREE_CODE` builds the same tree in C.
+- `examples/posix`: the same tree in a terminal with simulated buttons and LEDs, loaded
+  from a file and reloadable while it runs. `--code` builds it in C.
+- `examples/cpp`: the same tree from C++, with member functions as leaves and a scripted
+  run on a simulated clock. Also run as a CMake test.
+- `examples/common`: the example tree built in C, shared by the examples.
+
+### Tools
+
+- `scripts/orchard_tree.py`: draws a tree file with Graphviz, checks it like the loader,
+  and can draw a tree tick by tick from per-node statuses.
+- `scripts/sphinx_orchard.py`: Sphinx extension with an `orchard-tree` directive.
+- `scripts/doxygen_orchard.py`: Doxygen input filter that draws tree files in Markdown
+  pages and fixes links between pages and to the examples.
+- `scripts/publish-docs.sh`: commits the built documentation to the `docs` branch, in
+  `latest/` and in a directory per release, with a sitemap made by `gophermap` when it
+  is installed.
+
+### Documentation
+
+- Guide pages: introduction, tree format with a figure for each node type, C API,
+  platforms and porting, and the SMP group.
+- HTML and PDF built with Doxygen, including the API reference and the examples' source.
+  The toolchain is a container in `docs/Dockerfile`.
+
+### License
+
+- MIT.
+
+[0.1.0]: https://tangled.org/icpmol.es/orchard/tree/v0.1.0
