@@ -36,16 +36,6 @@ docker build -t orchard-docs docs
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-docs
 ```
 
-To publish copy the content to the `docs` branch.
-
-```sh
-rsync -a --delete --exclude .git public/ ../orchard-docs/
-git -C ../orchard-docs add -A
-git -C ../orchard-docs commit -m "Docs for $(git describe --tags --always)"
-git -C ../orchard-docs push bt_home docs
-```
-
-
 With `doxygen`, `graphviz`, `python3` and LaTeX installed locally, `docs/build-docs.sh` does the
 same without the container. API comments in `include/orchard/` use `/** ... */` with
 `@brief`, `@param` and `@return`.
