@@ -38,7 +38,7 @@ device behaves differently, without rebuilding the firmware.
   the file buffer.
 - **Small, portable core.** C99, depending only on the freestanding headers and
   `<string.h>`. The OS is reached through two functions, a monotonic clock and a file
-  read, and both are optional. The headers work from C++ as they are.
+  read, and both are optional. From C++, `orchard.hpp` checks trees at compile time.
 - **Errors at load time, not at run time.** Unknown node types, unknown leaf names and
   malformed trees are rejected with a line, a column and a message. Leaf names are
   resolved to function pointers once, so a tick never compares strings.

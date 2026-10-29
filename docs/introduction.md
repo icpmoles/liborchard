@@ -10,6 +10,7 @@ and how to build for Zephyr and POSIX. The other pages go into detail
 include/orchard/orchard.h         core: node types, tick, halt
 include/orchard/orchard_json.h    JSON tree loader
 include/orchard/orchard_build.h   build a tree in C instead of loading JSON
+include/orchard/orchard.hpp       C++14: trees checked by the compiler, Tree<N>, member leaves
 include/orchard/orchard_port.h    clock + file loading (per OS)
 include/orchard/orchard_report.h  walk the tree, print the last tick's status
 include/orchard/orchard_mgmt.h    Zephyr: MCUmgr (SMP) group for the tree status
@@ -17,7 +18,7 @@ src/port_zephyr.c                 Zephyr kernel + fs API (no POSIX layer)
 src/port_posix.c                  POSIX.1-2008: clock_gettime, open/read
 examples/zephyr/                  Raspberry Pi Pico: buttons + PWM LEDs
 examples/posix/                   terminal demo with simulated buttons/LEDs
-examples/cpp/                     C++ example: member functions as leaves, scripted run
+examples/cpp/                     C++ example with orchard.hpp, scripted run
 examples/common/                  the example tree built in C, used by both examples
 scripts/                          tests, tree drawing, docs publishing (see scripts/README.md)
 tests/gtest/                      GoogleTest suite: core, loader, builder, report, POSIX port
@@ -72,8 +73,22 @@ for (;;) {
 Leaf names are resolved when the tree is loaded, so an unknown name is a load
 error and not a runtime failure. The loader keeps no strings: the file buffer
 can be reused once loading returns. On a Cortex-M a node is 28 bytes. The
-[C API](api.md) page covers leaves, halting, reporting and threads. The headers also
-work from C++, see [Using from C++](api.md#using-from-c).
+[C API](api.md) page covers leaves, halting, reporting and threads.
+
+From C++, `orchard.hpp` writes the same tree as nested calls that the compiler checks:
+a misspelled leaf name or a negative wait does not build, and loading cannot fail. See
+[Using from C++](api.md#using-from-c).
+
+```cpp
+using namespace orchard;
+
+constexpr auto plan = compile(leaves,
+	reactive_fallback(reactive_sequence(condition("button", 0), action("led_on", 1)),
+			  action("led_off", 1)));
+Tree<16> tree(leaves, &board);
+
+tree.load(plan);
+```
 
 A tree that never changes can also be built in C, with nested calls that mirror the
 file, and without linking the JSON parser:
@@ -114,6 +129,7 @@ cmake -B build && cmake --build build
 ./build/orchard_demo examples/posix/tree.json
 ./build/orchard_demo --code       # the same tree, built in C
 ./build/orchard_cpp_demo          # the C++ example, if a C++ compiler is found
+./build/orchard_cpp_demo --code   # with the tree compiled into the program
 ```
 
 Type `0`/`1`/`2` and Enter to toggle a simulated button, `t` to print the

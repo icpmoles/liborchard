@@ -14,11 +14,24 @@ API or the tree format.
   and `-DORCHARD_BUILD_TESTS=ON` adds the GoogleTest suite to the CMake build.
 - `docker/tests/Dockerfile`: a container with GoogleTest and Zephyr to run the tests.
 - `scripts/README.md`, describing every script.
+- `orchard/orchard.hpp`, a header-only C++14 interface:
+  - trees written as nested calls (`sequence()`, `action()`, ...) that `compile()` checks
+    and lays out at compile time: an unknown leaf name, a negative wait, a wrong number of
+    children or a pool too small do not build, and loading the result cannot fail
+  - `Tree<N>`, a tree that owns its pool, with a `constexpr` constructor so static trees
+    need no code at startup
+  - `member_leaf<T, &T::fn>` (and `leaf<&T::fn>` with C++17), member functions as leaves,
+    with exceptions stopped at the C boundary
+
+  It needs only `<cstddef>` and `<cstdint>`, so it works with Zephyr's minimal C++
+  library, and builds without exceptions and RTTI.
 
 ### Changed
 
 - The documentation container moved from `docs/Dockerfile` to `docker/docs/Dockerfile`.
 - `examples/common/example_tree.h` can be included from C++.
+- `examples/cpp` uses `orchard.hpp` and needs C++14. `--code` runs it with the tree
+  compiled into the program.
 
 ### Fixed
 

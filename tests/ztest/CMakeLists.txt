@@ -9,7 +9,7 @@ project(orchard_ztest)
 
 set(ORCHARD_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
-target_sources(app PRIVATE src/main.c ${ORCHARD_DIR}/examples/common/example_tree.c)
+target_sources(app PRIVATE src/main.c src/cpp_api.cpp ${ORCHARD_DIR}/examples/common/example_tree.c)
 target_include_directories(app PRIVATE ${ORCHARD_DIR}/examples/common)
 
 # The example tree, compiled into the image as in examples/zephyr

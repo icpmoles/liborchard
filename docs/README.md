@@ -18,8 +18,9 @@ heartbeat. The [worked example](tree-format.md#worked-example) explains it tick 
   and LEDs on PWM, with the tree compiled into the image and a shell to simulate buttons
 - [examples/posix](../examples/posix/README.md): in a terminal on Linux or QNX, with
   simulated buttons and LEDs, the tree read from a file and reloadable while it runs
-- [examples/cpp](../examples/cpp/README.md): the same tree from C++, with member functions
-  as leaves, exceptions stopped at the C boundary, and a scripted run on a simulated clock
+- [examples/cpp](../examples/cpp/README.md): the same tree from C++ with `orchard.hpp`:
+  member functions as leaves, the tree compiled into the program, and a scripted run on a
+  simulated clock
 - [examples/common](../examples/common/README.md): the same tree built in C, used by both
   examples as an alternative to the JSON file
 
@@ -29,9 +30,12 @@ Two suites, both run by `scripts/run-tests.sh` ([scripts](../scripts/README.md#r
 
 - **GoogleTest** ([tests/gtest](../tests/gtest)) calls the C API from C++: every node type
   tick by tick, including the scenarios drawn in [Node types](tree-format.md#node-types),
-  every loader error with its line and column, the builder, reporting and the POSIX port.
+  every loader error with its line and column, the builder, reporting, the POSIX port and
+  the C++ interface. Next to it, [tests/compile_fail](../tests/compile_fail) holds trees
+  that must not compile, each with the error the compiler must give.
 - **Ztest** ([tests/ztest](../tests/ztest)) runs on Zephyr's `native_sim`: the Zephyr port
-  and the runtime on the Zephyr kernel, with the example tree compiled into the image.
+  and the runtime on the Zephyr kernel, with the example tree compiled into the image, and
+  `orchard.hpp` with Zephyr's minimal C++ library and no exceptions.
 
 The toolchain for both is a container, `docker/tests/Dockerfile`. From the repository
 root:

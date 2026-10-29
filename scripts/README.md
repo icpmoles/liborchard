@@ -25,11 +25,13 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
 - **gtest** configures CMake with `-DORCHARD_BUILD_TESTS=ON` in `build/tests` and runs
   `ctest`. The suite in [tests/gtest](../tests/gtest) calls the C API from C++: every
   node type tick by tick (including the scenarios drawn in the docs), every loader error
-  with its line and column, the builder, reporting and the POSIX port.
+  with its line and column, the builder, reporting, the POSIX port and `orchard.hpp`.
+  `ctest` also compiles the trees in [tests/compile_fail](../tests/compile_fail), which
+  must fail with a given error.
 - **ztest** runs [tests/ztest](../tests/ztest) with Zephyr's twister on
-  `native_sim/native/64`, results in `build/twister`. It covers the Zephyr port and the
-  runtime on the Zephyr kernel. Set `ZEPHYR_BASE` to a Zephyr tree with its Python
-  requirements installed. It builds with the host compiler, so no Zephyr SDK is needed.
+  `native_sim/native/64`, results in `build/twister`. It covers the Zephyr port, the
+  runtime on the Zephyr kernel, and `orchard.hpp` with Zephyr's minimal C++ library. Set
+  `ZEPHYR_BASE` to a Zephyr tree with its Python requirements installed. It builds with the host compiler, so no Zephyr SDK is needed.
 
 The script stops at the first suite that fails, with a non-zero exit status. In the
 container:

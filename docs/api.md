@@ -8,6 +8,8 @@ Headers:
 - `orchard/orchard_port.h`: clock and `orchard_load_json_file()`, implemented per platform
 - `orchard/orchard_report.h`: walk the tree, read each node's last status, print it
 - `orchard/orchard_mgmt.h`: Zephyr only, serve the tree over SMP ([smp.md](smp.md))
+- `orchard/orchard.hpp`: C++14 interface, trees checked by the compiler
+  ([Using from C++](#using-from-c))
 
 ## Setting up a tree
 
@@ -270,28 +272,125 @@ later ticks.
 
 ## Using from C++
 
-Orchard is compiled as C, and every header declares its functions inside
-`extern "C"`. A C++ program includes the headers and links against the library as it
-is. The headers build without warnings as C++11, C++17 and C++20, with GCC and Clang.
+Orchard is compiled as C, and every C header declares its functions inside
+`extern "C"`. A C++ program can use the C API directly. `orchard/orchard.hpp` adds a C++
+interface on top, header-only, for C++14 and later:
 
-- **Leaves are plain functions.** A leaf is an `orchard_leaf_fn`, so it can be a free
-  function, a static member function or a lambda without captures. For per-object state,
-  pass the object as the `user` pointer of `orchard_init()` and call its methods from an
-  adapter. Lambdas that capture variables cannot be passed.
-- **Exceptions must not leave a leaf.** `orchard_tick()` is C code: an exception thrown
-  through it skips updating the node statuses and leaves the tree inconsistent. Catch
-  everything in the leaf and return `ORCHARD_FAILURE`, and mark the leaf `noexcept`.
-- **Linkage.** Strictly, the C++ standard gives C++ functions a different language
-  linkage than the C function pointers orchard expects. GCC, Clang and MSVC (and QNX's
-  `qcc`, which is GCC) treat them the same. For strict portability, define the leaves
-  inside `extern "C"`.
-- **Memory is still the application's.** `std::array<orchard_node, 64>` works as the
-  pool, passed with `.data()` and `.size()`. Orchard never allocates, so it needs no
-  allocator.
-- **Zephyr.** The same headers work in a Zephyr C++ application (`CONFIG_CPP=y`).
+- trees written as nested calls, checked and laid out by the compiler
+- `orchard::Tree<N>`, a tree that owns a pool of `N` nodes
+- `orchard::member_leaf`, to use member functions as leaves
 
-[examples/cpp](../examples/cpp/README.md) puts these together: member functions as leaves
-through a template adapter that catches exceptions, a simulated clock, and a scripted run
+It allocates nothing, builds with and without exceptions and RTTI, and needs nothing from
+the C++ standard library beyond `<cstddef>` and `<cstdint>`, so Zephyr's minimal C++
+library is enough.
+
+```cpp
+#include <orchard/orchard.hpp>
+
+class Board {
+public:
+	orchard_status button(int32_t arg, uint32_t *state);
+	orchard_status led_on(int32_t arg, uint32_t *state);
+	orchard_status led_off(int32_t arg, uint32_t *state);
+};
+
+constexpr orchard_leaf_def leaves[] = {
+	{"button", orchard::member_leaf<Board, &Board::button>},
+	{"led_on", orchard::member_leaf<Board, &Board::led_on>},
+	{"led_off", orchard::member_leaf<Board, &Board::led_off>},
+};
+
+using namespace orchard;
+constexpr auto plan = compile(leaves,
+	reactive_fallback(reactive_sequence(condition("button", 0), action("led_on", 1)),
+			  action("led_off", 1)));
+
+Board board;
+Tree<16> tree(leaves, &board);
+
+int main()
+{
+	tree.load(plan);
+	for (;;) {
+		tree.tick();
+		sleep_ms(10);
+	}
+}
+```
+
+### Trees checked by the compiler
+
+`sequence()`, `fallback()`, `reactive_sequence()`, `reactive_fallback()`, `invert()`,
+`wait()`, `action()` and `condition()` describe a tree, nested like the JSON file.
+`compile(leaves, tree)` turns the description into a *plan*: the nodes in pre-order, with
+links and leaf-table positions as indexes, and no pointers. In a `constexpr` variable, as
+above, the compiler does all of it:
+
+| mistake | the compiler says |
+|---------|-------------------|
+| a leaf name that is not in the table | `call to non-constexpr function ... unknown_leaf_name()` |
+| a negative wait | `call to non-constexpr function ... wait_needs_ms_at_least_zero()` |
+| `invert()` with no child or two, a composite with no children | `no matching function for call to 'invert(...)'` |
+| something that is not a node as a child | `static assertion failed: children must be tree nodes` |
+| a tree larger than the `Tree<N>` it is loaded into | `static assertion failed: the tree does not fit in this Tree's pool` |
+
+`tree.load(plan)` then copies the plan into the pool and links the nodes, a loop that
+cannot fail. The plan itself is read-only data, so it can stay in flash, and the same plan
+can be loaded into several trees. No JSON parser and no C builder are linked.
+
+The leaf table must be `constexpr` for the names to be checked at compile time. The
+functions also work at run time: `tree.build(description)` resolves the names in the
+tree's leaf table and returns an `orchard::Error`, true if something failed, with the
+same messages as the C builder:
+
+```cpp
+if (orchard::Error err = tree.build(sequence(action(name_from_somewhere), wait(10)))) {
+	printf("%s %s\n", err.msg, err.name ? err.name : "");
+}
+```
+
+### The Tree class
+
+`orchard::Tree<N>` holds the pool and the C tree. Its constructor takes the leaf table,
+the `user` pointer and the clock (`orchard_port_now_ms` by default), and does what
+`orchard_init()` does. It is `constexpr`, so a `Tree` at namespace scope or as a
+function-local `static` is initialized by the compiler: it needs no static constructors
+and no thread-safe-static guard, neither of which Zephyr's minimal C++ library has.
+
+| member | does |
+|--------|------|
+| `load(plan)` | load a plan from `compile()` |
+| `build(description)` | compile and load at run time |
+| `load_json(json, len, &err)`, `load_json_file(path, buf, &err)` | the JSON loaders |
+| `tick()`, `halt()`, `clear()` | `orchard_tick()`, `orchard_halt()`, `orchard_clear()` |
+| `node_count()`, `capacity()` | nodes in use, and `N` |
+| `get()` | the `orchard_tree *`, for the rest of the C API (`orchard_print()`, `orchard_mgmt_attach()`, ...) |
+
+A `Tree` cannot be copied or moved: its nodes point into its own pool.
+
+### Member functions as leaves
+
+`orchard::member_leaf<T, &T::fn>` is a leaf that calls `fn` on the `T` given as the tree's
+`user` pointer. The method takes `(int32_t arg, uint32_t *state)` and returns an
+`orchard_status`. With C++17, `orchard::leaf<&T::fn>` is the same thing, shorter.
+
+Exceptions must not travel through orchard's C code: thrown through `orchard_tick()`, an
+exception would skip updating the node statuses. When exceptions are enabled,
+`member_leaf` catches everything, passes `what()` to the handler set with
+`orchard::set_exception_handler()` (none by default), and the leaf returns
+`ORCHARD_FAILURE`. Without exceptions, it calls the method and nothing else.
+
+### Without orchard.hpp
+
+The C headers work from C++ as they are. Leaves are then plain functions: free functions,
+static member functions or lambdas without captures, with state reached through the
+`user` pointer. Catch exceptions inside them. Strictly, the C++ standard gives C++
+functions a different language linkage than the C function pointers orchard expects. GCC,
+Clang and MSVC (and QNX's `qcc`, which is GCC) treat them the same; for strict
+portability, define such leaves inside `extern "C"`.
+
+[examples/cpp](../examples/cpp/README.md) uses `orchard.hpp`: member functions as leaves,
+the example tree loaded from its file or compiled into the program, and a scripted run
 that CMake also uses as a test.
 
 ## Stack and memory

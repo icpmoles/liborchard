@@ -44,7 +44,7 @@ INPUT                  = README.md \
                          docker/tests/README.md \
                          changelogs.md \
                          include/orchard
-FILE_PATTERNS          = *.h *.md *.dox
+FILE_PATTERNS          = *.h *.hpp *.md *.dox
 RECURSIVE              = NO
 USE_MDFILE_AS_MAINPAGE = ./README.md
 # docs/README.md is a page of its own, not the documentation of the docs/ directory
@@ -85,7 +85,8 @@ DOT_IMAGE_FORMAT       = svg
 INTERACTIVE_SVG        = YES
 CALL_GRAPH             = YES
 CALLER_GRAPH           = YES
-EXCLUDE_SYMBOLS        = std*
+# std, and the implementation details of orchard.hpp
+EXCLUDE_SYMBOLS        = std* orchard::detail
 INCLUDE_GRAPH          = YES
 INCLUDED_BY_GRAPH      = YES
 DOTFILE_DIRS           = docs/figures
