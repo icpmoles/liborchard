@@ -7,6 +7,10 @@
 #   vX.Y.Z/      the docs of a release, written only when the current commit is
 #                exactly at tag vX.Y.Z with no local changes; earlier releases are kept
 #   index.html   redirects to latest/
+#   sitemap.xml  index of the sitemaps of latest/ and every release
+#
+# Doxygen writes sitemap.xml with SITEMAP_URL from the Doxyfile, the root of the
+# site. Each copy's sitemap is rewritten to the directory it is published in.
 #
 # Build the docs first (docs/README.md), then from the repository root:
 #
@@ -33,6 +37,8 @@ esac
 
 dir=${ORCHARD_DOCS_DIR:-../orchard-docs}
 remote=${ORCHARD_DOCS_REMOTE:-bt_home}
+site=$(sed -n 's/^SITEMAP_URL *= *//p' Doxyfile)
+site=${site%/}
 version=$(git describe --tags --always --dirty)
 tag=$(git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null || true)
 
@@ -64,6 +70,9 @@ fi
 copy() {
 	mkdir -p "$dir/$1"
 	rsync -a --delete public/ "$dir/$1/"
+	if [ -n "$site" ] && [ -f "$dir/$1/sitemap.xml" ]; then
+		sed -i "s|<loc>$site/|<loc>$site/$1/|" "$dir/$1/sitemap.xml"
+	fi
 	echo "public/ -> $dir/$1/"
 }
 
@@ -72,13 +81,27 @@ if [ -n "$tag" ]; then
 	copy "$tag"
 fi
 
-cat >"$dir/index.html" <<'HTML'
-<!DOCTYPE html>
-<meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=latest/">
-<title>Orchard documentation</title>
-<a href="latest/">Orchard documentation</a>
-HTML
+# cat >"$dir/index.html" <<'HTML'
+# <!DOCTYPE html>
+# <meta charset="utf-8">
+# <meta http-equiv="refresh" content="0; url=latest/">
+# <title>Orchard documentation</title>
+# <a href="latest/">Orchard documentation</a>
+# HTML
+
+# A sitemap only covers its own directory, so the root lists them all
+if [ -n "$site" ]; then
+	{
+		echo '<?xml version="1.0" encoding="UTF-8"?>'
+		echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+		for map in "$dir"/*/sitemap.xml; do
+			[ -f "$map" ] || continue
+			sub=${map#"$dir"/}
+			echo "  <sitemap><loc>$site/$sub</loc></sitemap>"
+		done
+		echo '</sitemapindex>'
+	} >"$dir/sitemap.xml"
+fi
 
 git -C "$dir" add -A
 if git -C "$dir" diff --cached --quiet; then
