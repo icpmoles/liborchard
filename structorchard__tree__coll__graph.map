@@ -1,9 +1,0 @@
-<map id="orchard_tree" name="orchard_tree">
-<area shape="rect" id="Node000001" title="A behavior tree and the resources it uses. Set up with orchard_init()." alt="" coords="36,250,129,275"/>
-<area shape="rect" id="Node000002" href="$structorchard__node.html" title="One node of a loaded tree, allocated from the tree&#39;s pool." alt="" coords="112,118,211,143"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="149,156,92,251,88,248,144,156"/>
-<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="227,118,235,123,238,131,230,141,213,145,211,140,227,137,232,130,231,127,227,124"/>
-<area shape="rect" id="Node000003" href="$structorchard__leaf__def.html" title="Entry of the table that maps leaf names in the tree file to callbacks." alt="" coords="5,5,123,30"/>
-<area shape="poly" id="edge4_Node000001_Node000003" title=" " alt="" coords="61,43,58,100,56,130,58,160,68,210,81,250,76,249,63,211,52,161,50,130,52,100,60,48"/>
-<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="85,39,154,117,149,118,84,44"/>
-</map>
