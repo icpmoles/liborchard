@@ -7,10 +7,7 @@
 #   vX.Y.Z/      the docs of a release, written only when the current commit is
 #                exactly at tag vX.Y.Z with no local changes; earlier releases are kept
 #   index.html   redirects to latest/
-#   sitemap.xml  index of the sitemaps of latest/ and every release
-#
-# Doxygen writes sitemap.xml with SITEMAP_URL from the Doxyfile, the root of the
-# site. Each copy's sitemap is rewritten to the directory it is published in.
+#   sitemap.xml  every page and PDF of the branch, if gophermap is installed
 #
 # Build the docs first (docs/README.md), then from the repository root:
 #
@@ -19,7 +16,10 @@
 #
 # The docs branch is checked out in ../orchard-docs, created on first use. Set
 # ORCHARD_DOCS_DIR to use another directory and ORCHARD_DOCS_REMOTE (default
-# bt_home) for another remote.
+# bt_home) for another remote. ORCHARD_DOCS_URL is the address the branch is
+# served at, used in the sitemap.
+# 
+# Requires gophermap in your path: 
 
 set -euo pipefail
 
@@ -37,7 +37,7 @@ esac
 
 dir=${ORCHARD_DOCS_DIR:-../orchard-docs}
 remote=${ORCHARD_DOCS_REMOTE:-bt_home}
-site=$(sed -n 's/^SITEMAP_URL *= *//p' Doxyfile)
+site=${ORCHARD_DOCS_URL:-https://icpmoles.tngl.io/orchard}
 site=${site%/}
 version=$(git describe --tags --always --dirty)
 tag=$(git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null || true)
@@ -70,9 +70,6 @@ fi
 copy() {
 	mkdir -p "$dir/$1"
 	rsync -a --delete public/ "$dir/$1/"
-	if [ -n "$site" ] && [ -f "$dir/$1/sitemap.xml" ]; then
-		sed -i "s|<loc>$site/|<loc>$site/$1/|" "$dir/$1/sitemap.xml"
-	fi
 	echo "public/ -> $dir/$1/"
 }
 
@@ -89,18 +86,13 @@ fi
 # <a href="latest/">Orchard documentation</a>
 # HTML
 
-# A sitemap only covers its own directory, so the root lists them all
-if [ -n "$site" ]; then
-	{
-		echo '<?xml version="1.0" encoding="UTF-8"?>'
-		echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-		for map in "$dir"/*/sitemap.xml; do
-			[ -f "$map" ] || continue
-			sub=${map#"$dir"/}
-			echo "  <sitemap><loc>$site/$sub</loc></sitemap>"
-		done
-		echo '</sitemapindex>'
-	} >"$dir/sitemap.xml"
+# One sitemap at the root for latest/ and every release. gophermap puts the
+# -directory path into the URLs, so it runs inside the branch with "."
+if command -v gophermap >/dev/null; then
+	(cd "$dir" && gophermap -directory . -allow html -allow pdf -output sitemap.xml "$site")
+	echo "sitemap: $dir/sitemap.xml"
+else
+	echo "gophermap not found: sitemap.xml not updated" >&2
 fi
 
 git -C "$dir" add -A

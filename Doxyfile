@@ -7,9 +7,6 @@
 PROJECT_NAME           = Orchard
 PROJECT_BRIEF          = "Small behavior tree runtime for Zephyr and POSIX"
 PROJECT_NUMBER         = $(ORCHARD_VERSION)
-# Root of the published site. scripts/publish-docs.sh puts the pages in latest/ and
-# vX.Y.Z/ below it and rewrites each copy's sitemap.xml to match
-SITEMAP_URL            = https://icpmoles.tngl.io/orchard
 
 
 OUTPUT_DIRECTORY       = build/doxygen
