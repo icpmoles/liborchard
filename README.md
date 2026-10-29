@@ -77,3 +77,7 @@ the book.
 ### License
 
 MIT, see [LICENSE](./LICENSE).
+
+### Credits
+
+Favicon from [Mona Font](https://github.com/MonadABXY/mona-font/) (OFL)
