@@ -5,7 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" type="image/x-icon" href="https://icpmoles.tngl.io/orchard/favicon.ico">
 <title>Orchard: Orchard</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -29,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -117,7 +116,7 @@ $(function(){initNavTree('index.html','',''); });
 Properties</h2>
 <ul>
 <li><b>No heap.</b> Nodes live in a pool that the application allocates, 28 bytes each on 32-bit targets. RAM use is the pool, one 40-byte tree structure and, only while loading, the file buffer.</li>
-<li><b>Small, portable core.</b> C99, depending only on the freestanding headers and <span class="tt">&lt;string.h&gt;</span>. The OS is reached through two functions, a monotonic clock and a file read, and both are optional. The headers work from C++ as they are.</li>
+<li><b>Small, portable core.</b> C99, depending only on the freestanding headers and <span class="tt">&lt;string.h&gt;</span>. The OS is reached through two functions, a monotonic clock and a file read, and both are optional. From C++, <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> checks trees at compile time.</li>
 <li><b>Errors at load time, not at run time.</b> Unknown node types, unknown leaf names and malformed trees are rejected with a line, a column and a message. Leaf names are resolved to function pointers once, so a tick never compares strings.</li>
 <li><b>JSON or C.</b> Load trees from a file at run time, or build fixed ones in C with the same checks, and leave the JSON parser out of the image.</li>
 <li><b>Bounded stack.</b> Parsing recursion is capped at 24 levels of nesting, ticking recursion is the depth of the tree.</li>

@@ -5,7 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" type="image/x-icon" href="https://icpmoles.tngl.io/orchard/favicon.ico">
 <title>Orchard: Changelog</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -29,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -95,8 +94,37 @@ $(function(){initNavTree('md_changelogs.html','',''); });
   <div class="headertitle"><div class="title">Changelog </div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p><a class="anchor" id="autotoc_md16"></a></p>
+<div class="textblock"><p><a class="anchor" id="autotoc_md20"></a></p>
 <p>All notable changes to orchard are listed here. Versions follow <a href="https://semver.org/">Semantic Versioning</a>: until 1.0.0, a minor version may change the API or the tree format.</p>
+<h1 class="doxsection"><a class="anchor" id="changelogs_unreleased"></a>
+<a href="https://tangled.org/icpmol.es/orchard">Unreleased</a></h1>
+<h2 class="doxsection"><a class="anchor" id="changelogs_added"></a>
+Added</h2>
+<ul>
+<li>Tests: a GoogleTest suite (<span class="tt">tests/gtest</span>) for every node type, the JSON loader and its errors, the builder, reporting and the POSIX port, and a Ztest suite (<span class="tt">tests/ztest</span>) for the Zephyr port and the runtime on <span class="tt">native_sim</span>. <span class="tt">scripts/run-tests.sh</span> runs both, and <span class="tt">-DORCHARD_BUILD_TESTS=ON</span> adds the GoogleTest suite to the CMake build.</li>
+<li><span class="tt">docker/tests/Dockerfile</span>: a container with GoogleTest and Zephyr to run the tests.</li>
+<li><span class="tt">scripts/README.md</span>, describing every script.</li>
+<li><p class="startli"><span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard/orchard.hpp</a></span>, a header-only C++14 interface:</p><ul>
+<li>trees written as nested calls (<span class="tt">sequence()</span>, <span class="tt">action()</span>, ...) that <span class="tt">compile()</span> checks and lays out at compile time: an unknown leaf name, a negative wait, a wrong number of children or a pool too small do not build, and loading the result cannot fail</li>
+<li><span class="tt">Tree&lt;N&gt;</span>, a tree that owns its pool, with a <span class="tt">constexpr</span> constructor so static trees need no code at startup</li>
+<li><span class="tt">member_leaf&lt;T, &amp;T::fn&gt;</span> (and <span class="tt">leaf&lt;&amp;T::fn&gt;</span> with C++17), member functions as leaves, with exceptions stopped at the C boundary</li>
+</ul>
+<p class="startli">It needs only <span class="tt">&lt;cstddef&gt;</span> and <span class="tt">&lt;cstdint&gt;</span>, so it works with Zephyr's minimal C++ library, and builds without exceptions and RTTI.</p>
+</li>
+</ul>
+<h2 class="doxsection"><a class="anchor" id="changelogs_changed"></a>
+Changed</h2>
+<ul>
+<li>The documentation container moved from <span class="tt">docs/Dockerfile</span> to <span class="tt">docker/docs/Dockerfile</span>.</li>
+<li><span class="tt">examples/common/example_tree.h</span> can be included from C++.</li>
+<li><span class="tt">examples/cpp</span> uses <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> and needs C++14. <span class="tt">--code</span> runs it with the tree compiled into the program.</li>
+</ul>
+<h2 class="doxsection"><a class="anchor" id="changelogs_fixed"></a>
+Fixed</h2>
+<ul>
+<li>The JSON loader rejected <span class="tt">-2147483648</span>, the smallest int32, with "integer out of
+  range". The whole int32 range is accepted now, as the tree format says.</li>
+</ul>
 <h1 class="doxsection"><a class="anchor" id="changelogs_010---2026-10-29"></a>
 <a href="https://tangled.org/icpmol.es/orchard/tree/v0.1.0">0.1.0</a> - 2026-10-29</h1>
 <p>First release: a behavior tree runtime in C99 for Zephyr and POSIX systems, with trees loaded from JSON or built in C.</p>

@@ -1,0 +1,23 @@
+<map id="include/orchard/orchard.hpp" name="include/orchard/orchard.hpp">
+<area shape="rect" id="Node000001" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ..." alt="" coords="102,5,283,30"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,78,70,103"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="165,33,79,73,75,69,168,28"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="94,78,154,103"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="179,33,148,68,144,65,182,28"/>
+<area shape="rect" id="Node000004" href="$orchard_8h.html" title="Orchard core: tree, nodes, tick and halt." alt="" coords="246,223,368,248"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="192,28,196,95,204,136,221,174,242,196,268,216,263,216,238,200,217,177,199,138,190,96,190,33"/>
+<area shape="rect" id="Node000008" href="$orchard__json_8h.html" title="Load a tree from JSON." alt="" coords="230,151,384,175"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="202,28,291,138,285,139,200,33"/>
+<area shape="rect" id="Node000009" href="$orchard__port_8h.html" title="OS services: monotonic clock and file loading." alt="" coords="330,78,481,103"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="227,28,358,71,354,74,228,33"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="251,296,325,321"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="306,247,297,283,293,279,302,250"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="349,296,416,321"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="320,246,362,286,357,285,318,251"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="440,296,504,321"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="335,246,434,289,428,290,334,251"/>
+<area shape="poly" id="edge8_Node000008_Node000004" title=" " alt="" coords="308,174,309,209,305,206,305,178"/>
+<area shape="poly" id="edge10_Node000009_Node000006" title=" " alt="" coords="407,102,388,282,383,279,402,105"/>
+<area shape="poly" id="edge11_Node000009_Node000007" title=" " alt="" coords="411,101,467,282,462,280,407,105"/>
+<area shape="poly" id="edge12_Node000009_Node000008" title=" " alt="" coords="391,102,337,144,334,139,387,105"/>
+</map>

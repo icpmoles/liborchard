@@ -5,7 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" type="image/x-icon" href="https://icpmoles.tngl.io/orchard/favicon.ico">
 <title>Orchard: Tree format</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -29,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -304,7 +303,7 @@ In Doxygen documentation</h2>
 <p>The figure above is drawn from <span class="tt">examples/zephyr/tree.json</span> on every documentation build, so it always matches the file. To draw a tree in a Markdown page, put a line like this on its own:</p>
 <div class="fragment"><div class="line">\orchardtree ../examples/zephyr/tree.json &quot;Caption&quot;</div>
 </div><!-- fragment --><p>Doxygen then shows a figure of that tree in its place. The path is relative to the page and the caption is optional. If the tree is invalid, the build prints a warning and the page shows the error instead of the figure.</p>
-<p>This is done by <span class="tt">scripts/doxygen_orchard.py</span>, a Doxygen input filter (<span class="tt">FILTER_PATTERNS</span> in the Doxyfile) that needs <span class="tt">python3</span>. The container in <span class="tt">docs/Dockerfile</span> installs it.</p>
+<p>This is done by <span class="tt">scripts/doxygen_orchard.py</span>, a Doxygen input filter (<span class="tt">FILTER_PATTERNS</span> in the Doxyfile) that needs <span class="tt">python3</span>. The container in <span class="tt">docker/docs/Dockerfile</span> installs it.</p>
 <h2 class="doxsection"><a class="anchor" id="docs_tree_format_in-sphinx-documentation"></a>
 In Sphinx documentation</h2>
 <p><span class="tt">scripts/sphinx_orchard.py</span> is a Sphinx extension with an <span class="tt">orchard-tree</span> directive, for projects that document their trees with Sphinx (for example next to Zephyr's docs). In <span class="tt">conf.py</span>:</p>

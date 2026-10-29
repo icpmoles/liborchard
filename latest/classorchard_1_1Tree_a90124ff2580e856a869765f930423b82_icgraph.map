@@ -1,0 +1,5 @@
+<map id="orchard::Tree::load" name="orchard::Tree::load">
+<area shape="rect" id="Node000001" title="Load a plan made by compile(). The pool size is checked at compile time." alt="" coords="186,5,315,30"/>
+<area shape="rect" id="Node000002" href="$classorchard_1_1Tree.html#ad0ee7dea6712fe2cc6b2d8d618113293" title="Build a tree description at run time, with this tree&#39;s leaf table." alt="" coords="5,5,138,30"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="168,18,138,20,138,15,173,18"/>
+</map>

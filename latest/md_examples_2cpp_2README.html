@@ -5,7 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" type="image/x-icon" href="https://icpmoles.tngl.io/orchard/favicon.ico">
 <title>Orchard: C++ example</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -29,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -96,14 +95,15 @@ $(function(){initNavTree('md_examples_2cpp_2README.html','',''); });
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="autotoc_md14"></a></p>
-<p>The example tree driving a simulated board from C++11. Orchard is a C library, and its headers declare everything inside <span class="tt">extern "C"</span>, so a C++ program includes them and links against it directly, without a wrapper. This example shows the few things to get right on the C++ side.</p>
+<p>The example tree driving a simulated board from C++14, through <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard/orchard.hpp</a></span>: member functions as leaves, a <span class="tt">Tree&lt;64&gt;</span> that owns its pool, and the example tree either loaded from its JSON file or compiled into the program.</p>
 <h1 class="doxsection"><a class="anchor" id="examples_cpp_README_build-and-run"></a>
 Build and run</h1>
 <p>From the repository root, with a C++ compiler installed:</p>
 <div class="fragment"><div class="line">cmake -B build &amp;&amp; cmake --build build</div>
-<div class="line">./build/orchard_cpp_demo examples/posix/tree.json</div>
+<div class="line">./build/orchard_cpp_demo examples/posix/tree.json   # the tree from its file</div>
+<div class="line">./build/orchard_cpp_demo --code                     # the same tree, built by the compiler</div>
 <div class="line">ctest --test-dir build</div>
-</div><!-- fragment --><p>CMake builds this example only when it finds a C++ compiler, so a C-only toolchain still builds the library and the C examples. <span class="tt">ctest</span> runs it as a test.</p>
+</div><!-- fragment --><p>CMake builds this example only when it finds a C++ compiler, so a C-only toolchain still builds the library and the C examples. <span class="tt">ctest</span> runs it both ways as tests. Both print the same timeline.</p>
 <p>The program does not read the keyboard. It plays a fixed timeline of button presses on a simulated clock, so a run takes no time and always prints the same output:</p>
 <div class="fragment"><div class="line">1200 ms  button 0 pressed</div>
 <div class="line">1200 ms  leds **...</div>
@@ -116,30 +116,29 @@ Build and run</h1>
 </div><!-- fragment --><p>Each branch of <a class="el" href="posix_2tree_8json-example.html">the tree</a> gets its turn: button 0 blinks LED 1, button 1 turns on LEDs 2 and 3 until button 2 blocks it, and LED 0 blinks as a heartbeat the rest of the time. At the end it prints the tree with the status of the last tick.</p>
 <h1 class="doxsection"><a class="anchor" id="examples_cpp_README_how-it-works"></a>
 How it works</h1>
-<p><a class="el" href="cpp_2main_8cpp-example.html">main.cpp</a> is about 170 lines.</p>
-<p><b>Leaves are member functions.</b> <span class="tt">Board</span> holds the simulated buttons and LEDs, and its methods <span class="tt">button()</span>, <span class="tt">led_on()</span>, <span class="tt">led_off()</span> and <span class="tt">led_toggle()</span> are the leaves. Orchard calls plain functions, <span class="tt"><a class="el" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82" title="Result of ticking a node.">orchard_status</a> fn(void *user, int32_t arg, uint32_t *state)</span>, so a small template adapts each method:</p>
-<div class="fragment"><div class="line"><span class="keyword">template</span> &lt;or<span class="keywordtype">char</span>d_status (Board::*Fn)(<span class="keywordtype">int</span>32_t, u<span class="keywordtype">int</span>32_t *)&gt;</div>
-<div class="line"><a class="code hl_enumeration" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a> leaf(<span class="keywordtype">void</span> *user, int32_t arg, uint32_t *state) <span class="keyword">noexcept</span></div>
-<div class="line">{</div>
-<div class="line">    <span class="keywordflow">try</span> {</div>
-<div class="line">        <span class="keywordflow">return</span> (<span class="keyword">static_cast&lt;</span>Board *<span class="keyword">&gt;</span>(user)-&gt;*Fn)(arg, state);</div>
-<div class="line">    } <span class="keywordflow">catch</span> (<span class="keyword">const</span> std::exception &amp;e) {</div>
-<div class="line">        <span class="keywordflow">return</span> <a class="code hl_enumvalue" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5">ORCHARD_FAILURE</a>;</div>
-<div class="line">    }</div>
-<div class="line">}</div>
-<div class="line"> </div>
-<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="structorchard__leaf__def.html">orchard_leaf_def</a> leaves[] = {</div>
-<div class="line">    {<span class="stringliteral">&quot;button&quot;</span>, leaf&lt;&amp;Board::button&gt;},</div>
-<div class="line">    {<span class="stringliteral">&quot;led_on&quot;</span>, leaf&lt;&amp;Board::led_on&gt;},</div>
+<p><a class="el" href="cpp_2main_8cpp-example.html">main.cpp</a> is about 180 lines.</p>
+<p><b>Leaves are member functions.</b> <span class="tt">Board</span> holds the simulated buttons and LEDs, and its methods <span class="tt">button()</span>, <span class="tt">led_on()</span>, <span class="tt">led_off()</span> and <span class="tt">led_toggle()</span> are the leaves. <span class="tt"><a class="el" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585" title="A leaf that calls (user-&gt;*Fn)(arg, state), with user a T *.">orchard::member_leaf</a></span> turns each into the plain function orchard calls, and finds the <span class="tt">Board</span> through the tree's <span class="tt">user</span> pointer:</p>
+<div class="fragment"><div class="line"><span class="keyword">constexpr</span> <a class="code hl_struct" href="structorchard__leaf__def.html">orchard_leaf_def</a> leaves[] = {</div>
+<div class="line">    {<span class="stringliteral">&quot;button&quot;</span>, <a class="code hl_function" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf&lt;Board, &amp;Board::button&gt;</a>},</div>
+<div class="line">    {<span class="stringliteral">&quot;led_on&quot;</span>, <a class="code hl_function" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf&lt;Board, &amp;Board::led_on&gt;</a>},</div>
+<div class="line">    ...</div>
 <div class="line">};</div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00028">orchard.h:28</a></div></div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5">ORCHARD_FAILURE</a></div><div class="ttdeci">@ ORCHARD_FAILURE</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00030">orchard.h:30</a></div></div>
+<div class="line"> </div>
+<div class="line">Board board;</div>
+<div class="line"><a class="code hl_class" href="classorchard_1_1Tree.html">orchard::Tree&lt;64&gt;</a> tree(leaves, &amp;board, sim_clock);</div>
+<div class="ttc" id="aclassorchard_1_1Tree_html"><div class="ttname"><a href="classorchard_1_1Tree.html">orchard::Tree</a></div><div class="ttdoc">A behavior tree with a pool of N nodes, owned by the object.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00360">orchard.hpp:360</a></div></div>
+<div class="ttc" id="aorchard_8hpp_html_a8d84a591df5946b747dc51641c21c585"><div class="ttname"><a href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf</a></div><div class="ttdeci">orchard_status member_leaf(void *user, int32_t arg, uint32_t *state) noexcept</div><div class="ttdoc">A leaf that calls (user-&gt;*Fn)(arg, state), with user a T *.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00481">orchard.hpp:481</a></div></div>
 <div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00067">orchard.h:67</a></div></div>
-</div><!-- fragment --><p>The <span class="tt">Board</span> is the <span class="tt">user</span> pointer given to <span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span>, so each leaf finds its object without globals. Captureless lambdas work too: the example passes one to <span class="tt"><a class="el" href="orchard__report_8h.html#a47be8041f752256c77aaefc4b9579364" title="Print the tree, one line per node.">orchard_print()</a></span>.</p>
-<p><b>Exceptions stop at the leaf.</b> <span class="tt"><a class="el" href="orchard_8h.html#a3b56402515636e6141f5ed597d66e867" title="Tick the whole tree once.">orchard_tick()</a></span> is C code. An exception thrown through it would skip updating the node statuses and leave the tree inconsistent, so the adapter catches everything and the leaf fails instead. The leaves use <span class="tt">std::array::at()</span>, which throws for an index out of range: a tree file with <span class="tt">"arg": 9</span> for an LED makes that leaf fail, and the rest of the tree goes on.</p>
-<p><b>A custom clock.</b> <span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span> takes any <span class="tt">uint32_t (*)(void)</span> as the clock for <span class="tt">wait</span> nodes. The example passes a function that reads the simulated time, so a 500 ms wait takes 50 iterations of the loop and no real time. On a real target pass <span class="tt"><a class="el" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0" title="Monotonic milliseconds, wraps around after ~49 days.">orchard_port_now_ms</a></span>.</p>
-<p><b>No heap.</b> The node pool and the file buffer are <span class="tt">std::array</span>s with static storage, passed to orchard with <span class="tt">.data()</span> and <span class="tt">.size()</span>.</p>
-<p>See <a class="el" href="md_docs_2api.html#docs_api_using-from-c">Using from C++</a> for the rules in general. </p>
+</div><!-- fragment --><p><b>Exceptions stop at the leaf.</b> The leaves use <span class="tt">std::array::at()</span>, which throws for an index out of range: a tree file with <span class="tt">"arg": 9</span> for an LED throws in that leaf. <span class="tt">member_leaf</span> catches it, so it never travels through orchard's C code, and the leaf fails while the rest of the tree goes on. The example prints the message through <span class="tt"><a class="el" href="orchard_8hpp.html#a486422639091ea0444237cac5013bb1c" title="Called with what() when member_leaf() catches an exception.">orchard::set_exception_handler()</a></span>.</p>
+<p><b>The tree, compiled.</b> With <span class="tt">--code</span>, the tree is not read from a file: it is written in C++, nested like the JSON, and <span class="tt"><a class="el" href="orchard_8hpp.html#a8b79b8d48c6d258059ef9534a07e84f6" title="Turn a tree description into a Plan, resolving leaf names in leaves.">orchard::compile()</a></span> turns it into a plan at compile time. A misspelled leaf name or a negative wait would be a build error, and <span class="tt">tree.load()</span> cannot fail:</p>
+<div class="fragment"><div class="line"><span class="keyword">constexpr</span> <span class="keyword">auto</span> example_tree = compile(leaves,</div>
+<div class="line">    reactive_fallback(</div>
+<div class="line">        reactive_sequence(condition(<span class="stringliteral">&quot;button&quot;</span>, 0),</div>
+<div class="line">                  sequence(action(<span class="stringliteral">&quot;led_on&quot;</span>, 1), wait(100), action(<span class="stringliteral">&quot;led_off&quot;</span>, 1), wait(100))),</div>
+<div class="line">        ...));</div>
+</div><!-- fragment --><p><b>A custom clock.</b> The tree takes any <span class="tt">uint32_t (*)(void)</span> as the clock for <span class="tt">wait</span> nodes. The example passes a function that reads the simulated time, so a 500 ms wait takes 50 iterations of the loop and no real time. On a real target, leave the default, <span class="tt"><a class="el" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0" title="Monotonic milliseconds, wraps around after ~49 days.">orchard_port_now_ms</a></span>.</p>
+<p><b>No heap.</b> The pool is inside the <span class="tt">Tree</span>, and the <span class="tt">Tree</span>, the <span class="tt">Board</span> and the file buffer are globals. <span class="tt">Tree</span>'s constructor is <span class="tt">constexpr</span>, so they are initialized by the compiler, with no code at startup.</p>
+<p>See <a class="el" href="md_docs_2api.html#docs_api_using-from-c">Using from C++</a> for the whole interface. </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 </div><!-- doc-content -->

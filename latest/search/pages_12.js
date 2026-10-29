@@ -10,5 +10,7 @@ var searchData=
   ['reporting_7',['Reporting',['../md_docs_2api.html#docs_api_reporting',1,'Reporting'],['../md_changelogs.html#changelogs_reporting',1,'Reporting']]],
   ['repository_20layout_8',['Repository layout',['../md_docs_2introduction.html#docs_introduction_repository-layout',1,'']]],
   ['run_9',['run',['../md_examples_2posix_2README.html#examples_posix_README_build-and-run',1,'Build and run'],['../md_examples_2cpp_2README.html#examples_cpp_README_build-and-run',1,'Build and run']]],
-  ['runtime_10',['Runtime',['../md_changelogs.html#changelogs_runtime',1,'']]]
+  ['run_20tests_20sh_10',['run-tests.sh',['../md_scripts_2README.html#scripts_README_run-testssh',1,'']]],
+  ['running_20the_20tests_11',['Running the tests',['../md_docs_2README.html#docs_README_running-the-tests',1,'']]],
+  ['runtime_12',['Runtime',['../md_changelogs.html#changelogs_runtime',1,'']]]
 ];

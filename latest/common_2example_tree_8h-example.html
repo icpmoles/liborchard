@@ -5,7 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" type="image/x-icon" href="https://icpmoles.tngl.io/orchard/favicon.ico">
 <title>Orchard: common/example_tree.h</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -29,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -108,11 +107,19 @@ $(function(){initNavTree('common_2example_tree_8h-example.html','',''); });
 <div class="line"> </div>
 <div class="line"><span class="preprocessor">#include &lt;<a class="code" href="orchard__build_8h.html">orchard/orchard_build.h</a>&gt;</span></div>
 <div class="line"> </div>
+<div class="line"><span class="preprocessor">#ifdef __cplusplus</span></div>
+<div class="line"><span class="keyword">extern</span> <span class="stringliteral">&quot;C&quot;</span> {</div>
+<div class="line"><span class="preprocessor">#endif</span></div>
+<div class="line"> </div>
 <div class="line"><span class="comment">/*</span></div>
 <div class="line"><span class="comment"> * Replace the tree&#39;s contents with the example tree. Returns 0, or -1 with</span></div>
 <div class="line"><span class="comment"> * b-&gt;err (and b-&gt;err_name for an unknown leaf) set.</span></div>
 <div class="line"><span class="comment"> */</span></div>
 <div class="line"><span class="keywordtype">int</span> example_tree_build(<span class="keyword">struct</span> <a id="_a0" name="_a0"></a><a class="code hl_struct" href="structorchard__builder.html">orchard_builder</a> *b, <span class="keyword">struct</span> <a id="_a1" name="_a1"></a><a class="code hl_struct" href="structorchard__tree.html">orchard_tree</a> *tree);</div>
+<div class="line"> </div>
+<div class="line"><span class="preprocessor">#ifdef __cplusplus</span></div>
+<div class="line">}</div>
+<div class="line"><span class="preprocessor">#endif</span></div>
 <div class="line"> </div>
 <div class="line"><span class="preprocessor">#endif </span><span class="comment">/* EXAMPLE_TREE_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aorchard__build_8h_html"><div class="ttname"><a href="orchard__build_8h.html">orchard_build.h</a></div><div class="ttdoc">Build a tree in C instead of loading it from JSON.</div></div>

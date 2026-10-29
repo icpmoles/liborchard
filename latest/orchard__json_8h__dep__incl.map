@@ -1,5 +1,8 @@
 <map id="include/orchard/orchard_json.h" name="include/orchard/orchard_json.h">
-<area shape="rect" id="Node000001" title="Load a tree from JSON." alt="" coords="5,5,162,44"/>
-<area shape="rect" id="Node000002" href="$orchard__port_8h.html" title="OS services: monotonic clock and file loading." alt="" coords="5,92,162,131"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="85,58,86,92,81,91,82,62"/>
+<area shape="rect" id="Node000001" title="Load a tree from JSON." alt="" coords="18,5,174,44"/>
+<area shape="rect" id="Node000002" href="$orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ..." alt="" coords="5,179,187,203"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="78,55,67,93,64,111,67,130,77,156,90,178,85,178,72,158,61,131,58,111,61,91,76,60"/>
+<area shape="rect" id="Node000003" href="$orchard__port_8h.html" title="OS services: monotonic clock and file loading." alt="" coords="76,92,233,131"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="118,54,144,91,139,92,117,60"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="134,142,107,180,103,176,129,144"/>
 </map>

@@ -1,0 +1,7 @@
+<map id="orchard::Tree::build" name="orchard::Tree::build">
+<area shape="rect" id="Node000001" title="Build a tree description at run time, with this tree&#39;s leaf table." alt="" coords="5,5,138,30"/>
+<area shape="rect" id="Node000002" href="$classorchard_1_1Tree.html#a90124ff2580e856a869765f930423b82" title="Load a plan made by compile(). The pool size is checked at compile time." alt="" coords="186,5,315,30"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="138,15,173,18,168,18,138,20"/>
+<area shape="rect" id="Node000003" href="$orchard_8h.html#a23efb7295f06ae1357cbeb1eaba489df" title="Drop the current tree, returning all nodes to the pool." alt="" coords="363,5,462,30"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="315,15,350,18,345,18,315,20"/>
+</map>

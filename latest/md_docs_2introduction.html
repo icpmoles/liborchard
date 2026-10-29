@@ -5,7 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" type="image/x-icon" href="https://icpmoles.tngl.io/orchard/favicon.ico">
 <title>Orchard: Introduction</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -29,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -102,6 +101,7 @@ Repository layout</h1>
 <div class="fragment"><div class="line">include/orchard/orchard.h         core: node types, tick, halt</div>
 <div class="line">include/orchard/orchard_json.h    JSON tree loader</div>
 <div class="line">include/orchard/orchard_build.h   build a tree in C instead of loading JSON</div>
+<div class="line">include/orchard/orchard.hpp       C++14: trees checked by the compiler, Tree&lt;N&gt;, member leaves</div>
 <div class="line">include/orchard/orchard_port.h    clock + file loading (per OS)</div>
 <div class="line">include/orchard/orchard_report.h  walk the tree, print the last tick&#39;s status</div>
 <div class="line">include/orchard/orchard_mgmt.h    Zephyr: MCUmgr (SMP) group for the tree status</div>
@@ -109,9 +109,12 @@ Repository layout</h1>
 <div class="line">src/port_posix.c                  POSIX.1-2008: clock_gettime, open/read</div>
 <div class="line">examples/zephyr/                  Raspberry Pi Pico: buttons + PWM LEDs</div>
 <div class="line">examples/posix/                   terminal demo with simulated buttons/LEDs</div>
-<div class="line">examples/cpp/                     C++ example: member functions as leaves, scripted run</div>
+<div class="line">examples/cpp/                     C++ example with orchard.hpp, scripted run</div>
 <div class="line">examples/common/                  the example tree built in C, used by both examples</div>
-<div class="line">scripts/                          draw tree files (CLI, Doxygen filter, Sphinx directive)</div>
+<div class="line">scripts/                          tests, tree drawing, docs publishing (see scripts/README.md)</div>
+<div class="line">tests/gtest/                      GoogleTest suite: core, loader, builder, report, POSIX port</div>
+<div class="line">tests/ztest/                      Ztest suite on native_sim: Zephyr port and kernel</div>
+<div class="line">docker/                           containers for the docs (docker/docs) and tests (docker/tests)</div>
 <div class="line">docs/                             tree format, C API, platforms, formats, SMP</div>
 </div><!-- fragment --><p>The core files (<span class="tt">orchard.c</span>, <span class="tt">orchard_json.c</span>) depend only on <span class="tt">&lt;string.h&gt;</span>. <span class="tt">orchard_report.c</span> adds <span class="tt">snprintf()</span> for the text printout. The port files are optional helpers, see <a class="el" href="md_docs_2porting.html">Platforms</a>.</p>
 <h1 class="doxsection"><a class="anchor" id="docs_introduction_node-types"></a>
@@ -164,8 +167,23 @@ Usage</h1>
 <div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00067">orchard.h:67</a></div></div>
 <div class="ttc" id="astructorchard__node_html"><div class="ttname"><a href="structorchard__node.html">orchard_node</a></div><div class="ttdoc">One node of a loaded tree, allocated from the tree&#39;s pool.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00082">orchard.h:82</a></div></div>
 <div class="ttc" id="astructorchard__tree_html"><div class="ttname"><a href="structorchard__tree.html">orchard_tree</a></div><div class="ttdoc">A behavior tree and the resources it uses. Set up with orchard_init().</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00095">orchard.h:95</a></div></div>
-</div><!-- fragment --><p>Leaf names are resolved when the tree is loaded, so an unknown name is a load error and not a runtime failure. The loader keeps no strings: the file buffer can be reused once loading returns. On a Cortex-M a node is 28 bytes. The <a class="el" href="md_docs_2api.html">C API</a> page covers leaves, halting, reporting and threads. The headers also work from C++, see <a class="el" href="md_docs_2api.html#docs_api_using-from-c">Using from C++</a>.</p>
-<p>A tree that never changes can also be built in C, with nested calls that mirror the file, and without linking the JSON parser:</p>
+</div><!-- fragment --><p>Leaf names are resolved when the tree is loaded, so an unknown name is a load error and not a runtime failure. The loader keeps no strings: the file buffer can be reused once loading returns. On a Cortex-M a node is 28 bytes. The <a class="el" href="md_docs_2api.html">C API</a> page covers leaves, halting, reporting and threads.</p>
+<p>From C++, <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> writes the same tree as nested calls that the compiler checks: a misspelled leaf name or a negative wait does not build, and loading cannot fail. See <a class="el" href="md_docs_2api.html#docs_api_using-from-c">Using from C++</a>.</p>
+<div class="fragment"><div class="line"><span class="keyword">using namespace </span>orchard;</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">constexpr</span> <span class="keyword">auto</span> plan = <a class="code hl_function" href="orchard_8hpp.html#a8b79b8d48c6d258059ef9534a07e84f6">compile</a>(leaves,</div>
+<div class="line">    <a class="code hl_function" href="orchard_8hpp.html#a5b8d833f8bbe9e94cf726c3f3d0d264b">reactive_fallback</a>(<a class="code hl_function" href="orchard_8hpp.html#a734106c064ec8ecc73dfea8c879b0416">reactive_sequence</a>(<a class="code hl_function" href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">condition</a>(<span class="stringliteral">&quot;button&quot;</span>, 0), <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_on&quot;</span>, 1)),</div>
+<div class="line">              <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_off&quot;</span>, 1)));</div>
+<div class="line"><a class="code hl_class" href="classorchard_1_1Tree.html">Tree&lt;16&gt;</a> tree(leaves, &amp;board);</div>
+<div class="line"> </div>
+<div class="line">tree.load(plan);</div>
+<div class="ttc" id="aclassorchard_1_1Tree_html"><div class="ttname"><a href="classorchard_1_1Tree.html">orchard::Tree</a></div><div class="ttdoc">A behavior tree with a pool of N nodes, owned by the object.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00360">orchard.hpp:360</a></div></div>
+<div class="ttc" id="aorchard_8hpp_html_a0ee204e9bf80dd9f16c97d2e337a0b2f"><div class="ttname"><a href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">orchard::condition</a></div><div class="ttdeci">constexpr Leaf condition(const char *name, int32_t arg=0)</div><div class="ttdoc">condition node calling the leaf registered as name.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00175">orchard.hpp:175</a></div></div>
+<div class="ttc" id="aorchard_8hpp_html_a4c0bcf3d29c5ebffcd9f88845b73a8c5"><div class="ttname"><a href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">orchard::action</a></div><div class="ttdeci">constexpr Leaf action(const char *name, int32_t arg=0)</div><div class="ttdoc">action node calling the leaf registered as name.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00172">orchard.hpp:172</a></div></div>
+<div class="ttc" id="aorchard_8hpp_html_a5b8d833f8bbe9e94cf726c3f3d0d264b"><div class="ttname"><a href="orchard_8hpp.html#a5b8d833f8bbe9e94cf726c3f3d0d264b">orchard::reactive_fallback</a></div><div class="ttdeci">constexpr Composite&lt; ORCHARD_REACTIVE_FALLBACK, C, Cs... &gt; reactive_fallback(C child, Cs... children)</div><div class="ttdoc">reactive_fallback node with one or more children.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00157">orchard.hpp:157</a></div></div>
+<div class="ttc" id="aorchard_8hpp_html_a734106c064ec8ecc73dfea8c879b0416"><div class="ttname"><a href="orchard_8hpp.html#a734106c064ec8ecc73dfea8c879b0416">orchard::reactive_sequence</a></div><div class="ttdeci">constexpr Composite&lt; ORCHARD_REACTIVE_SEQUENCE, C, Cs... &gt; reactive_sequence(C child, Cs... children)</div><div class="ttdoc">reactive_sequence node with one or more children.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00150">orchard.hpp:150</a></div></div>
+<div class="ttc" id="aorchard_8hpp_html_a8b79b8d48c6d258059ef9534a07e84f6"><div class="ttname"><a href="orchard_8hpp.html#a8b79b8d48c6d258059ef9534a07e84f6">orchard::compile</a></div><div class="ttdeci">constexpr Plan&lt; Spec::size()&gt; compile(const orchard_leaf_def *leaves, std::size_t num_leaves, const Spec &amp;spec)</div><div class="ttdoc">Turn a tree description into a Plan, resolving leaf names in leaves.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00327">orchard.hpp:327</a></div></div>
+</div><!-- fragment --><p>A tree that never changes can also be built in C, with nested calls that mirror the file, and without linking the JSON parser:</p>
 <div class="fragment"><div class="line"><a class="code hl_function" href="orchard__build_8h.html#a171c5a93d7bb90f42686e4ff6ef5eb5b">orchard_build_begin</a>(&amp;b, &amp;tree);</div>
 <div class="line">root = <a class="code hl_define" href="orchard__build_8h.html#a2e79f48caab488c6afb53e6d52edf6cd">orchard_new_reactive_fallback</a>(&amp;b,</div>
 <div class="line">    <a class="code hl_define" href="orchard__build_8h.html#a017a4c70750f5d88a8e0bdb7bd4483e6">orchard_new_reactive_sequence</a>(&amp;b,</div>
@@ -194,6 +212,7 @@ POSIX</h1>
 <div class="line">./build/orchard_demo examples/posix/tree.json</div>
 <div class="line">./build/orchard_demo --code       # the same tree, built in C</div>
 <div class="line">./build/orchard_cpp_demo          # the C++ example, if a C++ compiler is found</div>
+<div class="line">./build/orchard_cpp_demo --code   # with the tree compiled into the program</div>
 </div><!-- fragment --><p>Type <span class="tt">0</span>/<span class="tt">1</span>/<span class="tt">2</span> and Enter to toggle a simulated button, <span class="tt">t</span> to print the tree with the status of the last tick, <span class="tt">r</span> to reload the tree, <span class="tt">q</span> to quit.</p>
 <p>The POSIX port uses only <span class="tt">clock_gettime(CLOCK_MONOTONIC)</span>, <span class="tt">open</span>, <span class="tt">read</span>, <span class="tt">close</span> and (in the demo) <span class="tt">poll</span>, which are all part of QNX Neutrino's libc. With the QNX SDP environment sourced:</p>
 <div class="fragment"><div class="line">cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \</div>

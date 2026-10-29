@@ -32,6 +32,7 @@ var NAVTREE =
       [ "License", "index.html#autotoc_md4", null ],
       [ "Credits", "index.html#autotoc_md5", null ],
       [ "Examples", "md_docs_2README.html#docs_README_examples", null ],
+      [ "Running the tests", "md_docs_2README.html#docs_README_running-the-tests", null ],
       [ "Building the documentation", "md_docs_2README.html#docs_README_building-the-documentation", null ]
     ] ],
     [ "Introduction", "md_docs_2introduction.html", [
@@ -49,7 +50,12 @@ var NAVTREE =
       [ "Writing leaves", "md_docs_2api.html#docs_api_writing-leaves", null ],
       [ "Reporting", "md_docs_2api.html#docs_api_reporting", null ],
       [ "Threads", "md_docs_2api.html#docs_api_threads", null ],
-      [ "Using from C++", "md_docs_2api.html#docs_api_using-from-c", null ],
+      [ "Using from C++", "md_docs_2api.html#docs_api_using-from-c", [
+        [ "Trees checked by the compiler", "md_docs_2api.html#docs_api_trees-checked-by-the-compiler", null ],
+        [ "The Tree class", "md_docs_2api.html#docs_api_the-tree-class", null ],
+        [ "Member functions as leaves", "md_docs_2api.html#docs_api_member-functions-as-leaves", null ],
+        [ "Without orchard.hpp", "md_docs_2api.html#docs_api_without-orchardhpp", null ]
+      ] ],
       [ "Stack and memory", "md_docs_2api.html#docs_api_stack-and-memory", null ]
     ] ],
     [ "Platforms", "md_docs_2porting.html", [
@@ -113,7 +119,28 @@ var NAVTREE =
       [ "Why build a tree in C", "md_examples_2common_2README.html#examples_common_README_why-build-a-tree-in-c", null ],
       [ "Reading the code", "md_examples_2common_2README.html#examples_common_README_reading-the-code", null ]
     ] ],
+    [ "Scripts", "md_scripts_2README.html", [
+      [ "run-tests.sh", "md_scripts_2README.html#scripts_README_run-testssh", null ],
+      [ "orchard_tree.py", "md_scripts_2README.html#scripts_README_orchard_treepy", null ],
+      [ "doxygen_orchard.py", "md_scripts_2README.html#scripts_README_doxygen_orchardpy", null ],
+      [ "sphinx_orchard.py", "md_scripts_2README.html#scripts_README_sphinx_orchardpy", null ],
+      [ "publish-docs.sh", "md_scripts_2README.html#scripts_README_publish-docssh", null ]
+    ] ],
+    [ "Containers", "md_docker_2README.html", null ],
+    [ "Documentation image", "md_docker_2docs_2README.html", [
+      [ "What it contains", "md_docker_2docs_2README.html#docker_docs_README_what-it-contains", null ],
+      [ "Notes", "md_docker_2docs_2README.html#docker_docs_README_notes", null ]
+    ] ],
+    [ "Test image", "md_docker_2tests_2README.html", [
+      [ "What it contains", "md_docker_2tests_2README.html#docker_tests_README_what-it-contains", null ],
+      [ "Zephyr version", "md_docker_2tests_2README.html#docker_tests_README_zephyr-version", null ]
+    ] ],
     [ "Changelog", "md_changelogs.html", [
+      [ "<a href=\"https://tangled.org/icpmol.es/orchard\">Unreleased</a>", "md_changelogs.html#changelogs_unreleased", [
+        [ "Added", "md_changelogs.html#changelogs_added", null ],
+        [ "Changed", "md_changelogs.html#changelogs_changed", null ],
+        [ "Fixed", "md_changelogs.html#changelogs_fixed", null ]
+      ] ],
       [ "<a href=\"https://tangled.org/icpmol.es/orchard/tree/v0.1.0\">0.1.0</a> - 2026-10-29", "md_changelogs.html#changelogs_010---2026-10-29", [
         [ "Runtime", "md_changelogs.html#changelogs_runtime", null ],
         [ "Loading and building trees", "md_changelogs.html#changelogs_loading-and-building-trees", null ],
@@ -131,6 +158,7 @@ var NAVTREE =
       [ "Data Structure Index", "classes.html", null ],
       [ "Data Fields", "functions.html", [
         [ "All", "functions.html", null ],
+        [ "Functions", "functions_func.html", null ],
         [ "Variables", "functions_vars.html", null ]
       ] ]
     ] ],
@@ -152,7 +180,8 @@ var NAVTREE =
 
 var NAVTREEINDEX =
 [
-"annotated.html"
+"annotated.html",
+"structorchard__node.html#a20beca06a645626b0b3e36acc3e68ce8"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

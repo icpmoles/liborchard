@@ -1,0 +1,7 @@
+<map id="orchard::Plan&lt; N &gt;" name="orchard::Plan&lt; N &gt;">
+<area shape="rect" id="Node000001" title="The nodes of a tree in pre&#45;order, made by compile() and loaded with Tree::load()." alt="" coords="78,100,210,125"/>
+<area shape="rect" id="Node000002" href="$structorchard_1_1PlanEntry.html" title="One node of a Plan, with links as indexes into the plan." alt="" coords="5,5,136,30"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,40,137,99,132,100,88,44"/>
+<area shape="rect" id="Node000003" href="$structorchard__leaf__def.html" title="Entry of the table that maps leaf names in the tree file to callbacks." alt="" coords="160,5,277,30"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="202,41,155,102,151,98,197,43"/>
+</map>

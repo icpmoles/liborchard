@@ -5,7 +5,6 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" type="image/x-icon" href="https://icpmoles.tngl.io/orchard/favicon.ico">
 <title>Orchard: Orchard documentation</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -29,7 +28,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -109,18 +108,29 @@ Examples</h1>
 <ul>
 <li><a class="el" href="md_examples_2zephyr_2README.html">examples/zephyr</a>: on a Raspberry Pi Pico, buttons on GPIO and LEDs on PWM, with the tree compiled into the image and a shell to simulate buttons</li>
 <li><a class="el" href="md_examples_2posix_2README.html">examples/posix</a>: in a terminal on Linux or QNX, with simulated buttons and LEDs, the tree read from a file and reloadable while it runs</li>
-<li><a class="el" href="md_examples_2cpp_2README.html">examples/cpp</a>: the same tree from C++, with member functions as leaves, exceptions stopped at the C boundary, and a scripted run on a simulated clock</li>
+<li><a class="el" href="md_examples_2cpp_2README.html">examples/cpp</a>: the same tree from C++ with <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span>: member functions as leaves, the tree compiled into the program, and a scripted run on a simulated clock</li>
 <li><a class="el" href="md_examples_2common_2README.html">examples/common</a>: the same tree built in C, used by both examples as an alternative to the JSON file</li>
 </ul>
+<h1 class="doxsection"><a class="anchor" id="docs_README_running-the-tests"></a>
+Running the tests</h1>
+<p>Two suites, both run by <span class="tt">scripts/run-tests.sh</span> (<a class="el" href="md_scripts_2README.html#scripts_README_run-testssh">scripts</a>):</p>
+<ul>
+<li><b>GoogleTest</b> (<span class="tt">tests/gtest</span>) calls the C API from C++: every node type tick by tick, including the scenarios drawn in <a class="el" href="md_docs_2tree-format.html#docs_tree_format_node-types">Node types</a>, every loader error with its line and column, the builder, reporting, the POSIX port and the C++ interface. Next to it, <span class="tt">tests/compile_fail</span> holds trees that must not compile, each with the error the compiler must give.</li>
+<li><b>Ztest</b> (<span class="tt">tests/ztest</span>) runs on Zephyr's <span class="tt">native_sim</span>: the Zephyr port and the runtime on the Zephyr kernel, with the example tree compiled into the image, and <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> with Zephyr's minimal C++ library and no exceptions.</li>
+</ul>
+<p>The toolchain for both is a container, <span class="tt">docker/tests/Dockerfile</span>. From the repository root:</p>
+<div class="fragment"><div class="line">docker build -t orchard-tests docker/tests</div>
+<div class="line">docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD:/src&quot; orchard-tests</div>
+</div><!-- fragment --><p>Without the container, <span class="tt">scripts/run-tests.sh gtest</span> needs CMake, Ninja and GoogleTest (<span class="tt">libgtest-dev</span>), and <span class="tt">scripts/run-tests.sh ztest</span> needs <span class="tt">ZEPHYR_BASE</span> set to a Zephyr tree with its Python requirements. Ztest builds with the host compiler, so no Zephyr SDK is needed.</p>
 <h1 class="doxsection"><a class="anchor" id="docs_README_building-the-documentation"></a>
 Building the documentation</h1>
-<p>These pages and the API reference from the headers are built with Doxygen, into HTML (<span class="tt">public/index.html</span>) and PDF (<span class="tt">public/orchard.pdf</span>). The toolchain is defined in <span class="tt">docs/Dockerfile</span>. The HTML theme, <a href="https://github.com/jothepro/doxygen-awesome-css">doxygen-awesome-css</a>, is a git submodule pinned to v2.5.0. From the repository root:</p>
+<p>These pages and the API reference from the headers are built with Doxygen, into HTML (<span class="tt">public/index.html</span>) and PDF (<span class="tt">public/orchard.pdf</span>). The toolchain is defined in <span class="tt">docker/docs/Dockerfile</span>. The HTML theme, <a href="https://github.com/jothepro/doxygen-awesome-css">doxygen-awesome-css</a>, is a git submodule pinned to v2.5.0. From the repository root:</p>
 <div class="fragment"><div class="line">git submodule update --init</div>
-<div class="line">docker build -t orchard-docs docs</div>
+<div class="line">docker build -t orchard-docs docker/docs</div>
 <div class="line">docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD:/src&quot; orchard-docs</div>
 </div><!-- fragment --><p>With <span class="tt">doxygen</span>, <span class="tt">graphviz</span>, <span class="tt">python3</span> and LaTeX installed locally, <span class="tt">docs/build-docs.sh</span> does the same without the container. API comments in <span class="tt">include/orchard/</span> use <span class="tt">/** ... */</span> with <span class="tt">@brief</span>, <span class="tt">@param</span> and <span class="tt">@return</span>.</p>
 <p>Figures are Graphviz sources in <span class="tt">docs/figures/</span>, included in the pages with <span class="tt">\dotfile name.dot "caption"</span>. Doxygen renders them to SVG for HTML and PDF for the PDF; preview one with <span class="tt">dot -Tsvg docs/figures/layers.dot -o layers.svg</span>.</p>
-<p>Every Markdown page goes through <span class="tt">scripts/doxygen_orchard.py</span> before Doxygen reads it. It draws <span class="tt">\orchardtree</span> lines as figures (see <a class="el" href="md_docs_2tree-format.html#docs_tree_format_drawing-a-tree">Drawing a tree</a>), and fixes links that work in the repository but not in Doxygen's output: links to a section of another page (<span class="tt">api.md#building-a-tree-in-code</span>), to an example folder (its README) and to an example source file (its page under "Examples"). So keep writing plain Markdown links. Lines inside code blocks are left alone.</p>
+<p>Every Markdown page goes through <span class="tt">scripts/doxygen_orchard.py</span> before Doxygen reads it. It draws <span class="tt">\orchardtree</span> lines as figures (see <a class="el" href="md_docs_2tree-format.html#docs_tree_format_drawing-a-tree">Drawing a tree</a>), and fixes links that work in the repository but not in Doxygen's output: links to a section of another page (<span class="tt">api.md#building-a-tree-in-code</span>), to an example folder (its README) and to an example source file (its page under "Examples"). Links to other files of the repository have no page in the output, so they become code text there. So keep writing plain Markdown links. Lines inside code blocks are left alone.</p>
 <p>The source files of the examples are listed in <span class="tt">docs/examples.dox</span>, one <span class="tt">@example</span> block each, and appear under "Examples" with every orchard call linked to its reference. Add a block there for a new example file. The example READMEs are pages of their own, listed in <span class="tt">INPUT</span> in the Doxyfile.</p>
 <p>The HTML navigation has a "PDF version" entry, from <span class="tt">docs/DoxygenLayout.xml</span>. That file is Doxygen's default layout (<span class="tt">doxygen -l</span>) plus that one line; regenerate it the same way after a Doxygen upgrade if Doxygen warns about missing layout entries. The link works in <span class="tt">public/</span>, where <span class="tt">build-docs.sh</span> puts the PDF next to the HTML. </p>
 </div></div><!-- contents -->
