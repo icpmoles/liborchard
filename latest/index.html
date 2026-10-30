@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: Orchard</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -95,9 +97,12 @@ $(function(){initNavTree('index.html','',''); });
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="md_README"></a></p>
-<p><a href="https://icpmoles.tngl.io/orchard/index.html">Documentation Homepage</a></p>
-<p><a href="https://icpmoles.tngl.io/orchard/orchard.pdf">PDF Documentation</a></p>
-<p><a href="https://tangled.org/icpmol.es/orchard">Repository</a></p>
+<p><a href="https://buildkite.com/icpmoles/orchard"><img src="https://badge.buildkite.com/8aad405598db581413a9537df6d07ba7c2f5c74312257f2c32.svg?branch=main" alt="Build status" style="pointer-events: none;" class="inline"/></a></p>
+<ul>
+<li><a href="https://icpmoles.tngl.io/orchard/index.html">Documentation Homepage</a></li>
+<li><a href="https://icpmoles.tngl.io/orchard/orchard.pdf">PDF Documentation</a></li>
+<li><a href="https://tangled.org/icpmol.es/orchard">Repository</a></li>
+</ul>
 <p>Behavior trees for microcontrollers and embedded systems, in plain C.</p>
 <p>A behavior tree describes what a device should do as a tree of small decisions: check this, then do that, otherwise fall back to something else. Orchard runs these trees on anything from a Cortex-M0+ under Zephyr to a Linux or QNX system. You write the leaves in C (a condition that reads a button, an action that drives an LED) and describe how they fit together in a tree file. Change the file and reload it, and the device behaves differently, without rebuilding the firmware.</p>
 <div class="fragment"><div class="line">{</div>
@@ -115,7 +120,7 @@ $(function(){initNavTree('index.html','',''); });
 </div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="autotoc_md1"></a>
 Properties</h2>
 <ul>
-<li><b>No heap.</b> Nodes live in a pool that the application allocates, 28 bytes each on 32-bit targets. RAM use is the pool, one 40-byte tree structure and, only while loading, the file buffer.</li>
+<li><b>No heap.</b> Nodes live in a pool that the application allocates, 28 bytes each on 32-bit targets (32 with the 64-bit clock). RAM use is the pool, one 40-byte tree structure and, only while loading, the file buffer.</li>
 <li><b>Small, portable core.</b> C99, depending only on the freestanding headers and <span class="tt">&lt;string.h&gt;</span>. The OS is reached through two functions, a monotonic clock and a file read, and both are optional. From C++, <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> checks trees at compile time.</li>
 <li><b>Errors at load time, not at run time.</b> Unknown node types, unknown leaf names and malformed trees are rejected with a line, a column and a message. Leaf names are resolved to function pointers once, so a tick never compares strings.</li>
 <li><b>JSON or C.</b> Load trees from a file at run time, or build fixed ones in C with the same checks, and leave the JSON parser out of the image.</li>

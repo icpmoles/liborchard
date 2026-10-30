@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: include/orchard/orchard_build.h File Reference</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -164,7 +166,7 @@ Functions</h2></td></tr>
 <div class="ttc" id="aorchard__build_8h_html_af9fd281545d0947993129554517ec60c"><div class="ttname"><a href="#af9fd281545d0947993129554517ec60c">orchard_new_action</a></div><div class="ttdeci">struct orchard_node * orchard_new_action(struct orchard_builder *b, const char *name, int32_t arg)</div><div class="ttdoc">action node calling the leaf registered as name.</div></div>
 <div class="ttc" id="astructorchard__builder_html"><div class="ttname"><a href="structorchard__builder.html">orchard_builder</a></div><div class="ttdoc">State of a tree being built. Set up with orchard_build_begin().</div><div class="ttdef"><b>Definition</b> <a href="orchard__build_8h_source.html#l00042">orchard_build.h:42</a></div></div>
 <div class="ttc" id="astructorchard__builder_html_aa46b30e686971b5e5c1a99f7b43c5111"><div class="ttname"><a href="structorchard__builder.html#aa46b30e686971b5e5c1a99f7b43c5111">orchard_builder::tree</a></div><div class="ttdeci">struct orchard_tree * tree</div><div class="ttdef"><b>Definition</b> <a href="orchard__build_8h_source.html#l00043">orchard_build.h:43</a></div></div>
-<div class="ttc" id="astructorchard__node_html"><div class="ttname"><a href="structorchard__node.html">orchard_node</a></div><div class="ttdoc">One node of a loaded tree, allocated from the tree&#39;s pool.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00082">orchard.h:82</a></div></div>
+<div class="ttc" id="astructorchard__node_html"><div class="ttname"><a href="structorchard__node.html">orchard_node</a></div><div class="ttdoc">One node of a loaded tree, allocated from the tree&#39;s pool.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00118">orchard.h:118</a></div></div>
 </div><!-- fragment --><p>Errors are sticky: a failing call returns NULL and records the first error in the builder, the calls that get the NULL as a child return NULL too, and <a class="el" href="#a65511c5ecf80f5e253f5110d6a29cd44" title="Finish building and make root the root of the tree.">orchard_build_end()</a> reports it. Only <a class="el" href="#a65511c5ecf80f5e253f5110d6a29cd44" title="Finish building and make root the root of the tree.">orchard_build_end()</a> needs checking. </p>
 
 <p class="definition">Definition in file <a class="el" href="orchard__build_8h_source.html">orchard_build.h</a>.</p>
@@ -206,7 +208,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <b>Value:</b><div class="fragment"><div class="line">    <a class="code hl_function" href="#afba4e9f7ddcd8be1f47e62c7f0044658">orchard_new_composite</a>((b), <a class="code hl_enumvalue" href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4a4fab202479a48b83c050b22df85e0427">ORCHARD_SEQUENCE</a>, __VA_ARGS__, <a class="code hl_define" href="#a02d176798b8d65a55907493540bd7745">ORCHARD_END</a>)</div>
-<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4a4fab202479a48b83c050b22df85e0427"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4a4fab202479a48b83c050b22df85e0427">ORCHARD_SEQUENCE</a></div><div class="ttdeci">@ ORCHARD_SEQUENCE</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00039">orchard.h:39</a></div></div>
+<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4a4fab202479a48b83c050b22df85e0427"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4a4fab202479a48b83c050b22df85e0427">ORCHARD_SEQUENCE</a></div><div class="ttdeci">@ ORCHARD_SEQUENCE</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00075">orchard.h:75</a></div></div>
 <div class="ttc" id="aorchard__build_8h_html_a02d176798b8d65a55907493540bd7745"><div class="ttname"><a href="#a02d176798b8d65a55907493540bd7745">ORCHARD_END</a></div><div class="ttdeci">#define ORCHARD_END</div><div class="ttdoc">Terminates the child list of orchard_new_composite().</div><div class="ttdef"><b>Definition</b> <a href="orchard__build_8h_source.html#l00067">orchard_build.h:67</a></div></div>
 <div class="ttc" id="aorchard__build_8h_html_afba4e9f7ddcd8be1f47e62c7f0044658"><div class="ttname"><a href="#afba4e9f7ddcd8be1f47e62c7f0044658">orchard_new_composite</a></div><div class="ttdeci">struct orchard_node * orchard_new_composite(struct orchard_builder *b, int type,...)</div><div class="ttdoc">Composite node with children, in tick order.</div></div>
 </div><!-- fragment -->
@@ -237,7 +239,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <b>Value:</b><div class="fragment"><div class="line">    <a class="code hl_function" href="#afba4e9f7ddcd8be1f47e62c7f0044658">orchard_new_composite</a>((b), <a class="code hl_enumvalue" href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4a2452b89f32ff49e3b9deda02a9b76c39">ORCHARD_FALLBACK</a>, __VA_ARGS__, <a class="code hl_define" href="#a02d176798b8d65a55907493540bd7745">ORCHARD_END</a>)</div>
-<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4a2452b89f32ff49e3b9deda02a9b76c39"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4a2452b89f32ff49e3b9deda02a9b76c39">ORCHARD_FALLBACK</a></div><div class="ttdeci">@ ORCHARD_FALLBACK</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00041">orchard.h:41</a></div></div>
+<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4a2452b89f32ff49e3b9deda02a9b76c39"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4a2452b89f32ff49e3b9deda02a9b76c39">ORCHARD_FALLBACK</a></div><div class="ttdeci">@ ORCHARD_FALLBACK</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00077">orchard.h:77</a></div></div>
 </div><!-- fragment -->
 <p><span class="tt">fallback</span> node with the given children. </p>
 
@@ -264,7 +266,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <b>Value:</b><div class="fragment"><div class="line">    <a class="code hl_function" href="#afba4e9f7ddcd8be1f47e62c7f0044658">orchard_new_composite</a>((b), <a class="code hl_enumvalue" href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4afca31c565179df2154770923686a3042">ORCHARD_REACTIVE_SEQUENCE</a>, __VA_ARGS__, <a class="code hl_define" href="#a02d176798b8d65a55907493540bd7745">ORCHARD_END</a>)</div>
-<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4afca31c565179df2154770923686a3042"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4afca31c565179df2154770923686a3042">ORCHARD_REACTIVE_SEQUENCE</a></div><div class="ttdeci">@ ORCHARD_REACTIVE_SEQUENCE</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00043">orchard.h:43</a></div></div>
+<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4afca31c565179df2154770923686a3042"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4afca31c565179df2154770923686a3042">ORCHARD_REACTIVE_SEQUENCE</a></div><div class="ttdeci">@ ORCHARD_REACTIVE_SEQUENCE</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00079">orchard.h:79</a></div></div>
 </div><!-- fragment -->
 <p><span class="tt">reactive_sequence</span> node with the given children. </p>
 <dl class="section examples"><dt>Examples</dt><dd><a class="el" href="common_2example_tree_8c-example.html#a5">common/example_tree.c</a>.</dd>
@@ -293,7 +295,7 @@ Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 <b>Value:</b><div class="fragment"><div class="line">    <a class="code hl_function" href="#afba4e9f7ddcd8be1f47e62c7f0044658">orchard_new_composite</a>((b), <a class="code hl_enumvalue" href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4aaa15eff56c3c6ea90efeda70db09cfe5">ORCHARD_REACTIVE_FALLBACK</a>, __VA_ARGS__, <a class="code hl_define" href="#a02d176798b8d65a55907493540bd7745">ORCHARD_END</a>)</div>
-<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4aaa15eff56c3c6ea90efeda70db09cfe5"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4aaa15eff56c3c6ea90efeda70db09cfe5">ORCHARD_REACTIVE_FALLBACK</a></div><div class="ttdeci">@ ORCHARD_REACTIVE_FALLBACK</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00045">orchard.h:45</a></div></div>
+<div class="ttc" id="aorchard_8h_html_a1c657a0eb588ca6c703de059c1ee59d4aaa15eff56c3c6ea90efeda70db09cfe5"><div class="ttname"><a href="orchard_8h.html#a1c657a0eb588ca6c703de059c1ee59d4aaa15eff56c3c6ea90efeda70db09cfe5">ORCHARD_REACTIVE_FALLBACK</a></div><div class="ttdeci">@ ORCHARD_REACTIVE_FALLBACK</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00081">orchard.h:81</a></div></div>
 </div><!-- fragment -->
 <p><span class="tt">reactive_fallback</span> node with the given children. </p>
 <dl class="section examples"><dt>Examples</dt><dd><a class="el" href="common_2example_tree_8c-example.html#a4">common/example_tree.c</a>.</dd>
@@ -327,7 +329,7 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">b</td><td>Builder to set up. </td></tr>
-    <tr><td class="paramname">tree</td><td>Tree set up with <a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a>. Its leaf table resolves names. </td></tr>
+    <tr><td class="paramname">tree</td><td>Tree set up with <a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a>. Its leaf table resolves names. </td></tr>
   </table>
   </dd>
 </dl>

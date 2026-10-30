@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: include/orchard/orchard.hpp File Reference</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -190,13 +192,13 @@ Variables</h2></td></tr>
 <div class="line">tree.load(plan);</div>
 <div class="line">tree.tick();</div>
 <div class="ttc" id="aclassorchard_1_1Tree_html"><div class="ttname"><a href="classorchard_1_1Tree.html">orchard::Tree</a></div><div class="ttdoc">A behavior tree with a pool of N nodes, owned by the object.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00360">orchard.hpp:360</a></div></div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00028">orchard.h:28</a></div></div>
+<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00064">orchard.h:64</a></div></div>
 <div class="ttc" id="aorchard_8hpp_html_a0ee204e9bf80dd9f16c97d2e337a0b2f"><div class="ttname"><a href="#a0ee204e9bf80dd9f16c97d2e337a0b2f">orchard::condition</a></div><div class="ttdeci">constexpr Leaf condition(const char *name, int32_t arg=0)</div><div class="ttdoc">condition node calling the leaf registered as name.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00175">orchard.hpp:175</a></div></div>
 <div class="ttc" id="aorchard_8hpp_html_a4c0bcf3d29c5ebffcd9f88845b73a8c5"><div class="ttname"><a href="#a4c0bcf3d29c5ebffcd9f88845b73a8c5">orchard::action</a></div><div class="ttdeci">constexpr Leaf action(const char *name, int32_t arg=0)</div><div class="ttdoc">action node calling the leaf registered as name.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00172">orchard.hpp:172</a></div></div>
 <div class="ttc" id="aorchard_8hpp_html_a8b79b8d48c6d258059ef9534a07e84f6"><div class="ttname"><a href="#a8b79b8d48c6d258059ef9534a07e84f6">orchard::compile</a></div><div class="ttdeci">constexpr Plan&lt; Spec::size()&gt; compile(const orchard_leaf_def *leaves, std::size_t num_leaves, const Spec &amp;spec)</div><div class="ttdoc">Turn a tree description into a Plan, resolving leaf names in leaves.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00327">orchard.hpp:327</a></div></div>
 <div class="ttc" id="aorchard_8hpp_html_a8d84a591df5946b747dc51641c21c585"><div class="ttname"><a href="#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf</a></div><div class="ttdeci">orchard_status member_leaf(void *user, int32_t arg, uint32_t *state) noexcept</div><div class="ttdoc">A leaf that calls (user-&gt;*Fn)(arg, state), with user a T *.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00481">orchard.hpp:481</a></div></div>
 <div class="ttc" id="aorchard_8hpp_html_ad986b53a78653da152ac24f3d421057f"><div class="ttname"><a href="#ad986b53a78653da152ac24f3d421057f">orchard::sequence</a></div><div class="ttdeci">constexpr Composite&lt; ORCHARD_SEQUENCE, C, Cs... &gt; sequence(C child, Cs... children)</div><div class="ttdoc">sequence node with one or more children.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00136">orchard.hpp:136</a></div></div>
-<div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00067">orchard.h:67</a></div></div>
+<div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00103">orchard.h:103</a></div></div>
 </div><!-- fragment --> 
 <p class="definition">Definition in file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
@@ -230,7 +232,7 @@ template&lt;class C, class... Cs&gt; </div>
 </div><div class="memdoc">
 
 <p><span class="tt">sequence</span> node with one or more children. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a9">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a10">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00136">136</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -302,7 +304,7 @@ template&lt;class C, class... Cs&gt; </div>
 </div><div class="memdoc">
 
 <p><span class="tt">reactive_sequence</span> node with one or more children. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a7">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a8">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00150">150</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -339,7 +341,7 @@ template&lt;class C, class... Cs&gt; </div>
 </div><div class="memdoc">
 
 <p><span class="tt">reactive_fallback</span> node with one or more children. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a6">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a7">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00157">157</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -372,7 +374,7 @@ template&lt;class C&gt; </div>
 </div><div class="memdoc">
 
 <p><span class="tt">invert</span> node: exactly one child, by its signature. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a12">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a13">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00163">163</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -403,7 +405,7 @@ template&lt;class C&gt; </div>
 </div><div class="memdoc">
 
 <p><span class="tt">wait</span> node, RUNNING for <span class="tt">ms</span> milliseconds. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a11">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a12">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00169">169</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -438,7 +440,7 @@ template&lt;class C&gt; </div>
 </div><div class="memdoc">
 
 <p><span class="tt">action</span> node calling the leaf registered as <span class="tt">name</span>. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a10">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a11">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00172">172</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -473,7 +475,7 @@ template&lt;class C&gt; </div>
 </div><div class="memdoc">
 
 <p><span class="tt">condition</span> node calling the leaf registered as <span class="tt">name</span>. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a8">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a9">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00175">175</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -516,7 +518,7 @@ template&lt;class Spec&gt; </div>
 
 <p>Turn a tree description into a Plan, resolving leaf names in <span class="tt">leaves</span>. </p>
 <p>In a <span class="tt">constexpr</span> variable the compiler does all the checks: an unknown leaf name or a negative wait stops the build (the message names <span class="tt">unknown_leaf_name</span> or <span class="tt">wait_needs_ms_at_least_zero</span>). At run time the same checks set Plan::err instead. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a5">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a6">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00327">327</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -583,7 +585,7 @@ template&lt;class Spec, std::size_t L&gt; </div>
 
 <p>Called with <span class="tt">what()</span> when member_leaf() catches an exception. </p>
 <p>nullptr (the default) ignores it. The leaf fails either way. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#a14">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#a15">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00468">468</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
@@ -626,7 +628,7 @@ template&lt;class T, <a class="el" href="orchard_8h.html#aac4d1d20f23d0acdf18f31
 
 <p>A leaf that calls <span class="tt">(user-&gt;*Fn)(arg, state)</span>, with <span class="tt">user</span> a <span class="tt">T *</span>. </p>
 <p>Exceptions must not travel through orchard's C code: when exceptions are enabled, any exception stops here, goes to the handler set with set_exception_handler(), and the leaf returns ORCHARD_FAILURE. </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a4">cpp/main.cpp</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a5">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00481">481</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>

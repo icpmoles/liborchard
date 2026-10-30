@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: orchard::Tree&lt; N &gt; Class Template Reference</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -102,12 +104,12 @@ $(function(){initNavTree('classorchard_1_1Tree.html','',''); });
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a54872bd8c3c50ae268f19243b1d8bc34" id="r_a54872bd8c3c50ae268f19243b1d8bc34"><td class="memTemplParams" colspan="2">template&lt;std::size_t L&gt; </td></tr>
-<tr class="memitem:a54872bd8c3c50ae268f19243b1d8bc34 template"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a54872bd8c3c50ae268f19243b1d8bc34">Tree</a> (const <a class="el" href="structorchard__leaf__def.html">orchard_leaf_def</a>(&amp;leaves)[L], void *user=nullptr, uint32_t(*now_ms)(void)=<a class="el" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0">orchard_port_now_ms</a>) noexcept</td></tr>
+<tr class="memitem:ab0c1887a4beae48a384a5444d8cd5e59" id="r_ab0c1887a4beae48a384a5444d8cd5e59"><td class="memTemplParams" colspan="2">template&lt;std::size_t L&gt; </td></tr>
+<tr class="memitem:ab0c1887a4beae48a384a5444d8cd5e59 template"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab0c1887a4beae48a384a5444d8cd5e59">Tree</a> (const <a class="el" href="structorchard__leaf__def.html">orchard_leaf_def</a>(&amp;leaves)[L], void *user=nullptr, <a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a>(*now_ms)(void)=<a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961">orchard_port_now_ms</a>) noexcept</td></tr>
 <tr class="memitem:a93b58d7bd5fe3e916dd5e54e84fd4edc" id="r_a93b58d7bd5fe3e916dd5e54e84fd4edc"><td class="memItemLeft" align="right" valign="top"><a id="a93b58d7bd5fe3e916dd5e54e84fd4edc" name="a93b58d7bd5fe3e916dd5e54e84fd4edc"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>Tree</b> (const Tree &amp;)=delete</td></tr>
 <tr class="memitem:a4832d8044e20e3c454041b682f16defb" id="r_a4832d8044e20e3c454041b682f16defb"><td class="memItemLeft" align="right" valign="top"><a id="a4832d8044e20e3c454041b682f16defb" name="a4832d8044e20e3c454041b682f16defb"></a>
-<a class="el" href="#a54872bd8c3c50ae268f19243b1d8bc34">Tree</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="#a54872bd8c3c50ae268f19243b1d8bc34">Tree</a> &amp;)=delete</td></tr>
+<a class="el" href="#ab0c1887a4beae48a384a5444d8cd5e59">Tree</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const <a class="el" href="#ab0c1887a4beae48a384a5444d8cd5e59">Tree</a> &amp;)=delete</td></tr>
 <tr class="memitem:a90124ff2580e856a869765f930423b82" id="r_a90124ff2580e856a869765f930423b82"><td class="memTemplParams" colspan="2">template&lt;std::size_t M&gt; </td></tr>
 <tr class="memitem:a90124ff2580e856a869765f930423b82 template"><td class="memItemLeft" align="right" valign="top"><a class="el" href="structorchard_1_1Error.html">Error</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a90124ff2580e856a869765f930423b82">load</a> (const <a class="el" href="structorchard_1_1Plan.html">Plan</a>&lt; M &gt; &amp;plan) noexcept</td></tr>
 <tr class="memdesc:a90124ff2580e856a869765f930423b82"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load a plan made by <a class="el" href="orchard_8hpp.html#a8b79b8d48c6d258059ef9534a07e84f6" title="Turn a tree description into a Plan, resolving leaf names in leaves.">compile()</a>. The pool size is checked at compile time.  <br /></td></tr>
@@ -140,14 +142,14 @@ Static Public Member Functions</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><div class="compoundTemplParams">template&lt;std::size_t N&gt;<br />
 class orchard::Tree&lt; N &gt;</div><p>A behavior tree with a pool of <span class="tt">N</span> nodes, owned by the object. </p>
-<p>The constructor calls <a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a>. A tree is neither copyable nor movable: the nodes point into the pool. <a class="el" href="#a2471b5547a212fc33461248caca1e877" title="The C tree, for the C API.">get()</a> gives the C tree for the C API (<a class="el" href="orchard__report_8h.html#a47be8041f752256c77aaefc4b9579364" title="Print the tree, one line per node.">orchard_print()</a>, <a class="el" href="orchard__mgmt_8h.html#a83e9ee9490b001e0bb8b6ab231700e79" title="Serve a tree over SMP.">orchard_mgmt_attach()</a>, ...). </p>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a13">cpp/main.cpp</a>.</dd>
+<p>The constructor calls <a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a>. A tree is neither copyable nor movable: the nodes point into the pool. <a class="el" href="#a2471b5547a212fc33461248caca1e877" title="The C tree, for the C API.">get()</a> gives the C tree for the C API (<a class="el" href="orchard__report_8h.html#a47be8041f752256c77aaefc4b9579364" title="Print the tree, one line per node.">orchard_print()</a>, <a class="el" href="orchard__mgmt_8h.html#a83e9ee9490b001e0bb8b6ab231700e79" title="Serve a tree over SMP.">orchard_mgmt_attach()</a>, ...). </p>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a14">cpp/main.cpp</a>.</dd>
 </dl>
 
 <p class="definition">Definition at line <a class="el" href="orchard_8hpp_source.html#l00360">360</a> of file <a class="el" href="orchard_8hpp_source.html">orchard.hpp</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="a54872bd8c3c50ae268f19243b1d8bc34" name="a54872bd8c3c50ae268f19243b1d8bc34"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a54872bd8c3c50ae268f19243b1d8bc34">&#9670;&#160;</a></span>Tree()</h2>
+<a id="ab0c1887a4beae48a384a5444d8cd5e59" name="ab0c1887a4beae48a384a5444d8cd5e59"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab0c1887a4beae48a384a5444d8cd5e59">&#9670;&#160;</a></span>Tree()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -172,7 +174,7 @@ template&lt;std::size_t L&gt; </div>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">uint32_t(*</td>          <td class="paramname"><span class="paramname"><em>now_ms&#160;</em></span>)(void)<span class="paramdefsep"> = </span><span class="paramdefval"><a class="el" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0">orchard_port_now_ms</a></span>&#160;)</td>
+          <td class="paramtype"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a>(*</td>          <td class="paramname"><span class="paramname"><em>now_ms&#160;</em></span>)(void)<span class="paramdefsep"> = </span><span class="paramdefval"><a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961">orchard_port_now_ms</a></span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -194,7 +196,7 @@ template&lt;std::size_t L&gt; </div>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="classorchard_1_1Tree_a54872bd8c3c50ae268f19243b1d8bc34_cgraph.svg" width="340" height="36"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="classorchard_1_1Tree_ab0c1887a4beae48a384a5444d8cd5e59_cgraph.svg" width="340" height="36"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>

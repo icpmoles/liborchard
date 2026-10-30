@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: Changelog</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -103,6 +105,8 @@ Added</h2>
 <ul>
 <li>Tests: a GoogleTest suite (<span class="tt">tests/gtest</span>) for every node type, the JSON loader and its errors, the builder, reporting and the POSIX port, and a Ztest suite (<span class="tt">tests/ztest</span>) for the Zephyr port and the runtime on <span class="tt">native_sim</span>. <span class="tt">scripts/run-tests.sh</span> runs both, and <span class="tt">-DORCHARD_BUILD_TESTS=ON</span> adds the GoogleTest suite to the CMake build.</li>
 <li><span class="tt">docker/tests/Dockerfile</span>: a container with GoogleTest and Zephyr to run the tests.</li>
+<li>CI on Buildkite (<span class="tt">.buildkite/pipeline.yml</span>, triggered from <span class="tt">.tangled/workflows/ci.yml</span>): the GoogleTest suite in the <span class="tt">gtest</span> stage of <span class="tt">docker/tests/Dockerfile</span>, with the ctest JUnit report (<span class="tt">build/tests/junit.xml</span>) kept as an artifact.</li>
+<li>Clock width: <span class="tt"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a></span> is 32 or 64 bits, chosen with <span class="tt">CONFIG_ORCHARD_TIME_32BIT</span>/<span class="tt">CONFIG_ORCHARD_TIME_64BIT</span> on Zephyr and <span class="tt">-DORCHARD_TIME_64BIT</span> with CMake. The default follows the CPU: 64-bit on 64-bit CPUs. The 64-bit <span class="tt"><a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">orchard_port_now_ms()</a></span> does not wrap; on 32-bit CPUs it adds 4 bytes per node. The test suites run with both widths.</li>
 <li><span class="tt">scripts/README.md</span>, describing every script.</li>
 <li><p class="startli"><span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard/orchard.hpp</a></span>, a header-only C++14 interface:</p><ul>
 <li>trees written as nested calls (<span class="tt">sequence()</span>, <span class="tt">action()</span>, ...) that <span class="tt">compile()</span> checks and lays out at compile time: an unknown leaf name, a negative wait, a wrong number of children or a pool too small do not build, and loading the result cannot fail</li>
@@ -115,6 +119,7 @@ Added</h2>
 <h2 class="doxsection"><a class="anchor" id="changelogs_changed"></a>
 Changed</h2>
 <ul>
+<li><span class="tt"><a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">orchard_port_now_ms()</a></span> and the <span class="tt">now_ms</span> clock passed to <span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span> and <span class="tt"><a class="el" href="classorchard_1_1Tree.html" title="A behavior tree with a pool of N nodes, owned by the object.">orchard::Tree</a></span> return <span class="tt"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a></span> instead of <span class="tt">uint32_t</span>. With the 32-bit clock nothing changes; with the 64-bit one, which is now the default on 64-bit targets (including POSIX builds on x86-64 and AArch64), a custom clock must return <span class="tt"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a></span>.</li>
 <li>The documentation container moved from <span class="tt">docs/Dockerfile</span> to <span class="tt">docker/docs/Dockerfile</span>.</li>
 <li><span class="tt">examples/common/example_tree.h</span> can be included from C++.</li>
 <li><span class="tt">examples/cpp</span> uses <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> and needs C++14. <span class="tt">--code</span> runs it with the tree compiled into the program.</li>
@@ -132,7 +137,7 @@ Fixed</h2>
 Runtime</h2>
 <ul>
 <li>Node types <span class="tt">sequence</span>, <span class="tt">fallback</span>, <span class="tt">reactive_sequence</span>, <span class="tt">reactive_fallback</span>, <span class="tt">invert</span>, <span class="tt">wait</span>, <span class="tt">action</span> and <span class="tt">condition</span>. Reactive nodes halt the running child when an earlier child changes the result.</li>
-<li><span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span>, <span class="tt"><a class="el" href="orchard_8h.html#a3b56402515636e6141f5ed597d66e867" title="Tick the whole tree once.">orchard_tick()</a></span>, <span class="tt"><a class="el" href="orchard_8h.html#aaae8116e8e8ac768f051d28a9c1de829" title="Stop a running tree: every node starts over on the next tick.">orchard_halt()</a></span> and <span class="tt"><a class="el" href="orchard_8h.html#a23efb7295f06ae1357cbeb1eaba489df" title="Drop the current tree, returning all nodes to the pool.">orchard_clear()</a></span> in <span class="tt"><a class="el" href="orchard_8h.html" title="Orchard core: tree, nodes, tick and halt.">orchard.h</a></span>. Nodes live in a pool the application provides, 28 bytes each on 32-bit targets. Nothing is allocated from the heap.</li>
+<li><span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span>, <span class="tt"><a class="el" href="orchard_8h.html#a3b56402515636e6141f5ed597d66e867" title="Tick the whole tree once.">orchard_tick()</a></span>, <span class="tt"><a class="el" href="orchard_8h.html#aaae8116e8e8ac768f051d28a9c1de829" title="Stop a running tree: every node starts over on the next tick.">orchard_halt()</a></span> and <span class="tt"><a class="el" href="orchard_8h.html#a23efb7295f06ae1357cbeb1eaba489df" title="Drop the current tree, returning all nodes to the pool.">orchard_clear()</a></span> in <span class="tt"><a class="el" href="orchard_8h.html" title="Orchard core: tree, nodes, tick and halt.">orchard.h</a></span>. Nodes live in a pool the application provides, 28 bytes each on 32-bit targets. Nothing is allocated from the heap.</li>
 <li>Leaves are C callbacks registered by name, with an integer argument and 32 bits of per-node state for actions that take several ticks. Names are resolved when the tree is loaded, so a tick never compares strings.</li>
 <li><span class="tt">wait</span> nodes take any monotonic millisecond clock, and handle its 32-bit wraparound.</li>
 </ul>

@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: include/orchard/orchard_report.h Source File</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -131,7 +133,7 @@ $(function(){initNavTree('orchard__report_8h_source.html','',''); });
 <div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span> </div>
 <div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span><span class="preprocessor">#endif </span><span class="comment">/* ORCHARD_ORCHARD_REPORT_H_ */</span><span class="preprocessor"></span></div>
 <div class="ttc" id="aorchard_8h_html"><div class="ttname"><a href="orchard_8h.html">orchard.h</a></div><div class="ttdoc">Orchard core: tree, nodes, tick and halt.</div></div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00028">orchard.h:28</a></div></div>
+<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00064">orchard.h:64</a></div></div>
 <div class="ttc" id="aorchard__report_8h_html_a47be8041f752256c77aaefc4b9579364"><div class="ttname"><a href="orchard__report_8h.html#a47be8041f752256c77aaefc4b9579364">orchard_print</a></div><div class="ttdeci">void orchard_print(const struct orchard_tree *tree, orchard_print_fn out, void *ctx)</div><div class="ttdoc">Print the tree, one line per node.</div></div>
 <div class="ttc" id="aorchard__report_8h_html_a48bd0a8206e959ccc71dd861df11b7c5"><div class="ttname"><a href="orchard__report_8h.html#a48bd0a8206e959ccc71dd861df11b7c5">orchard_visit_fn</a></div><div class="ttdeci">void(* orchard_visit_fn)(void *ctx, const struct orchard_node *node, size_t index, unsigned int depth)</div><div class="ttdoc">Called by orchard_visit() once per node.</div><div class="ttdef"><b>Definition</b> <a href="#l00030">orchard_report.h:30</a></div></div>
 <div class="ttc" id="aorchard__report_8h_html_a7b2d2fde4c19b0d4a92728c323e7efa8"><div class="ttname"><a href="orchard__report_8h.html#a7b2d2fde4c19b0d4a92728c323e7efa8">orchard_node_leaf_name</a></div><div class="ttdeci">const char * orchard_node_leaf_name(const struct orchard_node *node)</div><div class="ttdoc">Leaf name for actions and conditions, NULL for other nodes.</div></div>
@@ -140,9 +142,9 @@ $(function(){initNavTree('orchard__report_8h_source.html','',''); });
 <div class="ttc" id="aorchard__report_8h_html_ac696ff4198ca28fd9680fe9698c2f57a"><div class="ttname"><a href="orchard__report_8h.html#ac696ff4198ca28fd9680fe9698c2f57a">orchard_visit</a></div><div class="ttdeci">void orchard_visit(const struct orchard_tree *tree, orchard_visit_fn fn, void *ctx)</div><div class="ttdoc">Call fn for every node, in pre-order (parent before children, children in order).</div></div>
 <div class="ttc" id="aorchard__report_8h_html_aea70f1129c03c2b53fa024a671fba81e"><div class="ttname"><a href="orchard__report_8h.html#aea70f1129c03c2b53fa024a671fba81e">orchard_print_fn</a></div><div class="ttdeci">void(* orchard_print_fn)(void *ctx, const char *line)</div><div class="ttdoc">Receives one line of orchard_print() output, without the trailing newline.</div><div class="ttdef"><b>Definition</b> <a href="#l00057">orchard_report.h:57</a></div></div>
 <div class="ttc" id="aorchard__report_8h_html_af262bf403e92c459093625e956f492ca"><div class="ttname"><a href="orchard__report_8h.html#af262bf403e92c459093625e956f492ca">orchard_status_name</a></div><div class="ttdeci">const char * orchard_status_name(enum orchard_status status)</div><div class="ttdoc">&quot;SUCCESS&quot;, &quot;FAILURE&quot;, &quot;RUNNING&quot;, &quot;IDLE&quot;.</div></div>
-<div class="ttc" id="astructorchard__node_html"><div class="ttname"><a href="structorchard__node.html">orchard_node</a></div><div class="ttdoc">One node of a loaded tree, allocated from the tree&#39;s pool.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00082">orchard.h:82</a></div></div>
-<div class="ttc" id="astructorchard__node_html_a01cd426b7c26a57940745bc08043dd32"><div class="ttname"><a href="structorchard__node.html#a01cd426b7c26a57940745bc08043dd32">orchard_node::status</a></div><div class="ttdeci">uint8_t status</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00090">orchard.h:90</a></div></div>
-<div class="ttc" id="astructorchard__tree_html"><div class="ttname"><a href="structorchard__tree.html">orchard_tree</a></div><div class="ttdoc">A behavior tree and the resources it uses. Set up with orchard_init().</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00095">orchard.h:95</a></div></div>
+<div class="ttc" id="astructorchard__node_html"><div class="ttname"><a href="structorchard__node.html">orchard_node</a></div><div class="ttdoc">One node of a loaded tree, allocated from the tree&#39;s pool.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00118">orchard.h:118</a></div></div>
+<div class="ttc" id="astructorchard__node_html_a01cd426b7c26a57940745bc08043dd32"><div class="ttname"><a href="structorchard__node.html#a01cd426b7c26a57940745bc08043dd32">orchard_node::status</a></div><div class="ttdeci">uint8_t status</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00129">orchard.h:129</a></div></div>
+<div class="ttc" id="astructorchard__tree_html"><div class="ttname"><a href="structorchard__tree.html">orchard_tree</a></div><div class="ttdoc">A behavior tree and the resources it uses. Set up with orchard_init().</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00134">orchard.h:134</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

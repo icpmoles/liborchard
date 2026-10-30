@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: zephyr/Kconfig</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -103,6 +105,34 @@ $(function(){initNavTree('zephyr_2Kconfig-example.html','',''); });
 <div class="line">      Small behavior tree runtime with a JSON tree loader. Trees are loaded</div>
 <div class="line">      into a caller-owned node pool, nothing is allocated from the heap.</div>
 <div class="line">      Loading trees from files needs CONFIG_FILE_SYSTEM.</div>
+<div class="line"> </div>
+<div class="line">choice ORCHARD_TIME_WIDTH</div>
+<div class="line">    prompt &quot;Clock width&quot;</div>
+<div class="line">    depends on ORCHARD</div>
+<div class="line">    default ORCHARD_TIME_64BIT if 64BIT</div>
+<div class="line">    default ORCHARD_TIME_32BIT</div>
+<div class="line">    help</div>
+<div class="line">      Width of orchard_time_t: the millisecond clock passed to</div>
+<div class="line">      orchard_init() and returned by orchard_port_now_ms(). The default</div>
+<div class="line">      follows the CPU: 64-bit on 64-bit CPUs, where it costs nothing,</div>
+<div class="line">      32-bit elsewhere.</div>
+<div class="line"> </div>
+<div class="line">config ORCHARD_TIME_32BIT</div>
+<div class="line">    bool &quot;32-bit&quot;</div>
+<div class="line">    help</div>
+<div class="line">      k_uptime_get_32(): wraps around to 0 every 49.7 days. Wait nodes</div>
+<div class="line">      compute the elapsed time as an unsigned difference, which is right</div>
+<div class="line">      across the wrap provided a running wait is ticked at least once</div>
+<div class="line">      every 49.7 days. Application code comparing two values of</div>
+<div class="line">      orchard_port_now_ms() directly is wrong across the wrap.</div>
+<div class="line"> </div>
+<div class="line">config ORCHARD_TIME_64BIT</div>
+<div class="line">    bool &quot;64-bit&quot;</div>
+<div class="line">    help</div>
+<div class="line">      k_uptime_get(): does not wrap. On a 32-bit CPU each node takes 4</div>
+<div class="line">      more bytes and wait nodes use 64-bit arithmetic.</div>
+<div class="line"> </div>
+<div class="line">endchoice</div>
 <div class="line"> </div>
 <div class="line">config ORCHARD_MCUMGR</div>
 <div class="line">    bool &quot;MCUmgr (SMP) group for tree status&quot;</div>

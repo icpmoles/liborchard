@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: Tree format</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -204,7 +206,7 @@ invert around a condition: SUCCESS while button 2 is not pressed.</div>
 <div class="fragment"><div class="line">{ &quot;type&quot;: &quot;invert&quot;, &quot;children&quot;: [{ &quot;type&quot;: &quot;condition&quot;, &quot;name&quot;: &quot;button&quot;, &quot;arg&quot;: 2 }] }</div>
 </div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="docs_tree_format_wait"></a>
 wait</h2>
-<p>A wait has no children. On the tick it starts, it records the time from the clock given to <span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span>. It then returns RUNNING until <span class="tt">"ms"</span> milliseconds have passed, and SUCCESS on the first tick after that.</p>
+<p>A wait has no children. On the tick it starts, it records the time from the clock given to <span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span>. It then returns RUNNING until <span class="tt">"ms"</span> milliseconds have passed, and SUCCESS on the first tick after that.</p>
 <div class="dotgraph">
 <iframe scrolling="no" loading="lazy" frameborder="0" src="dot_inline_dotgraph_7.svg" width="1120" height="208"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe><div class="caption">
 A wait of 500 ms in a sequence, ticked every 10 ms. It succeeds on tick 51, the sequence finishes, and on tick 52 the sequence and the wait start over.</div>
@@ -212,7 +214,7 @@ A wait of 500 ms in a sequence, ticked every 10 ms. It succeeds on tick 51, the 
 <ul>
 <li>The resolution is the tick period: the wait succeeds on the first tick at or after its end. With 10 ms ticks, <span class="tt">"ms": 15</span> lasts 20 ms, and <span class="tt">"ms": 0</span> succeeds on its first tick.</li>
 <li>A wait starts over every time it starts again: after it succeeded, or after it was halted. While it is RUNNING it measures the time since it started, so if the application stops ticking for a while, the wait succeeds on the next tick after its end.</li>
-<li>Clock wraparound is handled, so a wait can run across the 49-day wrap of a 32-bit millisecond counter.</li>
+<li>A wait can run across the 49.7-day wrap of the 32-bit clock, as long as the tree is ticked at least once in that time. The 64-bit clock does not wrap (<a class="el" href="md_docs_2api.html#docs_api_clock-width">Clock width</a> explains both).</li>
 </ul>
 <div class="fragment"><div class="line">{ &quot;type&quot;: &quot;wait&quot;, &quot;ms&quot;: 500 }</div>
 </div><!-- fragment --><h2 class="doxsection"><a class="anchor" id="docs_tree_format_action-condition"></a>

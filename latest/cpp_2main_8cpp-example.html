@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: cpp/main.cpp</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -124,9 +126,9 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line"><span class="keyword">constexpr</span> uint32_t tick_ms = 10;</div>
 <div class="line"> </div>
 <div class="line"><span class="comment">/* Simulated time. The clock passed to the tree is a plain function, so it reads a global */</span></div>
-<div class="line">uint32_t sim_now_ms = 0;</div>
+<div class="line"><a id="_a0" name="_a0"></a><a class="code hl_typedef" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a> sim_now_ms = 0;</div>
 <div class="line"> </div>
-<div class="line">uint32_t sim_clock() { <span class="keywordflow">return</span> sim_now_ms; }</div>
+<div class="line"><a class="code hl_typedef" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a> sim_clock() { <span class="keywordflow">return</span> sim_now_ms; }</div>
 <div class="line"> </div>
 <div class="line"><span class="keyword">class </span>Board {</div>
 <div class="line"><span class="keyword">public</span>:</div>
@@ -135,9 +137,9 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line"><span class="comment">     * at() checks it: a bad index throws, and orchard::member_leaf turns</span></div>
 <div class="line"><span class="comment">     * that into FAILURE.</span></div>
 <div class="line"><span class="comment">     */</span></div>
-<div class="line">    <a id="_a0" name="_a0"></a><a class="code hl_enumeration" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a> button(int32_t arg, uint32_t *)</div>
+<div class="line">    <a id="_a1" name="_a1"></a><a class="code hl_enumeration" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a> button(int32_t arg, uint32_t *)</div>
 <div class="line">    {</div>
-<div class="line">        <span class="keywordflow">return</span> buttons_.at(index(arg)) ? <a id="_a1" name="_a1"></a><a class="code hl_enumvalue" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82a19f7bada6419b1d2d05ca24588361b81">ORCHARD_SUCCESS</a> : <a id="_a2" name="_a2"></a><a class="code hl_enumvalue" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5">ORCHARD_FAILURE</a>;</div>
+<div class="line">        <span class="keywordflow">return</span> buttons_.at(index(arg)) ? <a id="_a2" name="_a2"></a><a class="code hl_enumvalue" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82a19f7bada6419b1d2d05ca24588361b81">ORCHARD_SUCCESS</a> : <a id="_a3" name="_a3"></a><a class="code hl_enumvalue" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5">ORCHARD_FAILURE</a>;</div>
 <div class="line">    }</div>
 <div class="line"> </div>
 <div class="line">    <a class="code hl_enumeration" href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a> led_on(int32_t arg, uint32_t *) { <span class="keywordflow">return</span> set_led(arg, <span class="keyword">true</span>); }</div>
@@ -152,7 +154,7 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line">    <span class="keywordtype">void</span> press(std::size_t <span class="keywordtype">id</span>, <span class="keywordtype">bool</span> pressed) { buttons_.at(<span class="keywordtype">id</span>) = pressed; }</div>
 <div class="line"> </div>
 <div class="line">    <span class="comment">/* Print the LEDs if they changed since the last call */</span></div>
-<div class="line">    <span class="keywordtype">void</span> show_leds(uint32_t now)</div>
+<div class="line">    <span class="keywordtype">void</span> show_leds(<a class="code hl_typedef" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a> now)</div>
 <div class="line">    {</div>
 <div class="line">        <span class="keywordflow">if</span> (leds_ == shown_) {</div>
 <div class="line">            <span class="keywordflow">return</span>;</div>
@@ -186,8 +188,8 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line">};</div>
 <div class="line"> </div>
 <div class="line"><span class="comment">/* The Board is the tree&#39;s user pointer; member_leaf calls the method on it */</span></div>
-<div class="line"><span class="keyword">constexpr</span> <a id="_a3" name="_a3"></a><a class="code hl_struct" href="structorchard__leaf__def.html">orchard_leaf_def</a> leaves[] = {</div>
-<div class="line">    {<span class="stringliteral">&quot;button&quot;</span>, <a id="_a4" name="_a4"></a><a class="code hl_function" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf&lt;Board, &amp;Board::button&gt;</a>},</div>
+<div class="line"><span class="keyword">constexpr</span> <a id="_a4" name="_a4"></a><a class="code hl_struct" href="structorchard__leaf__def.html">orchard_leaf_def</a> leaves[] = {</div>
+<div class="line">    {<span class="stringliteral">&quot;button&quot;</span>, <a id="_a5" name="_a5"></a><a class="code hl_function" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf&lt;Board, &amp;Board::button&gt;</a>},</div>
 <div class="line">    {<span class="stringliteral">&quot;led_on&quot;</span>, <a class="code hl_function" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf&lt;Board, &amp;Board::led_on&gt;</a>},</div>
 <div class="line">    {<span class="stringliteral">&quot;led_off&quot;</span>, <a class="code hl_function" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf&lt;Board, &amp;Board::led_off&gt;</a>},</div>
 <div class="line">    {<span class="stringliteral">&quot;led_toggle&quot;</span>, <a class="code hl_function" href="orchard_8hpp.html#a8d84a591df5946b747dc51641c21c585">orchard::member_leaf&lt;Board, &amp;Board::led_toggle&gt;</a>},</div>
@@ -199,14 +201,14 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line"><span class="comment"> * cannot fail.</span></div>
 <div class="line"><span class="comment"> */</span></div>
 <div class="line"><span class="keyword">using namespace </span>orchard;</div>
-<div class="line"><span class="keyword">constexpr</span> <span class="keyword">auto</span> example_tree = <a id="_a5" name="_a5"></a><a class="code hl_function" href="orchard_8hpp.html#a8b79b8d48c6d258059ef9534a07e84f6">compile</a>(</div>
+<div class="line"><span class="keyword">constexpr</span> <span class="keyword">auto</span> example_tree = <a id="_a6" name="_a6"></a><a class="code hl_function" href="orchard_8hpp.html#a8b79b8d48c6d258059ef9534a07e84f6">compile</a>(</div>
 <div class="line">    leaves,</div>
-<div class="line">    <a id="_a6" name="_a6"></a><a class="code hl_function" href="orchard_8hpp.html#a5b8d833f8bbe9e94cf726c3f3d0d264b">reactive_fallback</a>(</div>
+<div class="line">    <a id="_a7" name="_a7"></a><a class="code hl_function" href="orchard_8hpp.html#a5b8d833f8bbe9e94cf726c3f3d0d264b">reactive_fallback</a>(</div>
 <div class="line">        <span class="comment">/* Hold button 0: LED 1 blinks fast */</span></div>
-<div class="line">        <a id="_a7" name="_a7"></a><a class="code hl_function" href="orchard_8hpp.html#a734106c064ec8ecc73dfea8c879b0416">reactive_sequence</a>(<a id="_a8" name="_a8"></a><a class="code hl_function" href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">condition</a>(<span class="stringliteral">&quot;button&quot;</span>, 0),</div>
-<div class="line">                  <a id="_a9" name="_a9"></a><a class="code hl_function" href="orchard_8hpp.html#ad986b53a78653da152ac24f3d421057f">sequence</a>(<a id="_a10" name="_a10"></a><a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_on&quot;</span>, 1), <a id="_a11" name="_a11"></a><a class="code hl_function" href="orchard_8hpp.html#a870c83bc126c91bf29b8e9a0f03cf1b8">wait</a>(100), <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_off&quot;</span>, 1), <a class="code hl_function" href="orchard_8hpp.html#a870c83bc126c91bf29b8e9a0f03cf1b8">wait</a>(100))),</div>
+<div class="line">        <a id="_a8" name="_a8"></a><a class="code hl_function" href="orchard_8hpp.html#a734106c064ec8ecc73dfea8c879b0416">reactive_sequence</a>(<a id="_a9" name="_a9"></a><a class="code hl_function" href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">condition</a>(<span class="stringliteral">&quot;button&quot;</span>, 0),</div>
+<div class="line">                  <a id="_a10" name="_a10"></a><a class="code hl_function" href="orchard_8hpp.html#ad986b53a78653da152ac24f3d421057f">sequence</a>(<a id="_a11" name="_a11"></a><a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_on&quot;</span>, 1), <a id="_a12" name="_a12"></a><a class="code hl_function" href="orchard_8hpp.html#a870c83bc126c91bf29b8e9a0f03cf1b8">wait</a>(100), <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_off&quot;</span>, 1), <a class="code hl_function" href="orchard_8hpp.html#a870c83bc126c91bf29b8e9a0f03cf1b8">wait</a>(100))),</div>
 <div class="line">        <span class="comment">/* Hold button 1 (but not button 2): LEDs 2 and 3 on */</span></div>
-<div class="line">        <a class="code hl_function" href="orchard_8hpp.html#a734106c064ec8ecc73dfea8c879b0416">reactive_sequence</a>(<a class="code hl_function" href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">condition</a>(<span class="stringliteral">&quot;button&quot;</span>, 1), <a id="_a12" name="_a12"></a><a class="code hl_function" href="orchard_8hpp.html#acc03d03f2e1989763b6e1a388ada64f1">invert</a>(<a class="code hl_function" href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">condition</a>(<span class="stringliteral">&quot;button&quot;</span>, 2)),</div>
+<div class="line">        <a class="code hl_function" href="orchard_8hpp.html#a734106c064ec8ecc73dfea8c879b0416">reactive_sequence</a>(<a class="code hl_function" href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">condition</a>(<span class="stringliteral">&quot;button&quot;</span>, 1), <a id="_a13" name="_a13"></a><a class="code hl_function" href="orchard_8hpp.html#acc03d03f2e1989763b6e1a388ada64f1">invert</a>(<a class="code hl_function" href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">condition</a>(<span class="stringliteral">&quot;button&quot;</span>, 2)),</div>
 <div class="line">                  <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_on&quot;</span>, 2), <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_on&quot;</span>, 3)),</div>
 <div class="line">        <span class="comment">/* Idle: clear the outputs, heartbeat on LED 0 */</span></div>
 <div class="line">        <a class="code hl_function" href="orchard_8hpp.html#ad986b53a78653da152ac24f3d421057f">sequence</a>(<a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_off&quot;</span>, 1), <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_off&quot;</span>, 2), <a class="code hl_function" href="orchard_8hpp.html#a4c0bcf3d29c5ebffcd9f88845b73a8c5">action</a>(<span class="stringliteral">&quot;led_off&quot;</span>, 3),</div>
@@ -227,7 +229,7 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line"><span class="keyword">constexpr</span> uint32_t end_ms = 3500;</div>
 <div class="line"> </div>
 <div class="line">Board board;</div>
-<div class="line"><a id="_a13" name="_a13"></a><a class="code hl_class" href="classorchard_1_1Tree.html">Tree&lt;64&gt;</a> tree(leaves, &amp;board, sim_clock);</div>
+<div class="line"><a id="_a14" name="_a14"></a><a class="code hl_class" href="classorchard_1_1Tree.html">Tree&lt;64&gt;</a> tree(leaves, &amp;board, sim_clock);</div>
 <div class="line"><span class="keywordtype">char</span> file_buf[4096];</div>
 <div class="line"> </div>
 <div class="line">} <span class="comment">// namespace</span></div>
@@ -236,18 +238,18 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line">{</div>
 <div class="line">    <span class="keyword">const</span> <span class="keywordtype">char</span> *path = (argc &gt; 1) ? argv[1] : <span class="stringliteral">&quot;examples/posix/tree.json&quot;</span>;</div>
 <div class="line"> </div>
-<div class="line">    <a id="a14" name="a14"></a><a class="code hl_function" href="orchard_8hpp.html#a486422639091ea0444237cac5013bb1c">orchard::set_exception_handler</a>(</div>
+<div class="line">    <a id="a15" name="a15"></a><a class="code hl_function" href="orchard_8hpp.html#a486422639091ea0444237cac5013bb1c">orchard::set_exception_handler</a>(</div>
 <div class="line">        [](<span class="keyword">const</span> <span class="keywordtype">char</span> *what) { std::fprintf(stderr, <span class="stringliteral">&quot;leaf failed: %s\n&quot;</span>, what); });</div>
 <div class="line"> </div>
 <div class="line">    <span class="keywordflow">if</span> (std::strcmp(path, <span class="stringliteral">&quot;--code&quot;</span>) == 0) {</div>
 <div class="line">        tree.load(example_tree);</div>
 <div class="line">        path = <span class="stringliteral">&quot;the tree built by the compiler&quot;</span>;</div>
 <div class="line">    } <span class="keywordflow">else</span> {</div>
-<div class="line">        <a id="_a15" name="_a15"></a><a class="code hl_struct" href="structorchard__json__error.html">orchard_json_error</a> err;</div>
+<div class="line">        <a id="_a16" name="_a16"></a><a class="code hl_struct" href="structorchard__json__error.html">orchard_json_error</a> err;</div>
 <div class="line">        <span class="keywordtype">int</span> rc = tree.load_json_file(path, file_buf, &amp;err);</div>
 <div class="line"> </div>
 <div class="line">        <span class="keywordflow">if</span> (rc != 0) {</div>
-<div class="line">            std::fprintf(stderr, <span class="stringliteral">&quot;%s:%u:%u: %s (%d)\n&quot;</span>, path, err.<a id="a16" name="a16"></a><a class="code hl_variable" href="structorchard__json__error.html#a3dda379f39969fe5049192c97dcf1188">line</a>, err.<a id="a17" name="a17"></a><a class="code hl_variable" href="structorchard__json__error.html#a5b3459995e9dac33d53127330cda0e5d">col</a>, err.<a id="a18" name="a18"></a><a class="code hl_variable" href="structorchard__json__error.html#a5b78dbf6bdd4bf4af088db8f3ed59a4d">msg</a>, rc);</div>
+<div class="line">            std::fprintf(stderr, <span class="stringliteral">&quot;%s:%u:%u: %s (%d)\n&quot;</span>, path, err.<a id="a17" name="a17"></a><a class="code hl_variable" href="structorchard__json__error.html#a3dda379f39969fe5049192c97dcf1188">line</a>, err.<a id="a18" name="a18"></a><a class="code hl_variable" href="structorchard__json__error.html#a5b3459995e9dac33d53127330cda0e5d">col</a>, err.<a id="a19" name="a19"></a><a class="code hl_variable" href="structorchard__json__error.html#a5b78dbf6bdd4bf4af088db8f3ed59a4d">msg</a>, rc);</div>
 <div class="line">            <span class="keywordflow">return</span> EXIT_FAILURE;</div>
 <div class="line">        }</div>
 <div class="line">    }</div>
@@ -267,13 +269,14 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="line">    }</div>
 <div class="line"> </div>
 <div class="line">    std::printf(<span class="stringliteral">&quot;\ntree after the last tick:\n&quot;</span>);</div>
-<div class="line">    <a id="a19" name="a19"></a><a class="code hl_function" href="orchard__report_8h.html#a47be8041f752256c77aaefc4b9579364">orchard_print</a>(tree.get(), [](<span class="keywordtype">void</span> *, <span class="keyword">const</span> <span class="keywordtype">char</span> *line) { std::puts(line); }, <span class="keyword">nullptr</span>);</div>
+<div class="line">    <a id="a20" name="a20"></a><a class="code hl_function" href="orchard__report_8h.html#a47be8041f752256c77aaefc4b9579364">orchard_print</a>(tree.get(), [](<span class="keywordtype">void</span> *, <span class="keyword">const</span> <span class="keywordtype">char</span> *line) { std::puts(line); }, <span class="keyword">nullptr</span>);</div>
 <div class="line">    <span class="keywordflow">return</span> EXIT_SUCCESS;</div>
 <div class="line">}</div>
 <div class="ttc" id="aclassorchard_1_1Tree_html"><div class="ttname"><a href="classorchard_1_1Tree.html">orchard::Tree</a></div><div class="ttdoc">A behavior tree with a pool of N nodes, owned by the object.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00360">orchard.hpp:360</a></div></div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00028">orchard.h:28</a></div></div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82a19f7bada6419b1d2d05ca24588361b81"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82a19f7bada6419b1d2d05ca24588361b81">ORCHARD_SUCCESS</a></div><div class="ttdeci">@ ORCHARD_SUCCESS</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00029">orchard.h:29</a></div></div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5">ORCHARD_FAILURE</a></div><div class="ttdeci">@ ORCHARD_FAILURE</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00030">orchard.h:30</a></div></div>
+<div class="ttc" id="aorchard_8h_html_a766e4acba421cd627e611e28c0eb34dd"><div class="ttname"><a href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a></div><div class="ttdeci">uint32_t orchard_time_t</div><div class="ttdoc">Milliseconds of the clock passed to orchard_init().</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00060">orchard.h:60</a></div></div>
+<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00064">orchard.h:64</a></div></div>
+<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82a19f7bada6419b1d2d05ca24588361b81"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82a19f7bada6419b1d2d05ca24588361b81">ORCHARD_SUCCESS</a></div><div class="ttdeci">@ ORCHARD_SUCCESS</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00065">orchard.h:65</a></div></div>
+<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82afeab68950db8b1dda3d249fbf39eaea5">ORCHARD_FAILURE</a></div><div class="ttdeci">@ ORCHARD_FAILURE</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00066">orchard.h:66</a></div></div>
 <div class="ttc" id="aorchard_8hpp_html"><div class="ttname"><a href="orchard_8hpp.html">orchard.hpp</a></div><div class="ttdoc">C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...</div></div>
 <div class="ttc" id="aorchard_8hpp_html_a0ee204e9bf80dd9f16c97d2e337a0b2f"><div class="ttname"><a href="orchard_8hpp.html#a0ee204e9bf80dd9f16c97d2e337a0b2f">orchard::condition</a></div><div class="ttdeci">constexpr Leaf condition(const char *name, int32_t arg=0)</div><div class="ttdoc">condition node calling the leaf registered as name.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00175">orchard.hpp:175</a></div></div>
 <div class="ttc" id="aorchard_8hpp_html_a486422639091ea0444237cac5013bb1c"><div class="ttname"><a href="orchard_8hpp.html#a486422639091ea0444237cac5013bb1c">orchard::set_exception_handler</a></div><div class="ttdeci">void set_exception_handler(void(*handler)(const char *what)) noexcept</div><div class="ttdoc">Called with what() when member_leaf() catches an exception.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8hpp_source.html#l00468">orchard.hpp:468</a></div></div>
@@ -291,7 +294,7 @@ $(function(){initNavTree('cpp_2main_8cpp-example.html','',''); });
 <div class="ttc" id="astructorchard__json__error_html_a3dda379f39969fe5049192c97dcf1188"><div class="ttname"><a href="structorchard__json__error.html#a3dda379f39969fe5049192c97dcf1188">orchard_json_error::line</a></div><div class="ttdeci">unsigned int line</div><div class="ttdef"><b>Definition</b> <a href="orchard__json_8h_source.html#l00052">orchard_json.h:52</a></div></div>
 <div class="ttc" id="astructorchard__json__error_html_a5b3459995e9dac33d53127330cda0e5d"><div class="ttname"><a href="structorchard__json__error.html#a5b3459995e9dac33d53127330cda0e5d">orchard_json_error::col</a></div><div class="ttdeci">unsigned int col</div><div class="ttdef"><b>Definition</b> <a href="orchard__json_8h_source.html#l00053">orchard_json.h:53</a></div></div>
 <div class="ttc" id="astructorchard__json__error_html_a5b78dbf6bdd4bf4af088db8f3ed59a4d"><div class="ttname"><a href="structorchard__json__error.html#a5b78dbf6bdd4bf4af088db8f3ed59a4d">orchard_json_error::msg</a></div><div class="ttdeci">const char * msg</div><div class="ttdef"><b>Definition</b> <a href="orchard__json_8h_source.html#l00051">orchard_json.h:51</a></div></div>
-<div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00067">orchard.h:67</a></div></div>
+<div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00103">orchard.h:103</a></div></div>
 </div><!-- fragment --> </div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

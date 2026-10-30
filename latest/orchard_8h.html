@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: include/orchard/orchard.h File Reference</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -120,10 +122,12 @@ Data Structures</h2></td></tr>
 <tr class="memitem:orchard_5Fnode" id="r_orchard_5Fnode"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structorchard__node.html">orchard_node</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One node of a loaded tree, allocated from the tree's pool.  <a href="structorchard__node.html#details">More...</a><br /></td></tr>
 <tr class="memitem:orchard_5Ftree" id="r_orchard_5Ftree"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structorchard__tree.html">orchard_tree</a></td></tr>
-<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A behavior tree and the resources it uses. Set up with <a class="el" href="#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a>.  <a href="structorchard__tree.html#details">More...</a><br /></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A behavior tree and the resources it uses. Set up with <a class="el" href="#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a>.  <a href="structorchard__tree.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-define-members" class="groupheader"><a id="define-members" name="define-members"></a>
 Macros</h2></td></tr>
+<tr class="memitem:a39b13c08dbc06fb90dcb2f45f2a1ca3d" id="r_a39b13c08dbc06fb90dcb2f45f2a1ca3d"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a39b13c08dbc06fb90dcb2f45f2a1ca3d">ORCHARD_TIME_64BIT</a>&#160;&#160;&#160;0</td></tr>
+<tr class="memdesc:a39b13c08dbc06fb90dcb2f45f2a1ca3d"><td class="mdescLeft">&#160;</td><td class="mdescRight">1 if the clock is 64-bit, 0 if it is 32-bit.  <br /></td></tr>
 <tr id="define-members-0" class="groupHeader"><td colspan="2"><div class="groupHeader">Node flags</div></td></tr>
 <tr><td colspan="2" class="ititle"><div class="groupText"><p>Bits of <a class="el" href="structorchard__node.html#a20beca06a645626b0b3e36acc3e68ce8">orchard_node::flags</a>. </p>
 </div></td></tr>
@@ -132,6 +136,8 @@ Macros</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
+<tr class="memitem:a766e4acba421cd627e611e28c0eb34dd" id="r_a766e4acba421cd627e611e28c0eb34dd"><td class="memItemLeft" align="right" valign="top">typedef uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a></td></tr>
+<tr class="memdesc:a766e4acba421cd627e611e28c0eb34dd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Milliseconds of the clock passed to <a class="el" href="#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a>.  <br /></td></tr>
 <tr class="memitem:ad82bceba539080a456cbc92394201073" id="r_ad82bceba539080a456cbc92394201073"><td class="memItemLeft" align="right" valign="top">typedef enum <a class="el" href="#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a>(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad82bceba539080a456cbc92394201073">orchard_leaf_fn</a>) (void *user, int32_t arg, uint32_t *state)</td></tr>
 <tr class="memdesc:ad82bceba539080a456cbc92394201073"><td class="mdescLeft">&#160;</td><td class="mdescRight">Leaf callback.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -158,8 +164,8 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:aefeb161b89d79e94f4b2ed941ae4d36d" id="r_aefeb161b89d79e94f4b2ed941ae4d36d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aefeb161b89d79e94f4b2ed941ae4d36d">orchard_init</a> (struct <a class="el" href="structorchard__tree.html">orchard_tree</a> *tree, struct <a class="el" href="structorchard__node.html">orchard_node</a> *pool, size_t pool_size, const struct <a class="el" href="structorchard__leaf__def.html">orchard_leaf_def</a> *leaves, size_t num_leaves, void *user, uint32_t(*now_ms)(void))</td></tr>
-<tr class="memdesc:aefeb161b89d79e94f4b2ed941ae4d36d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prepare a tree for loading.  <br /></td></tr>
+<tr class="memitem:aae5bfcb689a189d9d8cae0d1a4128d62" id="r_aae5bfcb689a189d9d8cae0d1a4128d62"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aae5bfcb689a189d9d8cae0d1a4128d62">orchard_init</a> (struct <a class="el" href="structorchard__tree.html">orchard_tree</a> *tree, struct <a class="el" href="structorchard__node.html">orchard_node</a> *pool, size_t pool_size, const struct <a class="el" href="structorchard__leaf__def.html">orchard_leaf_def</a> *leaves, size_t num_leaves, void *user, <a class="el" href="#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a>(*now_ms)(void))</td></tr>
+<tr class="memdesc:aae5bfcb689a189d9d8cae0d1a4128d62"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prepare a tree for loading.  <br /></td></tr>
 <tr class="memitem:a23efb7295f06ae1357cbeb1eaba489df" id="r_a23efb7295f06ae1357cbeb1eaba489df"><td class="memItemLeft" align="right" valign="top"><a id="a23efb7295f06ae1357cbeb1eaba489df" name="a23efb7295f06ae1357cbeb1eaba489df"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_clear</b> (struct <a class="el" href="structorchard__tree.html">orchard_tree</a> *tree)</td></tr>
 <tr class="memdesc:a23efb7295f06ae1357cbeb1eaba489df"><td class="mdescLeft">&#160;</td><td class="mdescRight">Drop the current tree, returning all nodes to the pool. <br /></td></tr>
@@ -182,6 +188,25 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
 
 <p class="definition">Definition in file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 </div><a name="doc-define-members" id="doc-define-members"></a><h2 id="header-doc-define-members" class="groupheader">Macro Definition Documentation</h2>
+<a id="a39b13c08dbc06fb90dcb2f45f2a1ca3d" name="a39b13c08dbc06fb90dcb2f45f2a1ca3d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a39b13c08dbc06fb90dcb2f45f2a1ca3d">&#9670;&#160;</a></span>ORCHARD_TIME_64BIT</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define ORCHARD_TIME_64BIT&#160;&#160;&#160;0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>1 if the clock is 64-bit, 0 if it is 32-bit. </p>
+<p>On Zephyr it follows Kconfig (CONFIG_ORCHARD_TIME_64BIT or CONFIG_ORCHARD_TIME_32BIT, 64-bit by default on 64-bit CPUs). With CMake, the ORCHARD_TIME_64BIT option defines it for the library and everything linking it. Otherwise define it to 0 or 1 in the same way for the library and the application: the two must agree, as it changes <a class="el" href="#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a> and the size of struct <a class="el" href="structorchard__node.html" title="One node of a loaded tree, allocated from the tree&#39;s pool.">orchard_node</a>. </p>
+
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00042">42</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+
+</div>
+</div>
 <a id="a435689e858847ac1cf7ab8f7d973f98f" name="a435689e858847ac1cf7ab8f7d973f98f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a435689e858847ac1cf7ab8f7d973f98f">&#9670;&#160;</a></span>ORCHARD_FLAG_TICKED</h2>
 
@@ -195,7 +220,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
 </div><div class="memdoc">
 <p>ticked during the last <a class="el" href="#a3b56402515636e6141f5ed597d66e867" title="Tick the whole tree once.">orchard_tick()</a> </p>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00077">77</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00113">113</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 
 </div>
 </div>
@@ -212,11 +237,32 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
 </div><div class="memdoc">
 <p>leaf written as "condition" (else "action") </p>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00078">78</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00114">114</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Typedef Documentation</h2>
+<a id="a766e4acba421cd627e611e28c0eb34dd" name="a766e4acba421cd627e611e28c0eb34dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a766e4acba421cd627e611e28c0eb34dd">&#9670;&#160;</a></span>orchard_time_t</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">typedef uint32_t <a class="el" href="#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Milliseconds of the clock passed to <a class="el" href="#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a>. </p>
+<p>32-bit: wraps around to 0 every 49.7 days (2^32 ms). Wait nodes compute <span class="tt">now - start</span> in unsigned arithmetic, which gives the right elapsed time across the wrap, as long as the clock wraps at exactly 2^32 and a running wait is ticked at least once every 49.7 days. Comparing two values directly (<span class="tt">now &gt; saved</span>) is wrong across the wrap, so the values are no use as timestamps. 64-bit: does not wrap; costs 4 more bytes per node on 32-bit CPUs. </p>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a0">cpp/main.cpp</a>.</dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00060">60</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+
+</div>
+</div>
 <a id="ad82bceba539080a456cbc92394201073" name="ad82bceba539080a456cbc92394201073"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad82bceba539080a456cbc92394201073">&#9670;&#160;</a></span>orchard_leaf_fn</h2>
 
@@ -232,7 +278,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
 <p>Leaf callback. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">user</td><td>The <span class="tt">user</span> pointer given to <a class="el" href="#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a>. </td></tr>
+    <tr><td class="paramname">user</td><td>The <span class="tt">user</span> pointer given to <a class="el" href="#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a>. </td></tr>
     <tr><td class="paramname">arg</td><td>The node's "arg" value from the tree file. </td></tr>
     <tr><td class="paramname">state</td><td>Per-node scratch storage, zeroed whenever the node starts (first tick, after it finished, or after it was halted by a reactive parent). </td></tr>
   </table>
@@ -240,7 +286,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>ORCHARD_SUCCESS, ORCHARD_FAILURE or ORCHARD_RUNNING. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00001">1</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00060">60</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 
 </div>
 </div>
@@ -268,10 +314,10 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
 <tr><td class="fieldname"><a id="aac4d1d20f23d0acdf18f3162e8b2ef82ab07f41d92cbc6c5b327481640b3b006e" name="aac4d1d20f23d0acdf18f3162e8b2ef82ab07f41d92cbc6c5b327481640b3b006e"></a>ORCHARD_IDLE&#160;</td><td class="fielddoc"><p>Only reported for nodes that never ran or were halted, leaves must not return it </p>
 </td></tr>
 </table>
-<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a0">cpp/main.cpp</a>, <a class="el" href="posix_2main_8c-example.html#_a0">posix/main.c</a>, and <a class="el" href="zephyr_2src_2main_8c-example.html#_a0">zephyr/src/main.c</a>.</dd>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="cpp_2main_8cpp-example.html#_a1">cpp/main.cpp</a>, <a class="el" href="posix_2main_8c-example.html#_a0">posix/main.c</a>, and <a class="el" href="zephyr_2src_2main_8c-example.html#_a0">zephyr/src/main.c</a>.</dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00028">28</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00064">64</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 
 </div>
 </div>
@@ -305,13 +351,13 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
 </td></tr>
 </table>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00037">37</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00073">73</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
-<a id="aefeb161b89d79e94f4b2ed941ae4d36d" name="aefeb161b89d79e94f4b2ed941ae4d36d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aefeb161b89d79e94f4b2ed941ae4d36d">&#9670;&#160;</a></span>orchard_init()</h2>
+<a id="aae5bfcb689a189d9d8cae0d1a4128d62" name="aae5bfcb689a189d9d8cae0d1a4128d62"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae5bfcb689a189d9d8cae0d1a4128d62">&#9670;&#160;</a></span>orchard_init()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -349,7 +395,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">uint32_t(*</td>          <td class="paramname"><span class="paramname"><em>now_ms&#160;</em></span>)(void)&#160;)</td>
+          <td class="paramtype"><a class="el" href="#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a>(*</td>          <td class="paramname"><span class="paramname"><em>now_ms&#160;</em></span>)(void)&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -363,7 +409,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_halt</b> (str
     <tr><td class="paramname">leaves</td><td>Table of named callbacks used by action and condition nodes. </td></tr>
     <tr><td class="paramname">num_leaves</td><td>Number of entries in <span class="tt">leaves</span>. </td></tr>
     <tr><td class="paramname">user</td><td>Passed to every leaf callback. </td></tr>
-    <tr><td class="paramname">now_ms</td><td>Monotonic clock used by wait nodes, <a class="el" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0" title="Monotonic milliseconds, wraps around after ~49 days.">orchard_port_now_ms()</a> from <a class="el" href="orchard__port_8h.html" title="OS services: monotonic clock and file loading.">orchard_port.h</a> on supported platforms. </td></tr>
+    <tr><td class="paramname">now_ms</td><td>Monotonic clock used by wait nodes, <a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">orchard_port_now_ms()</a> from <a class="el" href="orchard__port_8h.html" title="OS services: monotonic clock and file loading.">orchard_port.h</a> on supported platforms. A 32-bit clock may wrap around (see <a class="el" href="#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a>). </td></tr>
   </table>
   </dd>
 </dl>
@@ -426,7 +472,7 @@ Here is the caller graph for this function:</div>
 <dl class="section examples"><dt>Examples</dt><dd><a class="el" href="posix_2main_8c-example.html#a10">posix/main.c</a>, and <a class="el" href="zephyr_2src_2main_8c-example.html#a8">zephyr/src/main.c</a>.</dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00138">138</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00178">178</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -460,7 +506,7 @@ Here is the caller graph for this function:</div>
 
 <p>Status of the node's last tick, ORCHARD_IDLE if it never ran or was halted. </p>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00144">144</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00184">184</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 
 </div>
 </div>
@@ -489,7 +535,7 @@ Here is the caller graph for this function:</div>
 
 <p>Whether the node was ticked during the last <a class="el" href="#a3b56402515636e6141f5ed597d66e867" title="Tick the whole tree once.">orchard_tick()</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00150">150</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="orchard_8h_source.html#l00190">190</a> of file <a class="el" href="orchard_8h_source.html">orchard.h</a>.</p>
 
 </div>
 </div>

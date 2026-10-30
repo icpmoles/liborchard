@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: Scripts</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -117,8 +119,8 @@ run-tests.sh</h1>
 <div class="line">scripts/run-tests.sh gtest      # GoogleTest suite and the C++ example</div>
 <div class="line">scripts/run-tests.sh ztest      # Ztest suite on native_sim</div>
 </div><!-- fragment --><ul>
-<li><b>gtest</b> configures CMake with <span class="tt">-DORCHARD_BUILD_TESTS=ON</span> in <span class="tt">build/tests</span> and runs <span class="tt">ctest</span>. The suite in <span class="tt">tests/gtest</span> calls the C API from C++: every node type tick by tick (including the scenarios drawn in the docs), every loader error with its line and column, the builder, reporting, the POSIX port and <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span>. <span class="tt">ctest</span> also compiles the trees in <span class="tt">tests/compile_fail</span>, which must fail with a given error.</li>
-<li><b>ztest</b> runs <span class="tt">tests/ztest</span> with Zephyr's twister on <span class="tt">native_sim/native/64</span>, results in <span class="tt">build/twister</span>. It covers the Zephyr port, the runtime on the Zephyr kernel, and <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> with Zephyr's minimal C++ library. Set <span class="tt">ZEPHYR_BASE</span> to a Zephyr tree with its Python requirements installed. It builds with the host compiler, so no Zephyr SDK is needed.</li>
+<li><b>gtest</b> configures CMake with <span class="tt">-DORCHARD_BUILD_TESTS=ON</span> in <span class="tt">build/tests</span> and runs <span class="tt">ctest</span>. The suite in <span class="tt">tests/gtest</span> calls the C API from C++: every node type tick by tick (including the scenarios drawn in the docs), every loader error with its line and column, the builder, reporting, the POSIX port and <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span>. <span class="tt">ctest</span> also compiles the trees in <span class="tt">tests/compile_fail</span>, which must fail with a given error. The suite runs twice, once per <a class="el" href="md_docs_2api.html#docs_api_clock-width">clock width</a>: with the host's default in <span class="tt">build/tests</span>, then 32-bit in <span class="tt">build/tests-time32</span>.</li>
+<li><b>ztest</b> runs <span class="tt">tests/ztest</span> with Zephyr's twister on <span class="tt">native_sim/native/64</span>, results in <span class="tt">build/twister</span>. It covers the Zephyr port, the runtime on the Zephyr kernel, and <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> with Zephyr's minimal C++ library, in two scenarios: <span class="tt">orchard.ztest</span> with the default (64-bit) clock and <span class="tt">orchard.ztest.time32</span> with <span class="tt">CONFIG_ORCHARD_TIME_32BIT</span>. Set <span class="tt">ZEPHYR_BASE</span> to a Zephyr tree with its Python requirements installed. It builds with the host compiler, so no Zephyr SDK is needed.</li>
 </ul>
 <p>The script stops at the first suite that fails, with a non-zero exit status. In the container:</p>
 <div class="fragment"><div class="line">docker build -t orchard-tests docker/tests</div>

@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: include/orchard/orchard_port.h File Reference</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -115,9 +117,8 @@ This graph shows which files directly or indirectly include this file:</div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
-<tr class="memitem:a321797f79849c67cd4bb26c7c79d88e0" id="r_a321797f79849c67cd4bb26c7c79d88e0"><td class="memItemLeft" align="right" valign="top"><a id="a321797f79849c67cd4bb26c7c79d88e0" name="a321797f79849c67cd4bb26c7c79d88e0"></a>
-uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_port_now_ms</b> (void)</td></tr>
-<tr class="memdesc:a321797f79849c67cd4bb26c7c79d88e0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Monotonic milliseconds, wraps around after ~49 days. <br /></td></tr>
+<tr class="memitem:a312b2b694c3cbce6e1ad7b09b91ec961" id="r_a312b2b694c3cbce6e1ad7b09b91ec961"><td class="memItemLeft" align="right" valign="top"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a312b2b694c3cbce6e1ad7b09b91ec961">orchard_port_now_ms</a> (void)</td></tr>
+<tr class="memdesc:a312b2b694c3cbce6e1ad7b09b91ec961"><td class="mdescLeft">&#160;</td><td class="mdescRight">Monotonic milliseconds since an arbitrary start (boot on Zephyr).  <br /></td></tr>
 <tr class="memitem:ab199c534ce760fed359673ab7cfe40f2" id="r_ab199c534ce760fed359673ab7cfe40f2"><td class="memItemLeft" align="right" valign="top">long&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab199c534ce760fed359673ab7cfe40f2">orchard_port_read_file</a> (const char *path, char *buf, size_t cap)</td></tr>
 <tr class="memdesc:ab199c534ce760fed359673ab7cfe40f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read a whole file into a buffer.  <br /></td></tr>
 <tr class="memitem:a6e98fbb2ea796925da82bf5553084a0a" id="r_a6e98fbb2ea796925da82bf5553084a0a"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e98fbb2ea796925da82bf5553084a0a">orchard_load_json_file</a> (struct <a class="el" href="structorchard__tree.html">orchard_tree</a> *tree, const char *path, char *buf, size_t cap, struct <a class="el" href="structorchard__json__error.html">orchard_json_error</a> *err)</td></tr>
@@ -129,6 +130,33 @@ uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_port_now_
 
 <p class="definition">Definition in file <a class="el" href="orchard__port_8h_source.html">orchard_port.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
+<a id="a312b2b694c3cbce6e1ad7b09b91ec961" name="a312b2b694c3cbce6e1ad7b09b91ec961"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a312b2b694c3cbce6e1ad7b09b91ec961">&#9670;&#160;</a></span>orchard_port_now_ms()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a> orchard_port_now_ms </td>
+          <td>(</td>
+          <td class="paramtype">void</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Monotonic milliseconds since an arbitrary start (boot on Zephyr). </p>
+<p>As wide as <a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a>: a 32-bit clock wraps around every 49.7 days, which wait nodes handle; a 64-bit one does not wrap. </p>
+<dl class="section examples"><dt>Examples</dt><dd><a class="el" href="posix_2main_8c-example.html#_a16">posix/main.c</a>, and <a class="el" href="zephyr_2src_2main_8c-example.html#_a12">zephyr/src/main.c</a>.</dd>
+</dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="orchard__port_8h_a312b2b694c3cbce6e1ad7b09b91ec961_icgraph.svg" width="340" height="36"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
 <a id="ab199c534ce760fed359673ab7cfe40f2" name="ab199c534ce760fed359673ab7cfe40f2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ab199c534ce760fed359673ab7cfe40f2">&#9670;&#160;</a></span>orchard_port_read_file()</h2>
 
@@ -203,7 +231,7 @@ uint32_t&#160;</td><td class="memItemRight" valign="bottom"><b>orchard_port_now_
 <p><a class="el" href="#ab199c534ce760fed359673ab7cfe40f2" title="Read a whole file into a buffer.">orchard_port_read_file()</a> + <a class="el" href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" title="Replace the tree&#39;s contents with the one described by json.">orchard_load_json()</a>. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">tree</td><td>Tree set up with <a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a>. </td></tr>
+    <tr><td class="paramname">tree</td><td>Tree set up with <a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a>. </td></tr>
     <tr><td class="paramname">path</td><td>Tree file to load. </td></tr>
     <tr><td class="paramname">buf</td><td>Scratch buffer for the file contents, free again on return. </td></tr>
     <tr><td class="paramname">cap</td><td>Size of <span class="tt">buf</span> in bytes. </td></tr>

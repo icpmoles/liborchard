@@ -7,5 +7,6 @@ var searchData=
   ['orchard_5fnew_5ffallback_4',['orchard_new_fallback',['../orchard__build_8h.html#a38a2cc7455fdf4421b920b0d80deca8e',1,'orchard_build.h']]],
   ['orchard_5fnew_5freactive_5ffallback_5',['orchard_new_reactive_fallback',['../orchard__build_8h.html#a2e79f48caab488c6afb53e6d52edf6cd',1,'orchard_build.h']]],
   ['orchard_5fnew_5freactive_5fsequence_6',['orchard_new_reactive_sequence',['../orchard__build_8h.html#a017a4c70750f5d88a8e0bdb7bd4483e6',1,'orchard_build.h']]],
-  ['orchard_5fnew_5fsequence_7',['orchard_new_sequence',['../orchard__build_8h.html#ab14c207488e579b1f5a29a6d922700d1',1,'orchard_build.h']]]
+  ['orchard_5fnew_5fsequence_7',['orchard_new_sequence',['../orchard__build_8h.html#ab14c207488e579b1f5a29a6d922700d1',1,'orchard_build.h']]],
+  ['orchard_5ftime_5f64bit_8',['ORCHARD_TIME_64BIT',['../orchard_8h.html#a39b13c08dbc06fb90dcb2f45f2a1ca3d',1,'orchard.h']]]
 ];

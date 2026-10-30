@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: Platforms</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -107,7 +109,7 @@ Only the port calls the OS. Only the application touches the hardware.</div>
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">function  </th><th class="markdownTableHeadNone">used by  </th></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt"><a class="el" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0" title="Monotonic milliseconds, wraps around after ~49 days.">orchard_port_now_ms()</a></span>  </td><td class="markdownTableBodyNone"><span class="tt">wait</span> nodes, through the <span class="tt">now_ms</span> pointer in <span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span>  </td></tr>
+<td class="markdownTableBodyNone"><span class="tt"><a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">orchard_port_now_ms()</a></span>  </td><td class="markdownTableBodyNone"><span class="tt">wait</span> nodes, through the <span class="tt">now_ms</span> pointer in <span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span>  </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><span class="tt"><a class="el" href="orchard__port_8h.html#ab199c534ce760fed359673ab7cfe40f2" title="Read a whole file into a buffer.">orchard_port_read_file()</a></span>  </td><td class="markdownTableBodyNone"><span class="tt"><a class="el" href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a" title="orchard_port_read_file() + orchard_load_json().">orchard_load_json_file()</a></span> (in <span class="tt">src/port_common.c</span>)  </td></tr>
 </table>
@@ -118,9 +120,9 @@ Calls that go through the port while loading and while ticking.</div>
 </div>
 <ul>
 <li>While <b>loading</b>, <span class="tt"><a class="el" href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a" title="orchard_port_read_file() + orchard_load_json().">orchard_load_json_file()</a></span> reads the file through the port into the application's buffer, then hands the buffer to the parser. After that the tree lives in the node pool and the file is no longer needed.</li>
-<li>While <b>ticking</b>, the core calls the port only for <span class="tt">wait</span> nodes, and only through the <span class="tt">now_ms</span> pointer that the application passed to <span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span>. Leaves are called directly, without the port in between.</li>
+<li>While <b>ticking</b>, the core calls the port only for <span class="tt">wait</span> nodes, and only through the <span class="tt">now_ms</span> pointer that the application passed to <span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span>. Leaves are called directly, without the port in between.</li>
 </ul>
-<p>Both are optional: pass your own clock to <span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span> and load with <span class="tt"><a class="el" href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" title="Replace the tree&#39;s contents with the one described by json.">orchard_load_json()</a></span>, and you need no port at all.</p>
+<p>Both are optional: pass your own clock to <span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span> and load with <span class="tt"><a class="el" href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" title="Replace the tree&#39;s contents with the one described by json.">orchard_load_json()</a></span>, and you need no port at all.</p>
 <h1 class="doxsection"><a class="anchor" id="docs_porting_zephyr"></a>
 Zephyr</h1>
 <p><span class="tt">src/port_zephyr.c</span> uses <span class="tt">k_uptime_get_32()</span> and the native file system API (<span class="tt">fs_open()</span>, <span class="tt">fs_read()</span>). It does not need Zephyr's POSIX layer.</p>
@@ -160,9 +162,10 @@ Adding a port</h1>
 <p>Create <span class="tt">src/port_&lt;os&gt;.c</span> with:</p>
 <div class="fragment"><div class="line"><span class="preprocessor">#include &lt;<a class="code" href="orchard__port_8h.html">orchard/orchard_port.h</a>&gt;</span></div>
 <div class="line"> </div>
-<div class="line">uint32_t <a class="code hl_function" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0">orchard_port_now_ms</a>(<span class="keywordtype">void</span>)</div>
+<div class="line"><a class="code hl_typedef" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a> <a class="code hl_function" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961">orchard_port_now_ms</a>(<span class="keywordtype">void</span>)</div>
 <div class="line">{</div>
-<div class="line">    <span class="comment">/* monotonic milliseconds, may wrap */</span></div>
+<div class="line">    <span class="comment">/* monotonic milliseconds; with a 32-bit clock, truncate to the low</span></div>
+<div class="line"><span class="comment">     * 32 bits so the value wraps at 2^32 ms */</span></div>
 <div class="line">}</div>
 <div class="line"> </div>
 <div class="line"><span class="keywordtype">long</span> <a class="code hl_function" href="orchard__port_8h.html#ab199c534ce760fed359673ab7cfe40f2">orchard_port_read_file</a>(<span class="keyword">const</span> <span class="keywordtype">char</span> *path, <span class="keywordtype">char</span> *buf, <span class="keywordtype">size_t</span> cap)</div>
@@ -170,10 +173,11 @@ Adding a port</h1>
 <div class="line">    <span class="comment">/* read the whole file into buf: return the length, or a negative errno.</span></div>
 <div class="line"><span class="comment">     * Return -EFBIG if the file is larger than cap, do not truncate. */</span></div>
 <div class="line">}</div>
+<div class="ttc" id="aorchard_8h_html_a766e4acba421cd627e611e28c0eb34dd"><div class="ttname"><a href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd">orchard_time_t</a></div><div class="ttdeci">uint32_t orchard_time_t</div><div class="ttdoc">Milliseconds of the clock passed to orchard_init().</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00060">orchard.h:60</a></div></div>
 <div class="ttc" id="aorchard__port_8h_html"><div class="ttname"><a href="orchard__port_8h.html">orchard_port.h</a></div><div class="ttdoc">OS services: monotonic clock and file loading.</div></div>
-<div class="ttc" id="aorchard__port_8h_html_a321797f79849c67cd4bb26c7c79d88e0"><div class="ttname"><a href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0">orchard_port_now_ms</a></div><div class="ttdeci">uint32_t orchard_port_now_ms(void)</div><div class="ttdoc">Monotonic milliseconds, wraps around after ~49 days.</div></div>
+<div class="ttc" id="aorchard__port_8h_html_a312b2b694c3cbce6e1ad7b09b91ec961"><div class="ttname"><a href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961">orchard_port_now_ms</a></div><div class="ttdeci">orchard_time_t orchard_port_now_ms(void)</div><div class="ttdoc">Monotonic milliseconds since an arbitrary start (boot on Zephyr).</div></div>
 <div class="ttc" id="aorchard__port_8h_html_ab199c534ce760fed359673ab7cfe40f2"><div class="ttname"><a href="orchard__port_8h.html#ab199c534ce760fed359673ab7cfe40f2">orchard_port_read_file</a></div><div class="ttdeci">long orchard_port_read_file(const char *path, char *buf, size_t cap)</div><div class="ttdoc">Read a whole file into a buffer.</div></div>
-</div><!-- fragment --><p>Then build it together with <span class="tt">src/orchard.c</span>, <span class="tt">src/orchard_json.c</span> and <span class="tt">src/port_common.c</span>. For a bare-metal target without files, implement only <span class="tt"><a class="el" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0" title="Monotonic milliseconds, wraps around after ~49 days.">orchard_port_now_ms()</a></span>, or skip the port entirely and pass your own clock function. </p>
+</div><!-- fragment --><p>Then build it together with <span class="tt">src/orchard.c</span>, <span class="tt">src/orchard_json.c</span> and <span class="tt">src/port_common.c</span>. For a bare-metal target without files, implement only <span class="tt"><a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">orchard_port_now_ms()</a></span>, or skip the port entirely and pass your own clock function. </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 </div><!-- doc-content -->

@@ -6,6 +6,17 @@
 <!-- Title: orchard::Tree::Tree Pages: 1 -->
 <svg width="255pt" height="27pt"
  viewBox="0.00 0.00 255.00 27.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+
+<svg id="main" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve">
+
+<style type="text/css"><![CDATA[
+.node, .edge {opacity: 0.7;}
+.node.selected, .edge.selected {opacity: 1;}
+.edge:hover path { stroke: red; }
+.edge:hover polygon { stroke: red; fill: red; }
+]]></style>
+<script type="application/ecmascript" xlink:href="svg.min.js"/>
+<svg id="graph" class="graph">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 22.5)">
 <title>orchard::Tree::Tree</title>
 <!-- Node1 -->
@@ -20,7 +31,7 @@
 <!-- Node2 -->
 <g id="Node000002" class="node">
 <title>Node2</title>
-<g id="a_Node000002"><a xlink:href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0" target="_top" xlink:title="Monotonic milliseconds, wraps around after ~49 days.">
+<g id="a_Node000002"><a xlink:href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" target="_top" xlink:title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">
 <polygon fill="white" stroke="#666666" points="246.5,-18.5 133.75,-18.5 133.75,0 246.5,0 246.5,-18.5"/>
 <text xml:space="preserve" text-anchor="middle" x="190.12" y="-5" font-family="Helvetica,sans-Serif" font-size="10.00">orchard_port_now_ms</text>
 </a>
@@ -36,4 +47,19 @@
 </g>
 </g>
 </g>
+</svg>
+</svg>
+
+<style type='text/css'>
+<![CDATA[
+[data-mouse-over-selected='false'] { opacity: 0.7; }
+[data-mouse-over-selected='true']  { opacity: 1.0; }
+]]>
+</style>
+<script type="application/ecmascript"><![CDATA[
+document.addEventListener('DOMContentLoaded', (event) => {
+  highlightEdges();
+  highlightAdjacentNodes();
+});
+]]></script>
 </svg>

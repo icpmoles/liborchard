@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: Introduction</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -150,7 +152,7 @@ Usage</h1>
 <div class="line"><span class="keyword">struct </span><a class="code hl_struct" href="structorchard__tree.html">orchard_tree</a> tree;</div>
 <div class="line"><span class="keyword">struct </span><a class="code hl_struct" href="structorchard__json__error.html">orchard_json_error</a> err;</div>
 <div class="line"> </div>
-<div class="line"><a class="code hl_function" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d">orchard_init</a>(&amp;tree, pool, 64, leaves, 1, user_ctx, <a class="code hl_function" href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0">orchard_port_now_ms</a>);</div>
+<div class="line"><a class="code hl_function" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62">orchard_init</a>(&amp;tree, pool, 64, leaves, 1, user_ctx, <a class="code hl_function" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961">orchard_port_now_ms</a>);</div>
 <div class="line"><span class="keywordflow">if</span> (<a class="code hl_function" href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a">orchard_load_json_file</a>(&amp;tree, <span class="stringliteral">&quot;/lfs1/tree.json&quot;</span>, buf, <span class="keyword">sizeof</span>(buf), &amp;err) != 0) {</div>
 <div class="line">    printf(<span class="stringliteral">&quot;%u:%u: %s\n&quot;</span>, err.line, err.col, err.msg);</div>
 <div class="line">}</div>
@@ -159,15 +161,15 @@ Usage</h1>
 <div class="line">    sleep_ms(10);</div>
 <div class="line">}</div>
 <div class="ttc" id="aorchard_8h_html_a3b56402515636e6141f5ed597d66e867"><div class="ttname"><a href="orchard_8h.html#a3b56402515636e6141f5ed597d66e867">orchard_tick</a></div><div class="ttdeci">enum orchard_status orchard_tick(struct orchard_tree *tree)</div><div class="ttdoc">Tick the whole tree once.</div></div>
-<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00028">orchard.h:28</a></div></div>
-<div class="ttc" id="aorchard_8h_html_aefeb161b89d79e94f4b2ed941ae4d36d"><div class="ttname"><a href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d">orchard_init</a></div><div class="ttdeci">void orchard_init(struct orchard_tree *tree, struct orchard_node *pool, size_t pool_size, const struct orchard_leaf_def *leaves, size_t num_leaves, void *user, uint32_t(*now_ms)(void))</div><div class="ttdoc">Prepare a tree for loading.</div></div>
-<div class="ttc" id="aorchard__port_8h_html_a321797f79849c67cd4bb26c7c79d88e0"><div class="ttname"><a href="orchard__port_8h.html#a321797f79849c67cd4bb26c7c79d88e0">orchard_port_now_ms</a></div><div class="ttdeci">uint32_t orchard_port_now_ms(void)</div><div class="ttdoc">Monotonic milliseconds, wraps around after ~49 days.</div></div>
+<div class="ttc" id="aorchard_8h_html_aac4d1d20f23d0acdf18f3162e8b2ef82"><div class="ttname"><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82">orchard_status</a></div><div class="ttdeci">orchard_status</div><div class="ttdoc">Result of ticking a node.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00064">orchard.h:64</a></div></div>
+<div class="ttc" id="aorchard_8h_html_aae5bfcb689a189d9d8cae0d1a4128d62"><div class="ttname"><a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62">orchard_init</a></div><div class="ttdeci">void orchard_init(struct orchard_tree *tree, struct orchard_node *pool, size_t pool_size, const struct orchard_leaf_def *leaves, size_t num_leaves, void *user, orchard_time_t(*now_ms)(void))</div><div class="ttdoc">Prepare a tree for loading.</div></div>
+<div class="ttc" id="aorchard__port_8h_html_a312b2b694c3cbce6e1ad7b09b91ec961"><div class="ttname"><a href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961">orchard_port_now_ms</a></div><div class="ttdeci">orchard_time_t orchard_port_now_ms(void)</div><div class="ttdoc">Monotonic milliseconds since an arbitrary start (boot on Zephyr).</div></div>
 <div class="ttc" id="aorchard__port_8h_html_a6e98fbb2ea796925da82bf5553084a0a"><div class="ttname"><a href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a">orchard_load_json_file</a></div><div class="ttdeci">int orchard_load_json_file(struct orchard_tree *tree, const char *path, char *buf, size_t cap, struct orchard_json_error *err)</div><div class="ttdoc">orchard_port_read_file() + orchard_load_json().</div></div>
 <div class="ttc" id="astructorchard__json__error_html"><div class="ttname"><a href="structorchard__json__error.html">orchard_json_error</a></div><div class="ttdoc">Where and why loading a tree failed.</div><div class="ttdef"><b>Definition</b> <a href="orchard__json_8h_source.html#l00050">orchard_json.h:50</a></div></div>
-<div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00067">orchard.h:67</a></div></div>
-<div class="ttc" id="astructorchard__node_html"><div class="ttname"><a href="structorchard__node.html">orchard_node</a></div><div class="ttdoc">One node of a loaded tree, allocated from the tree&#39;s pool.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00082">orchard.h:82</a></div></div>
-<div class="ttc" id="astructorchard__tree_html"><div class="ttname"><a href="structorchard__tree.html">orchard_tree</a></div><div class="ttdoc">A behavior tree and the resources it uses. Set up with orchard_init().</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00095">orchard.h:95</a></div></div>
-</div><!-- fragment --><p>Leaf names are resolved when the tree is loaded, so an unknown name is a load error and not a runtime failure. The loader keeps no strings: the file buffer can be reused once loading returns. On a Cortex-M a node is 28 bytes. The <a class="el" href="md_docs_2api.html">C API</a> page covers leaves, halting, reporting and threads.</p>
+<div class="ttc" id="astructorchard__leaf__def_html"><div class="ttname"><a href="structorchard__leaf__def.html">orchard_leaf_def</a></div><div class="ttdoc">Entry of the table that maps leaf names in the tree file to callbacks.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00103">orchard.h:103</a></div></div>
+<div class="ttc" id="astructorchard__node_html"><div class="ttname"><a href="structorchard__node.html">orchard_node</a></div><div class="ttdoc">One node of a loaded tree, allocated from the tree&#39;s pool.</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00118">orchard.h:118</a></div></div>
+<div class="ttc" id="astructorchard__tree_html"><div class="ttname"><a href="structorchard__tree.html">orchard_tree</a></div><div class="ttdoc">A behavior tree and the resources it uses. Set up with orchard_init().</div><div class="ttdef"><b>Definition</b> <a href="orchard_8h_source.html#l00134">orchard.h:134</a></div></div>
+</div><!-- fragment --><p>Leaf names are resolved when the tree is loaded, so an unknown name is a load error and not a runtime failure. The loader keeps no strings: the file buffer can be reused once loading returns. On a Cortex-M a node is 28 bytes (32 with the 64-bit clock, see <a class="el" href="md_docs_2api.html#docs_api_clock-width">Clock width</a>). The <a class="el" href="md_docs_2api.html">C API</a> page covers leaves, halting, reporting and threads.</p>
 <p>From C++, <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> writes the same tree as nested calls that the compiler checks: a misspelled leaf name or a negative wait does not build, and loading cannot fail. See <a class="el" href="md_docs_2api.html#docs_api_using-from-c">Using from C++</a>.</p>
 <div class="fragment"><div class="line"><span class="keyword">using namespace </span>orchard;</div>
 <div class="line"> </div>

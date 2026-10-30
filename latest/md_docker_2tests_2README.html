@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: Test image</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -101,8 +103,13 @@ $(function(){initNavTree('md_docker_2tests_2README.html','',''); });
 </div><!-- fragment --><p>The default command is <span class="tt">scripts/run-tests.sh</span>, which runs both suites and exits with a non-zero status if one fails. To run one suite, give the script its name:</p>
 <div class="fragment"><div class="line">docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD:/src&quot; orchard-tests scripts/run-tests.sh gtest</div>
 <div class="line">docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD:/src&quot; orchard-tests scripts/run-tests.sh ztest</div>
-</div><!-- fragment --><p>Results are in the working tree: the CMake build and <span class="tt">ctest</span> log in <span class="tt">build/tests</span>, and twister's logs and reports (<span class="tt">twister.json</span>, JUnit XML) in <span class="tt">build/twister</span>. The tests themselves are described in <a class="el" href="md_scripts_2README.html#scripts_README_run-testssh">scripts</a> and <a class="el" href="md_docs_2README.html#docs_README_running-the-tests">Running the tests</a>.</p>
-<h1 class="doxsection"><a class="anchor" id="docker_tests_README_what-it-contains"></a>
+</div><!-- fragment --><p>Results are in the working tree: the CMake builds and <span class="tt">ctest</span> logs in <span class="tt">build/tests</span> and <span class="tt">build/tests-time32</span> (the same suite with a 32-bit clock), and twister's logs and reports (<span class="tt">twister.json</span>, JUnit XML) in <span class="tt">build/twister</span>. The tests themselves are described in <a class="el" href="md_scripts_2README.html#scripts_README_run-testssh">scripts</a> and <a class="el" href="md_docs_2README.html#docs_README_running-the-tests">Running the tests</a>.</p>
+<h1 class="doxsection"><a class="anchor" id="docker_tests_README_googletest-only"></a>
+GoogleTest only</h1>
+<p>The first stage of the Dockerfile, <span class="tt">gtest</span>, has only the compiler, CMake, Ninja and GoogleTest: enough for the GoogleTest suite, without cloning Zephyr or installing its Python requirements. CI (<span class="tt">.buildkite/pipeline.yml</span>) uses it:</p>
+<div class="fragment"><div class="line">docker build --target gtest -t orchard-tests-gtest docker/tests</div>
+<div class="line">docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD:/src&quot; orchard-tests-gtest</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="docker_tests_README_what-it-contains"></a>
 What it contains</h1>
 <table class="markdownTable">
 <tr class="markdownTableHead">

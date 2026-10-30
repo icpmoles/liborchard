@@ -6,6 +6,7 @@
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Orchard: SMP (MCUmgr) group</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -27,8 +28,9 @@
 <table cellspacing="0" cellpadding="0">
  <tbody>
  <tr id="projectrow">
+  <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-2-ge386353</span>
+   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -99,7 +101,7 @@ $(function(){initNavTree('md_docs_2smp.html','',''); });
 <div class="fragment"><div class="line">CONFIG_ORCHARD=y</div>
 <div class="line">CONFIG_MCUMGR=y              # plus a transport, e.g. CONFIG_MCUMGR_TRANSPORT_UART</div>
 <div class="line">CONFIG_ORCHARD_MCUMGR=y</div>
-</div><!-- fragment --><p>The application connects its tree once, after <span class="tt"><a class="el" href="orchard_8h.html#aefeb161b89d79e94f4b2ed941ae4d36d" title="Prepare a tree for loading.">orchard_init()</a></span>:</p>
+</div><!-- fragment --><p>The application connects its tree once, after <span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span>:</p>
 <div class="fragment"><div class="line"><span class="preprocessor">#include &lt;<a class="code" href="orchard__mgmt_8h.html">orchard/orchard_mgmt.h</a>&gt;</span></div>
 <div class="line"> </div>
 <div class="line"><span class="keyword">static</span> K_MUTEX_DEFINE(tree_lock);</div>

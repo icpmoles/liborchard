@@ -17,7 +17,7 @@ var searchData=
   ['ticks_14',['ticks',['../structorchard__tree.html#ad4b038661862ec2a00471a6ebdfe2fc2',1,'orchard_tree']]],
   ['tools_15',['Tools',['../md_changelogs.html#changelogs_tools',1,'']]],
   ['tools_16',['Host tools',['../md_docs_2smp.html#docs_smp_host-tools',1,'']]],
-  ['tree_17',['Tree',['../classorchard_1_1Tree.html',1,'orchard::Tree&lt; N &gt;'],['../classorchard_1_1Tree.html#a54872bd8c3c50ae268f19243b1d8bc34',1,'orchard::Tree::Tree()']]],
+  ['tree_17',['Tree',['../classorchard_1_1Tree.html',1,'orchard::Tree&lt; N &gt;'],['../classorchard_1_1Tree.html#ab0c1887a4beae48a384a5444d8cd5e59',1,'orchard::Tree::Tree()']]],
   ['tree_18',['tree',['../md_docs_2tree-format.html#docs_tree_format_drawing-a-tree',1,'Drawing a tree'],['../md_docs_2api.html#docs_api_setting-up-a-tree',1,'Setting up a tree'],['../structorchard__builder.html#aa46b30e686971b5e5c1a99f7b43c5111',1,'orchard_builder::tree']]],
   ['tree_20class_19',['The Tree class',['../md_docs_2api.html#docs_api_the-tree-class',1,'']]],
   ['tree_20format_20',['Tree format',['../md_docs_2tree-format.html',1,'']]],

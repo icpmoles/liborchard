@@ -43,7 +43,9 @@ var NAVTREE =
       [ "POSIX", "md_docs_2introduction.html#docs_introduction_posix", null ]
     ] ],
     [ "C API", "md_docs_2api.html", [
-      [ "Setting up a tree", "md_docs_2api.html#docs_api_setting-up-a-tree", null ],
+      [ "Setting up a tree", "md_docs_2api.html#docs_api_setting-up-a-tree", [
+        [ "Clock width", "md_docs_2api.html#docs_api_clock-width", null ]
+      ] ],
       [ "Loading", "md_docs_2api.html#docs_api_loading", null ],
       [ "Building a tree in code", "md_docs_2api.html#docs_api_building-a-tree-in-code", null ],
       [ "Ticking", "md_docs_2api.html#docs_api_ticking", null ],
@@ -132,6 +134,7 @@ var NAVTREE =
       [ "Notes", "md_docker_2docs_2README.html#docker_docs_README_notes", null ]
     ] ],
     [ "Test image", "md_docker_2tests_2README.html", [
+      [ "GoogleTest only", "md_docker_2tests_2README.html#docker_tests_README_googletest-only", null ],
       [ "What it contains", "md_docker_2tests_2README.html#docker_tests_README_what-it-contains", null ],
       [ "Zephyr version", "md_docker_2tests_2README.html#docker_tests_README_zephyr-version", null ]
     ] ],
@@ -181,7 +184,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"structorchard__node.html#a20beca06a645626b0b3e36acc3e68ce8"
+"structorchard__node.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';
