@@ -21,9 +21,11 @@ choice ORCHARD_TIME_WIDTH
 config ORCHARD_TIME_32BIT
 	bool "32-bit"
 	help
-	  k_uptime_get_32(): wraps around every 49.7 days. Wait nodes measure
-	  across the wrap, so trees run forever; only timestamps taken with
-	  orchard_port_now_ms() wrap.
+	  k_uptime_get_32(): wraps around to 0 every 49.7 days. Wait nodes
+	  compute the elapsed time as an unsigned difference, which is right
+	  across the wrap provided a running wait is ticked at least once
+	  every 49.7 days. Application code comparing two values of
+	  orchard_port_now_ms() directly is wrong across the wrap.
 
 config ORCHARD_TIME_64BIT
 	bool "64-bit"

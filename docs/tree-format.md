@@ -178,8 +178,9 @@ SUCCESS on the first tick after that.
   halted. While it is RUNNING it measures the time since it started, so if the
   application stops ticking for a while, the wait succeeds on the next tick after its
   end.
-- Clock wraparound is handled, so a wait can run across the 49-day wrap of the 32-bit
-  clock. The 64-bit clock does not wrap ([Clock width](api.md#clock-width)).
+- A wait can run across the 49.7-day wrap of the 32-bit clock, as long as the tree is
+  ticked at least once in that time. The 64-bit clock does not wrap
+  ([Clock width](api.md#clock-width) explains both).
 
 ```json
 { "type": "wait", "ms": 500 }

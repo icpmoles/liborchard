@@ -55,10 +55,27 @@ orchard_init(&tree, pool, ARRAY_SIZE(pool), leaves, ARRAY_SIZE(leaves),
 | `orchard_port_now_ms()` | wraps every 49.7 days | does not wrap |
 | node size on a 32-bit CPU | 28 bytes | 32 bytes |
 
-Trees behave the same with both: a `wait` measures the time since it started with
-unsigned arithmetic, which stays right across the 32-bit wrap, and a wait is at most
-`INT32_MAX` ms (24.8 days). Pick 64-bit when the application uses the clock for
-timestamps that must not wrap, such as logs or uptime reports. On Zephyr both read the
+A 32-bit clock goes back to 0 after 2^32 ms, 49.7 days. A `wait` still ends on time
+across the wrap, because it never compares two clock values: it computes
+`now - start` in unsigned arithmetic, which is modulo 2^32 and so gives the true
+distance. A 100 ms wait that starts at 4,294,967,200, 96 ms before the wrap, sees
+`4 - 4,294,967,200 = 100` when the clock reads 4, and succeeds. Comparing values instead,
+or storing a deadline `start + ms`, would end such a wait at once or never.
+
+This holds when:
+
+- the wait is shorter than 2^32 ms, which `ms` being an `int32_t` (at most 24.8 days)
+  guarantees;
+- the clock wraps at exactly 2^32, as `orchard_port_now_ms()` does; a custom clock built
+  on a 24-bit timer, or on a tick counter that wraps before the conversion to
+  milliseconds, does not;
+- a running wait is ticked at least once every 49.7 days; a longer pause loses whole
+  multiples of 2^32 ms, and the wait runs on.
+
+Code that compares clock values directly (`now > saved`, in a leaf or in the
+application) is wrong across the wrap: use the same `now - start >= duration` pattern,
+or the 64-bit clock, which does not wrap. Pick 64-bit when the application uses the clock
+for timestamps, such as logs or uptime reports. On Zephyr both read the
 same 64-bit kernel uptime (`k_uptime_get_32()` is its low half), so the 32-bit clock is not
 faster, only smaller.
 

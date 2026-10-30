@@ -46,8 +46,12 @@ extern "C" {
 /**
  * @brief Milliseconds of the clock passed to orchard_init().
  *
- * 32-bit: wraps around every 49.7 days. Wait nodes measure across the wrap, so
- * trees are not affected, but the values are no use as timestamps.
+ * 32-bit: wraps around to 0 every 49.7 days (2^32 ms). Wait nodes compute
+ * `now - start` in unsigned arithmetic, which gives the right elapsed time
+ * across the wrap, as long as the clock wraps at exactly 2^32 and a running
+ * wait is ticked at least once every 49.7 days. Comparing two values directly
+ * (`now > saved`) is wrong across the wrap, so the values are no use as
+ * timestamps.
  * 64-bit: does not wrap; costs 4 more bytes per node on 32-bit CPUs.
  */
 #if ORCHARD_TIME_64BIT
