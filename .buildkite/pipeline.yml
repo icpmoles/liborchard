@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+#
+# Triggered by .tangled/workflows/ci.yml (pipeline "orchard"). The agent needs
+# Docker; the toolchain comes from docker/tests/Dockerfile.
+#
+# "$$" escapes "$" from Buildkite's interpolation at upload time, so the shell
+# on the agent expands $(id -u) and $PWD.
+
+steps:
+  - label: ":linux: POSIX tests (GoogleTest)"
+    key: posix-tests
+    commands:
+      - docker build --target gtest -t orchard-tests-gtest docker/tests
+      - docker run --rm -u "$$(id -u):$$(id -g)" -v "$$PWD:/src" orchard-tests-gtest scripts/run-tests.sh gtest
+    artifact_paths:
+      - build/tests/junit.xml
+      - build/tests/Testing/Temporary/LastTest.log
+    timeout_in_minutes: 20

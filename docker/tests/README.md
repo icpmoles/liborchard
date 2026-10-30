@@ -21,6 +21,17 @@ twister's logs and reports (`twister.json`, JUnit XML) in `build/twister`. The t
 themselves are described in [scripts](../../scripts/README.md#run-testssh) and
 [Running the tests](../../docs/README.md#running-the-tests).
 
+## GoogleTest only
+
+The first stage of the Dockerfile, `gtest`, has only the compiler, CMake, Ninja and
+GoogleTest: enough for the GoogleTest suite, without cloning Zephyr or installing its
+Python requirements. CI ([.buildkite/pipeline.yml](../../.buildkite/pipeline.yml)) uses it:
+
+```sh
+docker build --target gtest -t orchard-tests-gtest docker/tests
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest
+```
+
 ## What it contains
 
 | tool | used for |

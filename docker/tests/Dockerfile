@@ -8,27 +8,42 @@
 #   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests
 #   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests scripts/run-tests.sh ztest
 #
+# The gtest stage alone is enough for the POSIX suite, without Zephyr (CI uses it):
+#
+#   docker build --target gtest -t orchard-tests-gtest docker/tests
+#   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest
+#
 # Run from the repository root. Results go to build/tests and build/twister.
 
-FROM ubuntu:26.04
+FROM ubuntu:26.04 AS gtest
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    HOME=/tmp
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+	cmake \
+	g++ \
+	gcc \
+	libgtest-dev \
+	ninja-build \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+CMD ["scripts/run-tests.sh", "gtest"]
+
+FROM gtest
 
 # Keep in step with the Zephyr the application is built with
 ARG ZEPHYR_VERSION=v4.5.0-rc2
 
-ENV DEBIAN_FRONTEND=noninteractive
-
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
 	ca-certificates \
-	cmake \
 	device-tree-compiler \
 	file \
-	g++ \
-	gcc \
 	git \
-	libgtest-dev \
 	make \
-	ninja-build \
 	python3 \
 	python3-venv \
  && rm -rf /var/lib/apt/lists/*
@@ -46,11 +61,9 @@ RUN python3 -m venv /opt/venv \
 
 ENV ZEPHYR_BASE=/opt/zephyr \
     ZEPHYR_TOOLCHAIN_VARIANT=host \
-    PATH=/opt/venv/bin:$PATH \
-    HOME=/tmp
+    PATH=/opt/venv/bin:$PATH
 
 # The source tree is mounted here and may be owned by another user
 RUN git config --system --add safe.directory '*'
 
-WORKDIR /src
 CMD ["scripts/run-tests.sh"]

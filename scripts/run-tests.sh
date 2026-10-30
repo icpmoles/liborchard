@@ -11,7 +11,7 @@
 # ztest needs ZEPHYR_BASE pointing to a Zephyr tree and its Python requirements;
 # it builds with the host compiler, so no Zephyr SDK is needed. The container in
 # docker/tests/Dockerfile has everything. Output goes to build/tests and
-# build/twister.
+# build/twister; the ctest JUnit report is build/tests/junit.xml.
 
 set -eu
 
@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 run_gtest() {
 	cmake -S . -B build/tests -G Ninja -DORCHARD_BUILD_TESTS=ON
 	cmake --build build/tests
-	ctest --test-dir build/tests --output-on-failure
+	ctest --test-dir build/tests --output-on-failure --output-junit junit.xml
 }
 
 run_ztest() {

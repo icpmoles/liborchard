@@ -13,6 +13,9 @@ API or the tree format.
   for the Zephyr port and the runtime on `native_sim`. `scripts/run-tests.sh` runs both,
   and `-DORCHARD_BUILD_TESTS=ON` adds the GoogleTest suite to the CMake build.
 - `docker/tests/Dockerfile`: a container with GoogleTest and Zephyr to run the tests.
+- CI on Buildkite (`.buildkite/pipeline.yml`, triggered from `.tangled/workflows/ci.yml`):
+  the GoogleTest suite in the `gtest` stage of `docker/tests/Dockerfile`, with the ctest
+  JUnit report (`build/tests/junit.xml`) kept as an artifact.
 - `scripts/README.md`, describing every script.
 - `orchard/orchard.hpp`, a header-only C++14 interface:
   - trees written as nested calls (`sequence()`, `action()`, ...) that `compile()` checks
