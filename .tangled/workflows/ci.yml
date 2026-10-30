@@ -1,0 +1,13 @@
+when:
+  - event: ["push"]
+    branch: ["main"]
+  - event: ["pull_request"]
+    branch: ["main"]
+
+engine: tack
+
+tack:
+  buildkite:
+    pipeline: orchard
+    org: icpmoles
+    # clean_checkout: true
