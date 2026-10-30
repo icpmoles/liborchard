@@ -76,7 +76,7 @@ constexpr auto example_tree = compile(leaves,
 		...));
 ```
 
-**A custom clock.** The tree takes any `uint32_t (*)(void)` as the clock for `wait`
+**A custom clock.** The tree takes any `orchard_time_t (*)(void)` as the clock for `wait`
 nodes. The example passes a function that reads the simulated time, so a 500 ms wait
 takes 50 iterations of the loop and no real time. On a real target, leave the default,
 `orchard_port_now_ms`.

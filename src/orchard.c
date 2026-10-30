@@ -8,7 +8,7 @@
 
 void orchard_init(struct orchard_tree *tree, struct orchard_node *pool, size_t pool_size,
 		  const struct orchard_leaf_def *leaves, size_t num_leaves, void *user,
-		  uint32_t (*now_ms)(void))
+		  orchard_time_t (*now_ms)(void))
 {
 	memset(tree, 0, sizeof(*tree));
 	tree->pool = pool;
@@ -42,6 +42,24 @@ static void halt_node(struct orchard_node *node)
 }
 
 static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_node *node);
+
+/* A wait node's start time: state, plus state_hi with a 64-bit clock */
+static void set_wait_start(struct orchard_node *node, orchard_time_t t)
+{
+	node->state = (uint32_t)t;
+#if ORCHARD_TIME_64BIT
+	node->state_hi = (uint32_t)(t >> 32);
+#endif
+}
+
+static orchard_time_t wait_start(const struct orchard_node *node)
+{
+#if ORCHARD_TIME_64BIT
+	return ((orchard_time_t)node->state_hi << 32) | node->state;
+#else
+	return node->state;
+#endif
+}
 
 /*
  * Sequence and fallback differ only in which child status ends the loop:
@@ -99,10 +117,12 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 		break;
 	case ORCHARD_WAIT:
 		if (node->status != ORCHARD_RUNNING) {
-			node->state = tree->now_ms();
+			set_wait_start(node, tree->now_ms());
 		}
-		s = (tree->now_ms() - node->state >= (uint32_t)node->arg) ? ORCHARD_SUCCESS
-									     : ORCHARD_RUNNING;
+		/* Unsigned: with a 32-bit clock the difference is right across the wrap */
+		s = (orchard_time_t)(tree->now_ms() - wait_start(node)) >= (orchard_time_t)node->arg
+			    ? ORCHARD_SUCCESS
+			    : ORCHARD_RUNNING;
 		break;
 	case ORCHARD_LEAF:
 		s = node->leaf->fn(tree->user, node->arg, &node->state);

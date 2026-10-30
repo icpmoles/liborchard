@@ -17,12 +17,13 @@
 
 #include <orchard/orchard_port.h>
 
-uint32_t orchard_port_now_ms(void)
+orchard_time_t orchard_port_now_ms(void)
 {
 	struct timespec ts;
 
 	clock_gettime(CLOCK_MONOTONIC, &ts);
-	return (uint32_t)((uint64_t)ts.tv_sec * 1000U + (uint64_t)ts.tv_nsec / 1000000U);
+	/* Truncated to 32 bits with a 32-bit clock, so it wraps at 2^32 ms like Zephyr's */
+	return (orchard_time_t)((uint64_t)ts.tv_sec * 1000U + (uint64_t)ts.tv_nsec / 1000000U);
 }
 
 long orchard_port_read_file(const char *path, char *buf, size_t cap)

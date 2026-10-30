@@ -27,9 +27,9 @@ namespace {
 constexpr uint32_t tick_ms = 10;
 
 /* Simulated time. The clock passed to the tree is a plain function, so it reads a global */
-uint32_t sim_now_ms = 0;
+orchard_time_t sim_now_ms = 0;
 
-uint32_t sim_clock() { return sim_now_ms; }
+orchard_time_t sim_clock() { return sim_now_ms; }
 
 class Board {
 public:
@@ -55,7 +55,7 @@ public:
 	void press(std::size_t id, bool pressed) { buttons_.at(id) = pressed; }
 
 	/* Print the LEDs if they changed since the last call */
-	void show_leds(uint32_t now)
+	void show_leds(orchard_time_t now)
 	{
 		if (leds_ == shown_) {
 			return;

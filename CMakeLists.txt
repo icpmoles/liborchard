@@ -12,6 +12,8 @@
 #   cmake -B build -DORCHARD_BUILD_TESTS=ON && cmake --build build
 #   ctest --test-dir build --output-on-failure
 #
+# Clock width: -DORCHARD_TIME_64BIT=ON/OFF (default: ON on 64-bit targets).
+#
 # QNX: configure with the SDP toolchain, e.g.
 #   cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \
 #         -DCMAKE_C_COMPILER_TARGET=gcc_ntoaarch64le
@@ -33,6 +35,21 @@ add_library(orchard STATIC
 )
 target_include_directories(orchard PUBLIC include)
 target_compile_options(orchard PRIVATE -Wall -Wextra -Wpedantic)
+
+# Width of orchard_time_t, as CONFIG_ORCHARD_TIME_64BIT on Zephyr: 64-bit by
+# default on 64-bit targets. PUBLIC, as it changes the layout of the nodes.
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+  set(ORCHARD_TIME_64BIT_DEFAULT ON)
+else()
+  set(ORCHARD_TIME_64BIT_DEFAULT OFF)
+endif()
+option(ORCHARD_TIME_64BIT "64-bit clock (orchard_time_t), else 32-bit and wrapping every 49.7 days"
+       ${ORCHARD_TIME_64BIT_DEFAULT})
+if(ORCHARD_TIME_64BIT)
+  target_compile_definitions(orchard PUBLIC ORCHARD_TIME_64BIT=1)
+else()
+  target_compile_definitions(orchard PUBLIC ORCHARD_TIME_64BIT=0)
+endif()
 
 option(ORCHARD_BUILD_EXAMPLES "Build the POSIX demo" ON)
 if(ORCHARD_BUILD_EXAMPLES)

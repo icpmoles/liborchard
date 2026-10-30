@@ -21,8 +21,8 @@
 namespace orchard_test {
 
 /* The fake clock read by wait nodes, advanced by the tests */
-extern uint32_t now_ms;
-uint32_t clock_ms();
+extern orchard_time_t now_ms;
+orchard_time_t clock_ms();
 
 /* Inputs and observations shared with the leaves through the user pointer */
 struct Io {

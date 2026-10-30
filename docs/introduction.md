@@ -72,7 +72,8 @@ for (;;) {
 
 Leaf names are resolved when the tree is loaded, so an unknown name is a load
 error and not a runtime failure. The loader keeps no strings: the file buffer
-can be reused once loading returns. On a Cortex-M a node is 28 bytes. The
+can be reused once loading returns. On a Cortex-M a node is 28 bytes (32 with the
+64-bit clock, see [Clock width](api.md#clock-width)). The
 [C API](api.md) page covers leaves, halting, reporting and threads.
 
 From C++, `orchard.hpp` writes the same tree as nested calls that the compiler checks:

@@ -23,8 +23,13 @@
 extern "C" {
 #endif
 
-/** @brief Monotonic milliseconds, wraps around after ~49 days. */
-uint32_t orchard_port_now_ms(void);
+/**
+ * @brief Monotonic milliseconds since an arbitrary start (boot on Zephyr).
+ *
+ * As wide as orchard_time_t: a 32-bit clock wraps around every 49.7 days, which
+ * wait nodes handle; a 64-bit one does not wrap.
+ */
+orchard_time_t orchard_port_now_ms(void);
 
 /**
  * @brief Read a whole file into a buffer.

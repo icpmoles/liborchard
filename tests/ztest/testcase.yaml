@@ -6,4 +6,11 @@ common:
   integration_platforms:
     - native_sim/native/64
 tests:
+  # Clock width from the CPU: 64-bit on native_sim/native/64
   orchard.ztest: {}
+  # The other width on the same CPU
+  orchard.ztest.time32:
+    extra_configs:
+      - CONFIG_ORCHARD_TIME_32BIT=y
+    extra_args:
+      - EXTRA_CFLAGS=-DORCHARD_TEST_TIME_FORCED

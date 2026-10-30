@@ -66,12 +66,22 @@ static int load(const char *json)
 
 ZTEST(orchard_port, test_now_ms_follows_kernel_uptime)
 {
-	uint32_t start = orchard_port_now_ms();
-	uint32_t uptime = k_uptime_get_32();
+	orchard_time_t start = orchard_port_now_ms();
+	orchard_time_t uptime = (orchard_time_t)k_uptime_get();
 
 	zassert_within(start, uptime, 1, "clock is not the kernel uptime");
 	k_msleep(100);
 	zassert_within(orchard_port_now_ms() - start, 100, 10, "100 ms sleep not seen");
+}
+
+ZTEST(orchard_port, test_clock_width_follows_kconfig)
+{
+	zassert_equal(sizeof(orchard_time_t), IS_ENABLED(CONFIG_ORCHARD_TIME_64BIT) ? 8 : 4);
+	zassert_equal(ORCHARD_TIME_64BIT, IS_ENABLED(CONFIG_ORCHARD_TIME_64BIT));
+#ifndef ORCHARD_TEST_TIME_FORCED
+	/* Unless the scenario picks a width, the default follows the CPU */
+	zassert_equal(IS_ENABLED(CONFIG_ORCHARD_TIME_64BIT), IS_ENABLED(CONFIG_64BIT));
+#endif
 }
 
 ZTEST(orchard_port, test_read_file_without_file_system)

@@ -278,8 +278,10 @@ TEST_F(NodeTest, WaitOfZeroSucceedsAtOnce)
 
 TEST_F(NodeTest, WaitHandlesClockWraparound)
 {
+	static_assert(sizeof(orchard_time_t) == (ORCHARD_TIME_64BIT ? 8 : 4),
+		      "orchard_time_t does not follow ORCHARD_TIME_64BIT");
 	load(R"({"root": {"type": "wait", "ms": 100}})");
-	now_ms = 0xFFFFFFF0u; /* 16 ms before the wrap */
+	now_ms = static_cast<orchard_time_t>(-16); /* 16 ms before the clock wraps */
 	int ticks = 1;
 
 	while (tick() == ORCHARD_RUNNING) {
@@ -287,6 +289,34 @@ TEST_F(NodeTest, WaitHandlesClockWraparound)
 	}
 	EXPECT_EQ(ticks, 11);
 }
+
+TEST_F(NodeTest, WaitCrossesThe32BitBoundary)
+{
+	/* A 32-bit clock wraps here, a 64-bit one carries into the high word */
+	load(R"({"root": {"type": "wait", "ms": 100}})");
+	now_ms = static_cast<orchard_time_t>(0xFFFFFFF0u);
+	int ticks = 1;
+
+	while (tick() == ORCHARD_RUNNING) {
+		ASSERT_LT(++ticks, 20);
+	}
+	EXPECT_EQ(ticks, 11);
+}
+
+#if ORCHARD_TIME_64BIT
+TEST_F(NodeTest, WaitKeepsTheHighWordOfItsStart)
+{
+	/* After 2^32 ms of uptime: losing the high word would end the wait at once */
+	load(R"({"root": {"type": "wait", "ms": 100}})");
+	now_ms = orchard_time_t{5} << 32;
+	int ticks = 1;
+
+	while (tick() == ORCHARD_RUNNING) {
+		ASSERT_LT(++ticks, 20);
+	}
+	EXPECT_EQ(ticks, 11);
+}
+#endif
 
 TEST_F(NodeTest, WaitCountsTimeWhileNotTicked)
 {

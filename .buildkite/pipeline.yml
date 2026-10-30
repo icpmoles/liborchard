@@ -15,6 +15,6 @@ steps:
       - docker build --load --target gtest -t orchard-tests-gtest docker/tests
       - docker run --rm -u "$$(id -u):$$(id -g)" -v "$$PWD:/src" orchard-tests-gtest scripts/run-tests.sh gtest
     artifact_paths:
-      - build/tests/junit.xml
-      - build/tests/Testing/Temporary/LastTest.log
+      - build/tests*/junit.xml
+      - build/tests*/Testing/Temporary/LastTest.log
     timeout_in_minutes: 20

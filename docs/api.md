@@ -32,14 +32,40 @@ orchard_init(&tree, pool, ARRAY_SIZE(pool), leaves, ARRAY_SIZE(leaves),
 \dotfile init.dot "orchard_init() only stores pointers: the application owns all the memory."
 
 - <b>`pool`</b> holds every node of the loaded tree. One JSON node object uses one pool
-  entry. A node is 28 bytes on 32-bit targets. `orchard_node_count()` returns how many
+  entry. A node is 28 bytes on 32-bit targets, 32 with the 64-bit clock, and 48 on 64-bit
+  targets. `orchard_node_count()` returns how many
   entries the current tree uses.
 - <b>`leaves`</b> is the table of callbacks that tree files can name. Orchard keeps a
   pointer to it, so it must stay valid (a `static const` array is the usual choice).
 - <b>`my_context`</b> is passed to every leaf as `user`. Pass `NULL` if the leaves use
   globals.
 - <b>`now_ms`</b> is the clock for `wait` nodes. Use `orchard_port_now_ms` from the port, or
-  your own function returning monotonic milliseconds (wraparound is handled).
+  your own function returning monotonic milliseconds as an `orchard_time_t` (wraparound is
+  handled).
+
+### Clock width
+
+`orchard_time_t`, the type of the clock, is 32 or 64 bits:
+
+| | 32-bit | 64-bit |
+|---|---|---|
+| Zephyr | `CONFIG_ORCHARD_TIME_32BIT` | `CONFIG_ORCHARD_TIME_64BIT` |
+| CMake | `-DORCHARD_TIME_64BIT=OFF` | `-DORCHARD_TIME_64BIT=ON` |
+| default | 32-bit CPUs | 64-bit CPUs |
+| `orchard_port_now_ms()` | wraps every 49.7 days | does not wrap |
+| node size on a 32-bit CPU | 28 bytes | 32 bytes |
+
+Trees behave the same with both: a `wait` measures the time since it started with
+unsigned arithmetic, which stays right across the 32-bit wrap, and a wait is at most
+`INT32_MAX` ms (24.8 days). Pick 64-bit when the application uses the clock for
+timestamps that must not wrap, such as logs or uptime reports. On Zephyr both read the
+same 64-bit kernel uptime (`k_uptime_get_32()` is its low half), so the 32-bit clock is not
+faster, only smaller.
+
+The width must be the same for the library and the code that includes its headers. Kconfig
+and the CMake option see to that; when building the sources some other way, define
+`ORCHARD_TIME_64BIT` to 0 or 1 for all of them. A custom clock must return `orchard_time_t`:
+a `uint32_t` function does not convert to the 64-bit clock pointer.
 
 ## Loading
 
@@ -397,7 +423,7 @@ that CMake also uses as a test.
 
 - No heap allocation, anywhere.
 - RAM: `sizeof(struct orchard_node)` × pool size, plus one `struct orchard_tree`
-  (40 bytes on 32-bit targets), plus the file buffer if you load from a file.
+  (40 bytes on 32-bit targets, with either clock width), plus the file buffer if you load from a file.
 - Each tick first clears the "ticked" flag of every node, one byte write per node.
 - Stack while loading: the parser recurses once per level of JSON nesting, capped at
   `ORCHARD_JSON_MAX_DEPTH` (24). 2 KiB of thread stack is plenty, even with `-Og`.

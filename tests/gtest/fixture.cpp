@@ -6,9 +6,9 @@
 
 namespace orchard_test {
 
-uint32_t now_ms;
+orchard_time_t now_ms;
 
-uint32_t clock_ms() { return now_ms; }
+orchard_time_t clock_ms() { return now_ms; }
 
 namespace {
 

@@ -34,7 +34,7 @@ device behaves differently, without rebuilding the firmware.
 ### Properties
 
 - **No heap.** Nodes live in a pool that the application allocates, 28 bytes each on
-  32-bit targets. RAM use is the pool, one 40-byte tree structure and, only while loading,
+  32-bit targets (32 with the 64-bit clock). RAM use is the pool, one 40-byte tree structure and, only while loading,
   the file buffer.
 - **Small, portable core.** C99, depending only on the freestanding headers and
   `<string.h>`. The OS is reached through two functions, a monotonic clock and a file

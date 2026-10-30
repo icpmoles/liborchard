@@ -56,8 +56,8 @@ private:
 	}
 };
 
-uint32_t fake_now;
-uint32_t fake_clock() { return fake_now; }
+orchard_time_t fake_now;
+orchard_time_t fake_clock() { return fake_now; }
 
 constexpr orchard_leaf_def leaves[] = {
 	{"button", orchard::member_leaf<Board, &Board::button>},

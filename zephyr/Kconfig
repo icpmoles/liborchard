@@ -7,6 +7,32 @@ config ORCHARD
 	  into a caller-owned node pool, nothing is allocated from the heap.
 	  Loading trees from files needs CONFIG_FILE_SYSTEM.
 
+choice ORCHARD_TIME_WIDTH
+	prompt "Clock width"
+	depends on ORCHARD
+	default ORCHARD_TIME_64BIT if 64BIT
+	default ORCHARD_TIME_32BIT
+	help
+	  Width of orchard_time_t: the millisecond clock passed to
+	  orchard_init() and returned by orchard_port_now_ms(). The default
+	  follows the CPU: 64-bit on 64-bit CPUs, where it costs nothing,
+	  32-bit elsewhere.
+
+config ORCHARD_TIME_32BIT
+	bool "32-bit"
+	help
+	  k_uptime_get_32(): wraps around every 49.7 days. Wait nodes measure
+	  across the wrap, so trees run forever; only timestamps taken with
+	  orchard_port_now_ms() wrap.
+
+config ORCHARD_TIME_64BIT
+	bool "64-bit"
+	help
+	  k_uptime_get(): does not wrap. On a 32-bit CPU each node takes 4
+	  more bytes and wait nodes use 64-bit arithmetic.
+
+endchoice
+
 config ORCHARD_MCUMGR
 	bool "MCUmgr (SMP) group for tree status"
 	depends on ORCHARD && MCUMGR

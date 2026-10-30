@@ -24,6 +24,38 @@
 extern "C" {
 #endif
 
+/**
+ * @def ORCHARD_TIME_64BIT
+ * @brief 1 if the clock is 64-bit, 0 if it is 32-bit.
+ *
+ * On Zephyr it follows Kconfig (CONFIG_ORCHARD_TIME_64BIT or
+ * CONFIG_ORCHARD_TIME_32BIT, 64-bit by default on 64-bit CPUs). With CMake, the
+ * ORCHARD_TIME_64BIT option defines it for the library and everything linking
+ * it. Otherwise define it to 0 or 1 in the same way for the library and the
+ * application: the two must agree, as it changes orchard_time_t and the size
+ * of struct orchard_node.
+ */
+#ifndef ORCHARD_TIME_64BIT
+#if defined(CONFIG_ORCHARD_TIME_64BIT)
+#define ORCHARD_TIME_64BIT 1
+#else
+#define ORCHARD_TIME_64BIT 0
+#endif
+#endif
+
+/**
+ * @brief Milliseconds of the clock passed to orchard_init().
+ *
+ * 32-bit: wraps around every 49.7 days. Wait nodes measure across the wrap, so
+ * trees are not affected, but the values are no use as timestamps.
+ * 64-bit: does not wrap; costs 4 more bytes per node on 32-bit CPUs.
+ */
+#if ORCHARD_TIME_64BIT
+typedef uint64_t orchard_time_t;
+#else
+typedef uint32_t orchard_time_t;
+#endif
+
 /** @brief Result of ticking a node. */
 enum orchard_status {
 	ORCHARD_SUCCESS, /**< The node finished and succeeded */
@@ -85,7 +117,10 @@ struct orchard_node {
 	struct orchard_node *cur;   /**< composites: child that returned RUNNING */
 	const struct orchard_leaf_def *leaf; /**< leaves: resolved callback */
 	int32_t arg;    /**< leaf argument, or wait duration in ms */
-	uint32_t state; /**< leaf scratch, or wait start time */
+	uint32_t state; /**< leaf scratch, or wait start time (its low 32 bits) */
+#if ORCHARD_TIME_64BIT
+	uint32_t state_hi; /**< wait start time, high 32 bits */
+#endif
 	uint8_t type;   /**< enum orchard_node_type */
 	uint8_t status; /**< enum orchard_status of the last tick, ORCHARD_IDLE if none */
 	uint8_t flags;  /**< ORCHARD_FLAG_* */
@@ -100,7 +135,7 @@ struct orchard_tree {
 	const struct orchard_leaf_def *leaves; /**< named leaf callbacks */
 	size_t num_leaves;                     /**< entries in `leaves` */
 	void *user; /**< passed to every leaf callback */
-	uint32_t (*now_ms)(void); /**< monotonic clock used by wait nodes */
+	orchard_time_t (*now_ms)(void); /**< monotonic clock used by wait nodes */
 	uint32_t ticks; /**< orchard_tick() calls since the tree was loaded */
 	uint32_t gen;   /**< incremented whenever the tree is replaced or cleared */
 };
@@ -115,11 +150,12 @@ struct orchard_tree {
  * @param num_leaves Number of entries in `leaves`.
  * @param user       Passed to every leaf callback.
  * @param now_ms     Monotonic clock used by wait nodes, orchard_port_now_ms()
- *                   from orchard_port.h on supported platforms.
+ *                   from orchard_port.h on supported platforms. A 32-bit clock
+ *                   may wrap around (see orchard_time_t).
  */
 void orchard_init(struct orchard_tree *tree, struct orchard_node *pool, size_t pool_size,
 		  const struct orchard_leaf_def *leaves, size_t num_leaves, void *user,
-		  uint32_t (*now_ms)(void));
+		  orchard_time_t (*now_ms)(void));
 
 /** @brief Drop the current tree, returning all nodes to the pool. */
 void orchard_clear(struct orchard_tree *tree);

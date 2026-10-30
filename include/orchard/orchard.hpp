@@ -368,7 +368,7 @@ public:
 	 */
 	template <std::size_t L>
 	constexpr explicit Tree(const orchard_leaf_def (&leaves)[L], void *user = nullptr,
-				uint32_t (*now_ms)(void) = orchard_port_now_ms) noexcept
+				orchard_time_t (*now_ms)(void) = orchard_port_now_ms) noexcept
 		/*
 		 * What orchard_init() does, but constexpr: a Tree with static
 		 * storage is initialized by the compiler, so it needs no static

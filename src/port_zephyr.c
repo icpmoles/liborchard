@@ -12,9 +12,14 @@
 
 #include <orchard/orchard_port.h>
 
-uint32_t orchard_port_now_ms(void)
+orchard_time_t orchard_port_now_ms(void)
 {
+#if ORCHARD_TIME_64BIT
+	return (orchard_time_t)k_uptime_get();
+#else
+	/* The low 32 bits of the 64-bit uptime: wraps at 2^32 ms */
 	return k_uptime_get_32();
+#endif
 }
 
 long orchard_port_read_file(const char *path, char *buf, size_t cap)

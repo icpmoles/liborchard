@@ -27,10 +27,14 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
   node type tick by tick (including the scenarios drawn in the docs), every loader error
   with its line and column, the builder, reporting, the POSIX port and `orchard.hpp`.
   `ctest` also compiles the trees in [tests/compile_fail](../tests/compile_fail), which
-  must fail with a given error.
+  must fail with a given error. The suite runs twice, once per
+  [clock width](../docs/api.md#clock-width): with the host's default in `build/tests`,
+  then 32-bit in `build/tests-time32`.
 - **ztest** runs [tests/ztest](../tests/ztest) with Zephyr's twister on
   `native_sim/native/64`, results in `build/twister`. It covers the Zephyr port, the
-  runtime on the Zephyr kernel, and `orchard.hpp` with Zephyr's minimal C++ library. Set
+  runtime on the Zephyr kernel, and `orchard.hpp` with Zephyr's minimal C++ library, in
+  two scenarios: `orchard.ztest` with the default (64-bit) clock and
+  `orchard.ztest.time32` with `CONFIG_ORCHARD_TIME_32BIT`. Set
   `ZEPHYR_BASE` to a Zephyr tree with its Python requirements installed. It builds with the host compiler, so no Zephyr SDK is needed.
 
 The script stops at the first suite that fails, with a non-zero exit status. In the

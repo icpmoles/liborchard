@@ -16,6 +16,11 @@ API or the tree format.
 - CI on Buildkite (`.buildkite/pipeline.yml`, triggered from `.tangled/workflows/ci.yml`):
   the GoogleTest suite in the `gtest` stage of `docker/tests/Dockerfile`, with the ctest
   JUnit report (`build/tests/junit.xml`) kept as an artifact.
+- Clock width: `orchard_time_t` is 32 or 64 bits, chosen with
+  `CONFIG_ORCHARD_TIME_32BIT`/`CONFIG_ORCHARD_TIME_64BIT` on Zephyr and
+  `-DORCHARD_TIME_64BIT` with CMake. The default follows the CPU: 64-bit on 64-bit CPUs.
+  The 64-bit `orchard_port_now_ms()` does not wrap; on 32-bit CPUs it adds 4 bytes per
+  node. The test suites run with both widths.
 - `scripts/README.md`, describing every script.
 - `orchard/orchard.hpp`, a header-only C++14 interface:
   - trees written as nested calls (`sequence()`, `action()`, ...) that `compile()` checks
@@ -31,6 +36,11 @@ API or the tree format.
 
 ### Changed
 
+- `orchard_port_now_ms()` and the `now_ms` clock passed to `orchard_init()` and
+  `orchard::Tree` return `orchard_time_t` instead of `uint32_t`. With the 32-bit clock
+  nothing changes; with the 64-bit one, which is now the default on 64-bit targets
+  (including POSIX builds on x86-64 and AArch64), a custom clock must return
+  `orchard_time_t`.
 - The documentation container moved from `docs/Dockerfile` to `docker/docs/Dockerfile`.
 - `examples/common/example_tree.h` can be included from C++.
 - `examples/cpp` uses `orchard.hpp` and needs C++14. `--code` runs it with the tree

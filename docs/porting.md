@@ -107,9 +107,10 @@ Create `src/port_<os>.c` with:
 ```c
 #include <orchard/orchard_port.h>
 
-uint32_t orchard_port_now_ms(void)
+orchard_time_t orchard_port_now_ms(void)
 {
-	/* monotonic milliseconds, may wrap */
+	/* monotonic milliseconds; with a 32-bit clock, truncate to the low
+	 * 32 bits so the value wraps at 2^32 ms */
 }
 
 long orchard_port_read_file(const char *path, char *buf, size_t cap)

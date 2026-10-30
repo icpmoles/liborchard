@@ -112,10 +112,10 @@ TEST_F(PortTest, LoadJsonFileErrors)
 
 TEST_F(PortTest, ClockIsMonotonicMilliseconds)
 {
-	const uint32_t start = orchard_port_now_ms();
+	const orchard_time_t start = orchard_port_now_ms();
 	const timespec pause = {0, 50 * 1000 * 1000};
 	nanosleep(&pause, nullptr);
-	const uint32_t elapsed = orchard_port_now_ms() - start;
+	const orchard_time_t elapsed = orchard_port_now_ms() - start;
 
 	EXPECT_GE(elapsed, 50u);
 	EXPECT_LT(elapsed, 1000u);
