@@ -10,4 +10,3 @@ tack:
   buildkite:
     pipeline: orchard
     org: icpmoles
-    # clean_checkout: true
