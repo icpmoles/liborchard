@@ -7,7 +7,8 @@
 PROJECT_NAME           = Orchard
 PROJECT_BRIEF          = "Small behavior tree runtime for Zephyr and POSIX"
 PROJECT_NUMBER         = $(ORCHARD_VERSION)
-
+PROJECT_LOGO           = docs/figures/orchard_hero.png
+PROJECT_ICON           = docs/figures/favicon.ico
 
 OUTPUT_DIRECTORY       = build/doxygen
 STRIP_FROM_PATH        = .
