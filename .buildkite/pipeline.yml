@@ -10,7 +10,9 @@ steps:
   - label: ":linux: POSIX tests (GoogleTest)"
     key: posix-tests
     commands:
-      - docker build --target gtest -t orchard-tests-gtest docker/tests
+      # --load: hosted agents build on a remote BuildKit builder, which keeps the
+      # image in its cache unless told to load it into the local daemon
+      - docker build --load --target gtest -t orchard-tests-gtest docker/tests
       - docker run --rm -u "$$(id -u):$$(id -g)" -v "$$PWD:/src" orchard-tests-gtest scripts/run-tests.sh gtest
     artifact_paths:
       - build/tests/junit.xml
