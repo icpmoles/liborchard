@@ -13,9 +13,16 @@
 #   scripts/run-tests.sh clang      # Clang, warnings as errors
 #   scripts/run-tests.sh m32        # 32-bit x86, with both clock widths
 #
+# Long runs, for the weekly CI build:
+#
+#   scripts/run-tests.sh fuzz       # libFuzzer on the JSON loader, FUZZ_SECONDS (600)
+#   scripts/run-tests.sh boards     # examples/zephyr and tests/ztest built for rpi_pico
+#
 # gtest needs CMake, Ninja, a C++ compiler and GoogleTest (libgtest-dev); clang
 # needs Clang; m32 needs gcc-multilib/g++-multilib and the GoogleTest sources
-# (GTEST_SOURCE_DIR, default /usr/src/googletest).
+# (GTEST_SOURCE_DIR, default /usr/src/googletest); fuzz needs Clang with its
+# compiler-rt (libclang-rt-dev); boards needs ZEPHYR_BASE, the Zephyr SDK with the
+# arm-zephyr-eabi toolchain and ZEPHYR_MODULES listing cmsis_6 and hal_rpi_pico.
 # ztest needs ZEPHYR_BASE pointing to a Zephyr tree and its Python requirements;
 # it builds with the host compiler, so no Zephyr SDK is needed. The container in
 # docker/tests/Dockerfile has everything. Output goes to build/tests (and
@@ -70,11 +77,52 @@ run_m32() {
 	m32_build build/tests-m32-time64 -DORCHARD_TIME_64BIT=ON
 }
 
+# Seeds: every tree file in the repository. New inputs that reach new code are
+# kept in build/fuzz/corpus, crashing ones in build/fuzz/crashes.
+run_fuzz() {
+	dir=build/fuzz
+	cmake -S . -B $dir -G Ninja -DORCHARD_BUILD_FUZZ=ON -DORCHARD_BUILD_EXAMPLES=OFF \
+		-DCMAKE_C_COMPILER=clang
+	cmake --build $dir
+	mkdir -p $dir/corpus $dir/crashes
+	find examples docs/figures -name '*.json' -exec cp {} $dir/corpus/ \;
+	$dir/tests/fuzz/orchard_fuzz_json -max_total_time="${FUZZ_SECONDS:-600}" -timeout=10 \
+		-dict=tests/fuzz/json.dict -artifact_prefix=$dir/crashes/ -print_final_stats=1 \
+		$dir/corpus
+}
+
+# board_build DIR SOURCE [CMAKE_ARGS...]: warnings are errors, the size report
+# printed at link time is in the log
+board_build() {
+	dir=$1
+	src=$2
+	shift 2
+	# USER_CACHE_DIR: Zephyr's default is in $HOME or ZEPHYR_BASE, which the
+	# container's user may not be able to write
+	cmake -S "$src" -B "$dir" -G Ninja -DBOARD=rpi_pico -DZEPHYR_EXTRA_MODULES="$PWD" \
+		-DZEPHYR_MODULES="$ZEPHYR_MODULES" -DUSER_CACHE_DIR="$PWD/build/boards/.cache" \
+		-DCONFIG_COMPILER_WARNINGS_AS_ERRORS=y "$@"
+	cmake --build "$dir"
+}
+
+# A Cortex-M0+: the example with both clock widths, and the Ztest app (not run)
+run_boards() {
+	: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr tree}"
+	: "${ZEPHYR_MODULES:?set ZEPHYR_MODULES to the cmsis_6 and hal_rpi_pico modules}"
+	board_build build/boards/example-time32 examples/zephyr -DCONFIG_ORCHARD_TIME_32BIT=y
+	board_build build/boards/example-time64 examples/zephyr -DCONFIG_ORCHARD_TIME_64BIT=y
+	board_build build/boards/ztest tests/ztest
+}
+
+# ZEPHYR_MODULES, not ZEPHYR_EXTRA_MODULES: Zephyr ignores the extra modules
+# outside a west workspace (as in docker/tests), and native_sim needs no other
+# module. USER_CACHE_DIR as in board_build.
 run_ztest() {
 	: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr tree}"
 	ZEPHYR_TOOLCHAIN_VARIANT=${ZEPHYR_TOOLCHAIN_VARIANT:-host} \
 		python3 "$ZEPHYR_BASE/scripts/twister" -T tests/ztest -p native_sim/native/64 \
-		-O build/twister -x ZEPHYR_EXTRA_MODULES="$PWD" --inline-logs
+		-O build/twister -x ZEPHYR_MODULES="$PWD" \
+		-x USER_CACHE_DIR="$PWD/build/twister/.cache" --inline-logs
 }
 
 for suite in ${*:-gtest ztest}; do
@@ -84,8 +132,10 @@ for suite in ${*:-gtest ztest}; do
 	sanitize) run_sanitize ;;
 	clang) run_clang ;;
 	m32) run_m32 ;;
+	fuzz) run_fuzz ;;
+	boards) run_boards ;;
 	*)
-		echo "usage: $0 [gtest] [ztest] [sanitize] [clang] [m32]" >&2
+		echo "usage: $0 [gtest] [ztest] [sanitize] [clang] [m32] [fuzz] [boards]" >&2
 		exit 2
 		;;
 	esac

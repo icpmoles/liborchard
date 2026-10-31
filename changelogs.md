@@ -25,6 +25,11 @@ API or the tree format.
   with Clang and `-Werror`, and on 32-bit x86 with both clock widths. CI runs each as its
   own step, next to the plain suite. A test checks the node and tree sizes given in the
   docs.
+- A weekly CI build, from a Buildkite schedule, when the branch had commits in the last
+  7 days: the Ztest suite, `rpi_pico` builds of the Zephyr example and the Ztest app
+  (`run-tests.sh boards`), and 10 minutes of fuzzing the JSON loader with libFuzzer
+  (`tests/fuzz`, `run-tests.sh fuzz`, `-DORCHARD_BUILD_FUZZ=ON`). The test image has a
+  stage for each.
 - `scripts/README.md`, describing every script.
 - `orchard/orchard.hpp`, a header-only C++14 interface:
   - trees written as nested calls (`sequence()`, `action()`, ...) that `compile()` checks
@@ -51,6 +56,10 @@ API or the tree format.
   compiled into the program.
 
 ### Fixed
+
+- `run-tests.sh ztest` failed in the `docker/tests` image: outside a west workspace Zephyr
+  ignores `ZEPHYR_EXTRA_MODULES`, so orchard was not loaded. It passes the repository as
+  `ZEPHYR_MODULES` instead.
 
 - The JSON loader rejected `-2147483648`, the smallest int32, with "integer out of
   range". The whole int32 range is accepted now, as the tree format says.

@@ -4,10 +4,15 @@
 # Docker; the toolchain comes from the gtest stage of docker/tests/Dockerfile.
 # Each step runs one suite of scripts/run-tests.sh, in parallel. The m32 step
 # needs an x86-64 agent.
+#
+# Weekly builds come from a Buildkite schedule on this pipeline, or by hand with
+# ORCHARD_WEEKLY=1: they skip these steps and run .buildkite/weekly-gate.sh,
+# which adds .buildkite/weekly.yml if there were commits in the last 7 days.
 
 steps:
   - label: ":linux: GoogleTest"
     key: gtest
+    if: &regular build.source != "schedule" && build.env("ORCHARD_WEEKLY") != "1"
     command: .buildkite/test-image.sh gtest
     artifact_paths: &artifacts
       - build/tests*/junit.xml
@@ -16,18 +21,27 @@ steps:
 
   - label: ":mag: ASan + UBSan"
     key: sanitize
+    if: *regular
     command: .buildkite/test-image.sh sanitize
     artifact_paths: *artifacts
     timeout_in_minutes: *timeout
 
   - label: ":hammer: Clang -Werror"
     key: clang
+    if: *regular
     command: .buildkite/test-image.sh clang
     artifact_paths: *artifacts
     timeout_in_minutes: *timeout
 
   - label: ":linux: 32-bit x86"
     key: m32
+    if: *regular
     command: .buildkite/test-image.sh m32
     artifact_paths: *artifacts
     timeout_in_minutes: *timeout
+
+  - label: ":calendar: Weekly: commits in the last 7 days?"
+    key: weekly-gate
+    if: build.source == "schedule" || build.env("ORCHARD_WEEKLY") == "1"
+    command: .buildkite/weekly-gate.sh
+    timeout_in_minutes: 5

@@ -39,7 +39,9 @@ Two suites, both run by `scripts/run-tests.sh` ([scripts](../scripts/README.md#r
 
 The GoogleTest suite also runs in three other builds, which CI runs on every push:
 under AddressSanitizer and UBSan, with Clang and warnings as errors, and on 32-bit x86
-(`scripts/run-tests.sh sanitize clang m32`).
+(`scripts/run-tests.sh sanitize clang m32`). Once a week, if there were commits, CI also
+runs the Ztest suite, builds the Zephyr example and the Ztest app for `rpi_pico`, and
+fuzzes the JSON loader for 10 minutes (`scripts/run-tests.sh ztest boards fuzz`).
 
 The toolchain for both is a container, `docker/tests/Dockerfile`. From the repository
 root:

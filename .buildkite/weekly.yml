@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+#
+# Weekly checks, uploaded by .buildkite/weekly-gate.sh. Each uses its own stage
+# of docker/tests/Dockerfile; the boards and ztest images clone Zephyr, so they
+# take a few minutes to build when the agent's cache is cold.
+
+steps:
+  - label: ":zephyr: Ztest on native_sim"
+    key: weekly-ztest
+    command: .buildkite/test-image.sh -t ztest ztest
+    artifact_paths:
+      - build/twister/twister.json
+      - build/twister/twister_report.xml
+      - build/twister/twister.log
+    timeout_in_minutes: 60
+
+  - label: ":zephyr: rpi_pico builds"
+    key: weekly-boards
+    command: .buildkite/test-image.sh -t boards boards
+    artifact_paths:
+      - build/boards/*/zephyr/zephyr.elf
+      - build/boards/*/zephyr/zephyr.map
+      - build/boards/*/zephyr/.config
+    timeout_in_minutes: 60
+
+  - label: ":bug: Fuzz the JSON loader"
+    key: weekly-fuzz
+    command: .buildkite/test-image.sh -t fuzz fuzz
+    env:
+      FUZZ_SECONDS: "600"
+    # Crashing inputs, to reproduce with: build/fuzz/tests/fuzz/orchard_fuzz_json <file>
+    artifact_paths:
+      - build/fuzz/crashes/*
+    timeout_in_minutes: 30

@@ -36,6 +36,25 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest scripts/run-tests.sh sanitize clang m32
 ```
 
+## Stages
+
+| stage | adds | for |
+|-------|------|-----|
+| `gtest` | compilers, CMake, Ninja, GoogleTest | `gtest`, `sanitize`, `clang`, `m32` |
+| `fuzz` | Clang's compiler-rt (`libclang-rt-dev`) | `fuzz` |
+| `zephyr` | Zephyr and its Python requirements | the base of the two below |
+| `boards` | the Zephyr SDK's ARM toolchain, the `cmsis_6` and `hal_rpi_pico` modules | `boards` |
+| `ztest` (default) | nothing | `gtest`, `ztest` |
+
+`docker build --target <stage>` builds one; `.buildkite/test-image.sh -t <stage> <suite>`
+builds it and runs the suite, as CI does. The weekly CI build
+([.buildkite/weekly.yml](../../.buildkite/weekly.yml)) uses `ztest`, `boards` and `fuzz`.
+
+The `boards` stage installs the minimal Zephyr SDK and only its `arm-zephyr-eabi`
+toolchain, checked against the release's `sha256.sum`; the checksums in the Dockerfile
+belong to `ZEPHYR_SDK_VERSION` and change with it. The modules come from `west update`
+at the revisions Zephyr's `west.yml` pins, and `ZEPHYR_MODULES` lists them.
+
 ## What it contains
 
 | tool | used for |
@@ -47,11 +66,14 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest script
 | Zephyr, in `/opt/zephyr` | the Ztest suite, with `ZEPHYR_BASE` pointing to it |
 | Zephyr's Python requirements, in `/opt/venv` | Zephyr's build and twister |
 | device-tree-compiler | Zephyr's build |
+| Zephyr SDK, ARM toolchain only (`boards` stage) | the `boards` builds |
+| `libclang-rt-dev` (`fuzz` stage) | libFuzzer and the sanitizer runtimes |
 
 The Ztest suite runs on `native_sim/native/64`, a Zephyr board that is a Linux program.
 It builds with the host compiler (`ZEPHYR_TOOLCHAIN_VARIANT=host`), so the image needs no
-Zephyr SDK and no Zephyr modules, only Zephyr itself. Orchard is added as a module from
-the mounted repository (`ZEPHYR_EXTRA_MODULES=/src`).
+Zephyr SDK and no Zephyr modules, only Zephyr itself. Orchard is added as the only module
+from the mounted repository (`ZEPHYR_MODULES=/src`): `ZEPHYR_EXTRA_MODULES` would be
+ignored, as Zephyr reads it only inside a west workspace or with `ZEPHYR_MODULES` set.
 
 ## Zephyr version
 

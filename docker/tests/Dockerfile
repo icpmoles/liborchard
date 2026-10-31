@@ -2,18 +2,25 @@
 #
 # Test toolchain: GoogleTest for the core and the POSIX port, and a Zephyr tree
 # for the Ztest suite on native_sim. native_sim builds with the host compiler,
-# so the image needs no Zephyr SDK and no Zephyr modules.
+# so the default image needs no Zephyr SDK and no Zephyr modules; the boards
+# stage adds them.
 #
 #   docker build -t orchard-tests docker/tests
 #   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests
 #   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests scripts/run-tests.sh ztest
 #
-# The gtest stage alone is enough for the POSIX suite, without Zephyr (CI uses it):
+# Stages, each usable on its own with --target (CI uses them):
+#
+#   gtest   GoogleTest suite and its sanitize, clang and m32 builds, without Zephyr
+#   fuzz    gtest + Clang's compiler-rt, for scripts/run-tests.sh fuzz
+#   boards  Zephyr + the SDK's ARM toolchain and modules, for run-tests.sh boards
+#   ztest   (the default) Zephyr for the Ztest suite on native_sim
 #
 #   docker build --target gtest -t orchard-tests-gtest docker/tests
 #   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest
 #
-# Run from the repository root. Results go to build/tests and build/twister.
+# Run from the repository root. Results go to build/tests*, build/twister,
+# build/fuzz and build/boards.
 
 FROM ubuntu:26.04 AS gtest
 
@@ -36,7 +43,16 @@ RUN apt-get update \
 WORKDIR /src
 CMD ["scripts/run-tests.sh", "gtest"]
 
-FROM gtest
+FROM gtest AS fuzz
+
+# libFuzzer and the sanitizer runtimes
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libclang-rt-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+CMD ["scripts/run-tests.sh", "fuzz"]
+
+FROM gtest AS zephyr
 
 # Keep in step with the Zephyr the application is built with
 ARG ZEPHYR_VERSION=v4.5.0-rc2
@@ -69,5 +85,48 @@ ENV ZEPHYR_BASE=/opt/zephyr \
 
 # The source tree is mounted here and may be owned by another user
 RUN git config --system --add safe.directory '*'
+
+FROM zephyr AS boards
+
+ARG ZEPHYR_SDK_VERSION=1.0.1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+
+# The minimal SDK and only its ARM toolchain. The checksums are from the
+# release's sha256.sum: update them with ZEPHYR_SDK_VERSION.
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+    amd64) host=x86_64; \
+	   sdk_sum=ca9bc0ff66fafca1dac9d592a36d953cf16d096a9d09b1c0357f021cf9f6a7eb; \
+	   arm_sum=21b85981cb5a1818d9bc53d82af80f208946ec038b982ff1907287572ed3a634 ;; \
+    arm64) host=aarch64; \
+	   sdk_sum=d79c5bfc68e679488659bea289a4026e52a64f03338875c8c9c850fff13cee30; \
+	   arm_sum=b9805b691f2f0a8926c92694cae378d05ba07b76abca745e216fcc52753cc4d6 ;; \
+    *) echo "no Zephyr SDK for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac; \
+    base=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v$ZEPHYR_SDK_VERSION; \
+    cd /tmp; \
+    curl -fsSLo sdk.tar.xz "$base/zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-${host}_minimal.tar.xz"; \
+    curl -fsSLo arm.tar.xz "$base/toolchain_gnu_linux-${host}_arm-zephyr-eabi.tar.xz"; \
+    printf '%s  sdk.tar.xz\n%s  arm.tar.xz\n' "$sdk_sum" "$arm_sum" | sha256sum -c -; \
+    tar -xf sdk.tar.xz -C /opt; \
+    mkdir -p "/opt/zephyr-sdk-$ZEPHYR_SDK_VERSION/gnu"; \
+    tar -xf arm.tar.xz -C "/opt/zephyr-sdk-$ZEPHYR_SDK_VERSION/gnu"; \
+    rm sdk.tar.xz arm.tar.xz
+
+# The modules an RP2040 build needs, at the revisions Zephyr's west.yml pins
+RUN cd /opt \
+ && west init -l zephyr \
+ && west update --narrow -o=--depth=1 cmsis_6 hal_rpi_pico
+
+ENV ZEPHYR_TOOLCHAIN_VARIANT=zephyr \
+    ZEPHYR_SDK_INSTALL_DIR=/opt/zephyr-sdk-$ZEPHYR_SDK_VERSION \
+    ZEPHYR_MODULES=/opt/modules/hal/cmsis_6;/opt/modules/hal/rpi_pico
+
+CMD ["scripts/run-tests.sh", "boards"]
+
+FROM zephyr AS ztest
 
 CMD ["scripts/run-tests.sh"]

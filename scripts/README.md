@@ -35,6 +35,16 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
   warnings as errors (`build/tests-clang`), and 32-bit x86 with both clock widths
   (`build/tests-m32`, `build/tests-m32-time64`; GoogleTest is built from
   `/usr/src/googletest`, or `GTEST_SOURCE_DIR`). CI runs all three.
+- **fuzz** builds `tests/fuzz` with Clang, libFuzzer, ASan and UBSan, and runs it on the
+  JSON loader for `FUZZ_SECONDS` (600). It starts from every tree file in the repository
+  and [tests/fuzz/json.dict](../tests/fuzz/json.dict); inputs that crash land in
+  `build/fuzz/crashes`. Valid trees are also ticked, halted and printed.
+- **boards** builds `examples/zephyr` (both clock widths) and `tests/ztest` for
+  `rpi_pico`, warnings as errors, in `build/boards`. It needs the Zephyr SDK's ARM
+  toolchain and `ZEPHYR_MODULES` naming `cmsis_6` and `hal_rpi_pico`: the `boards`
+  stage of [docker/tests](../docker/tests/README.md#stages) has them.
+
+**fuzz** and **boards** take minutes, so CI runs them, with **ztest**, once a week.
 - **ztest** runs [tests/ztest](../tests/ztest) with Zephyr's twister on
   `native_sim/native/64`, results in `build/twister`. It covers the Zephyr port, the
   runtime on the Zephyr kernel, and `orchard.hpp` with Zephyr's minimal C++ library, in

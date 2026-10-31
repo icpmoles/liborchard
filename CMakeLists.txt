@@ -78,6 +78,16 @@ if(ORCHARD_BUILD_EXAMPLES)
   endif()
 endif()
 
+# libFuzzer target for the JSON loader. The library is instrumented too, so the
+# fuzzer sees coverage inside it and the sanitizers check it.
+option(ORCHARD_BUILD_FUZZ "Build the JSON loader fuzzer (needs Clang)" OFF)
+if(ORCHARD_BUILD_FUZZ)
+  set(ORCHARD_FUZZ_FLAGS -fsanitize=fuzzer-no-link,address,undefined
+      -fno-sanitize-recover=all -fno-omit-frame-pointer -g)
+  target_compile_options(orchard PRIVATE ${ORCHARD_FUZZ_FLAGS})
+  add_subdirectory(tests/fuzz)
+endif()
+
 option(ORCHARD_BUILD_TESTS "Build the GoogleTest suite (needs a C++ compiler and GoogleTest)" OFF)
 if(ORCHARD_BUILD_TESTS)
   enable_language(CXX)
