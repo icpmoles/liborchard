@@ -60,7 +60,7 @@ device behaves differently, without rebuilding the firmware.
 - [Documentation](docs/README.md): tree format, C API, platforms, serialization formats
   and the SMP group. An HTML and PDF version with the API reference is built with
   Doxygen, see [Building the documentation](docs/README.md#building-the-documentation).
-- Examples: [examples/zephyr](examples/zephyr) (Raspberry Pi Pico, buttons and PWM LEDs),
+- Examples: [examples/zephyr](examples/zephyr) (Raspberry Pi Pico and STM32 blue pill, buttons and LEDs),
   [examples/posix](examples/posix) (the same tree in a terminal) and
   [examples/cpp](examples/cpp) (the same tree from C++)
 

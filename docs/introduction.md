@@ -16,7 +16,7 @@ include/orchard/orchard_report.h  walk the tree, print the last tick's status
 include/orchard/orchard_mgmt.h    Zephyr: MCUmgr (SMP) group for the tree status
 src/port_zephyr.c                 Zephyr kernel + fs API (no POSIX layer)
 src/port_posix.c                  POSIX.1-2008: clock_gettime, open/read
-examples/zephyr/                  Raspberry Pi Pico: buttons + PWM LEDs
+examples/zephyr/                  Pico and blue pill: buttons + LEDs
 examples/posix/                   terminal demo with simulated buttons/LEDs
 examples/cpp/                     C++ example with orchard.hpp, scripted run
 examples/common/                  the example tree built in C, used by both examples

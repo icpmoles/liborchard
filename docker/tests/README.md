@@ -43,7 +43,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest script
 | `gtest` | compilers, CMake, Ninja, GoogleTest | `gtest`, `sanitize`, `clang`, `m32` |
 | `fuzz` | Clang's compiler-rt (`libclang-rt-dev`) | `fuzz` |
 | `zephyr` | Zephyr and its Python requirements | the base of the two below |
-| `boards` | the Zephyr SDK's ARM toolchain, the `cmsis_6` and `hal_rpi_pico` modules | `boards` |
+| `boards` | the Zephyr SDK's ARM toolchain, the `cmsis_6`, `hal_rpi_pico` and `hal_stm32` modules | `boards` |
 | `ztest` (default) | nothing | `gtest`, `ztest` |
 
 `docker build --target <stage>` builds one; `.buildkite/test-image.sh -t <stage> <suite>`

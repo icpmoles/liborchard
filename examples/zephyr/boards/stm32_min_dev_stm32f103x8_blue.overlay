@@ -1,0 +1,103 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * STM32 "blue pill" (stm32_min_dev@blue, STM32F103C8): 3 buttons to GND, 5 LEDs.
+ *
+ *   alias  pin    alias  pin
+ *   sw0    PB3    led0   PA0
+ *   sw1    PB4    led1   PA1
+ *   sw2    PB5    led2   PA2
+ *                 led3   PA3
+ *                 led4   PA4
+ *
+ * The LEDs are GPIOs: PA0-PA3 have TIM2 channels but PA4 has no timer channel,
+ * and the example only switches LEDs fully on or off. led0 replaces the
+ * board's own led0, the onboard LED on PC13.
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+/* PB3 (JTDO) and PB4 (NJTRST) are JTAG pins: keep only SWD (PA13, PA14) */
+&pinctrl {
+	swj-cfg = "jtag-disable";
+};
+
+/ {
+	/* Push buttons to GND, internal pull-ups */
+	buttons {
+		compatible = "gpio-keys";
+
+		button0: button_0 {
+			gpios = <&gpiob 3 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Button 0";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+
+		button1: button_1 {
+			gpios = <&gpiob 4 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Button 1";
+			zephyr,code = <INPUT_KEY_1>;
+		};
+
+		button2: button_2 {
+			gpios = <&gpiob 5 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "Button 2";
+			zephyr,code = <INPUT_KEY_2>;
+		};
+	};
+
+	/* LEDs from the pin to GND through a resistor: active high */
+	ext_leds {
+		compatible = "gpio-leds";
+
+		ext_led0: ext_led_0 {
+			gpios = <&gpioa 0 GPIO_ACTIVE_HIGH>;
+			label = "LED 0";
+		};
+
+		ext_led1: ext_led_1 {
+			gpios = <&gpioa 1 GPIO_ACTIVE_HIGH>;
+			label = "LED 1";
+		};
+
+		ext_led2: ext_led_2 {
+			gpios = <&gpioa 2 GPIO_ACTIVE_HIGH>;
+			label = "LED 2";
+		};
+
+		ext_led3: ext_led_3 {
+			gpios = <&gpioa 3 GPIO_ACTIVE_HIGH>;
+			label = "LED 3";
+		};
+
+		ext_led4: ext_led_4 {
+			gpios = <&gpioa 4 GPIO_ACTIVE_HIGH>;
+			label = "LED 4";
+		};
+	};
+
+	aliases {
+		led0 = &ext_led0;
+		led1 = &ext_led1;
+		led2 = &ext_led2;
+		led3 = &ext_led3;
+		led4 = &ext_led4;
+		sw0 = &button0;
+		sw1 = &button1;
+		sw2 = &button2;
+	};
+};
+
+/* The board routes these peripherals to the LED pins */
+&adc1 {
+	status = "disabled"; /* PA0 */
+};
+
+&usart2 {
+	status = "disabled"; /* PA2, PA3 */
+};
+
+&spi1 {
+	status = "disabled"; /* PA4-PA7 */
+};

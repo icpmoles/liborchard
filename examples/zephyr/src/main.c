@@ -1,8 +1,9 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * Zephyr example: buttons (sw0..sw2) and PWM LEDs (pwm-led0..4) driven by
- * the behavior tree in tree.json, which is compiled into the image. With
+ * Zephyr example: buttons (sw0..sw2) and LEDs driven by the behavior tree in
+ * tree.json, which is compiled into the image. Each LED is a PWM channel
+ * (alias pwm-ledN) or, if the board has no such alias, a GPIO (alias ledN). With
  * CONFIG_EXAMPLE_TREE_CODE=y the same tree is built in C instead.
  */
 
@@ -32,15 +33,30 @@ static const char tree_json[] = {
 };
 #endif
 
-#define SETUP_LED(idx, _)                                                                  \
-	BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(pwm_led##idx)),                      \
-		     "Unsupported board: pwm_led" STRINGIFY(idx) " devicetree alias is not defined"); \
-	static const struct pwm_dt_spec led##idx = PWM_DT_SPEC_GET(DT_ALIAS(pwm_led##idx))
+/* The LEDs only go fully on or off, so a GPIO does as well as a PWM channel */
+struct led {
+	bool is_pwm;
+	union {
+		struct pwm_dt_spec pwm;
+		struct gpio_dt_spec gpio;
+	};
+};
 
-LISTIFY(NUM_LED, SETUP_LED, (;));
+#define LED_IS_PWM(idx) DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(pwm_led##idx))
 
-#define LED_REF(i, _) &led##i
-static const struct pwm_dt_spec *const leds[] = {LISTIFY(NUM_LED, LED_REF, (, ))};
+#define CHECK_LED(idx, _)                                                                  \
+	BUILD_ASSERT(LED_IS_PWM(idx) || DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(led##idx)),       \
+		     "Unsupported board: neither pwm-led" STRINGIFY(idx) " nor led" STRINGIFY(idx) \
+		     " devicetree alias is defined")
+
+LISTIFY(NUM_LED, CHECK_LED, (;));
+
+#define LED_INIT(idx, _)                                                                   \
+	COND_CODE_1(LED_IS_PWM(idx),                                                       \
+		    ({.is_pwm = true, .pwm = PWM_DT_SPEC_GET(DT_ALIAS(pwm_led##idx))}),     \
+		    ({.is_pwm = false, .gpio = GPIO_DT_SPEC_GET(DT_ALIAS(led##idx), gpios)}))
+
+static const struct led leds[] = {LISTIFY(NUM_LED, LED_INIT, (, ))};
 
 #define SETUP_BUTTON(idx, _)                                                               \
 	BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(sw##idx)),                           \
@@ -71,14 +87,29 @@ static bool button_pressed(int32_t id)
 	return gpio_pin_get_dt(buttons[id]) > 0;
 }
 
+static int led_write(const struct led *led, bool on)
+{
+	if (led->is_pwm) {
+		return pwm_set_pulse_dt(&led->pwm, on ? led->pwm.period : 0);
+	}
+	return gpio_pin_set_dt(&led->gpio, on);
+}
+
+static bool led_ready(const struct led *led)
+{
+	if (led->is_pwm) {
+		return pwm_is_ready_dt(&led->pwm);
+	}
+	return gpio_is_ready_dt(&led->gpio) &&
+	       gpio_pin_configure_dt(&led->gpio, GPIO_OUTPUT_INACTIVE) == 0;
+}
+
 static void led_set(int32_t id, bool on)
 {
-	const struct pwm_dt_spec *spec = leds[id];
-
 	if (led_state[id] == on) {
 		return;
 	}
-	if (pwm_set_pulse_dt(spec, on ? spec->period : 0) == 0) {
+	if (led_write(&leds[id], on) == 0) {
 		led_state[id] = on;
 	}
 }
@@ -153,11 +184,11 @@ static int load_tree(void)
 int main(void)
 {
 	ARRAY_FOR_EACH(leds, i) {
-		if (!pwm_is_ready_dt(leds[i])) {
+		if (!led_ready(&leds[i])) {
 			printk("LED %u not ready\n", i);
 			return 0;
 		}
-		pwm_set_pulse_dt(leds[i], 0);
+		led_write(&leds[i], false);
 	}
 	ARRAY_FOR_EACH(buttons, i) {
 		if (!gpio_is_ready_dt(buttons[i]) ||

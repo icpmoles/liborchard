@@ -1,6 +1,6 @@
 # Zephyr example
 
-Three buttons and five PWM LEDs driven by [tree.json](tree.json). The tree is compiled
+Three buttons and five LEDs driven by [tree.json](tree.json). The tree is compiled
 into the image (`generate_inc_file_for_target()` in [CMakeLists.txt](CMakeLists.txt)),
 so the example needs no file system.
 
@@ -10,10 +10,12 @@ From a west workspace that includes orchard (see [docs/porting.md](../../docs/po
 
 ```sh
 west build -b rpi_pico external/orchard/examples/zephyr
+west build -b stm32_min_dev@blue external/orchard/examples/zephyr    # blue pill
 west flash
 ```
 
-The console and shell are on UART0 (GP0 TX, GP1 RX, 115200 baud).
+The console and shell are on UART0 (GP0 TX, GP1 RX, 115200 baud) on the Pico, and on
+USART1 (PA9 TX, PA10 RX, 115200 baud) on the blue pill.
 
 ## Wiring (Raspberry Pi Pico)
 
@@ -30,8 +32,34 @@ active low.
 
 The overlay disables spi0, because the board assigns GP16-GP19 to it.
 
-Other boards work if their devicetree defines the aliases `sw0`..`sw2` and
-`pwm-led0`..`pwm-led4`. Add `boards/<board>.overlay` for them.
+## Wiring (STM32 blue pill)
+
+`stm32_min_dev@blue`, an STM32F103C8 with 64 KB of flash and 20 KB of RAM. Buttons as on
+the Pico, between the pin and GND. Each LED goes from its pin to GND through a resistor.
+
+| input    | pin | LED output | pin |
+|----------|-----|------------|-----|
+| button 0 | PB3 | LED 0      | PA0 |
+| button 1 | PB4 | LED 1      | PA1 |
+| button 2 | PB5 | LED 2      | PA2 |
+|          |     | LED 3      | PA3 |
+|          |     | LED 4      | PA4 |
+
+- The LEDs are plain GPIOs: PA4 has no timer channel, and the example only switches LEDs
+  fully on or off. LED 0 replaces the onboard LED (PC13).
+- PB3 and PB4 are JTAG pins, so the overlay turns JTAG off (`swj-cfg = "jtag-disable"`).
+  SWD on PA13/PA14 still works for flashing and debugging.
+- The overlay disables adc1 (PA0), usart2 (PA2, PA3) and spi1 (PA4-PA7), which the board
+  assigns to the LED pins.
+- [boards/stm32_min_dev_stm32f103x8_blue.conf](boards/stm32_min_dev_stm32f103x8_blue.conf)
+  builds with `-Oz` (`CONFIG_SIZE_OPTIMIZATIONS_AGGRESSIVE`). The image takes about
+  52 KB of flash (80%) and 10 KB of RAM.
+
+## Other boards
+
+Other boards work if their devicetree defines the aliases `sw0`..`sw2` and, for each LED
+N from 0 to 4, `pwm-ledN` (a PWM channel) or `ledN` (a GPIO). PWM is used when both
+exist. Add `boards/<board>.overlay` for them.
 
 ## What it does
 

@@ -14,7 +14,7 @@ steps:
       - build/twister/twister.log
     timeout_in_minutes: 60
 
-  - label: ":zephyr: rpi_pico builds"
+  - label: ":zephyr: Board builds (rpi_pico, stm32_min_dev)"
     key: weekly-boards
     command: .buildkite/test-image.sh -t boards boards
     artifact_paths:

@@ -39,10 +39,12 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
   JSON loader for `FUZZ_SECONDS` (600). It starts from every tree file in the repository
   and [tests/fuzz/json.dict](../tests/fuzz/json.dict); inputs that crash land in
   `build/fuzz/crashes`. Valid trees are also ticked, halted and printed.
-- **boards** builds `examples/zephyr` (both clock widths) and `tests/ztest` for
-  `rpi_pico`, warnings as errors, in `build/boards`. It needs the Zephyr SDK's ARM
-  toolchain and `ZEPHYR_MODULES` naming `cmsis_6` and `hal_rpi_pico`: the `boards`
-  stage of [docker/tests](../docker/tests/README.md#stages) has them.
+- **boards** builds, without running them, `examples/zephyr` (both clock widths) and
+  `tests/ztest` for `rpi_pico`, and both for `stm32_min_dev@blue`, an STM32F103C8 with
+  64 KB of flash and 20 KB of RAM, where their `boards/*.conf` select `-Oz`. Warnings are errors; the builds are in `build/boards`. It needs
+  the Zephyr SDK's ARM toolchain and `ZEPHYR_MODULES` naming `cmsis_6`, `hal_rpi_pico`
+  and `hal_stm32`: the `boards` stage of [docker/tests](../docker/tests/README.md#stages)
+  has them.
 
 **fuzz** and **boards** take minutes, so CI runs them, with **ztest**, once a week.
 - **ztest** runs [tests/ztest](../tests/ztest) with Zephyr's twister on

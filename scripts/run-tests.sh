@@ -16,13 +16,14 @@
 # Long runs, for the weekly CI build:
 #
 #   scripts/run-tests.sh fuzz       # libFuzzer on the JSON loader, FUZZ_SECONDS (600)
-#   scripts/run-tests.sh boards     # examples/zephyr and tests/ztest built for rpi_pico
+#   scripts/run-tests.sh boards     # examples/zephyr and tests/ztest built for boards
 #
 # gtest needs CMake, Ninja, a C++ compiler and GoogleTest (libgtest-dev); clang
 # needs Clang; m32 needs gcc-multilib/g++-multilib and the GoogleTest sources
 # (GTEST_SOURCE_DIR, default /usr/src/googletest); fuzz needs Clang with its
 # compiler-rt (libclang-rt-dev); boards needs ZEPHYR_BASE, the Zephyr SDK with the
-# arm-zephyr-eabi toolchain and ZEPHYR_MODULES listing cmsis_6 and hal_rpi_pico.
+# arm-zephyr-eabi toolchain and ZEPHYR_MODULES listing cmsis_6, hal_rpi_pico and
+# hal_stm32.
 # ztest needs ZEPHYR_BASE pointing to a Zephyr tree and its Python requirements;
 # it builds with the host compiler, so no Zephyr SDK is needed. The container in
 # docker/tests/Dockerfile has everything. Output goes to build/tests (and
@@ -91,27 +92,35 @@ run_fuzz() {
 		$dir/corpus
 }
 
-# board_build DIR SOURCE [CMAKE_ARGS...]: warnings are errors, the size report
-# printed at link time is in the log
+# board_build DIR BOARD SOURCE [CMAKE_ARGS...]: warnings are errors, the size
+# report printed at link time is in the log
 board_build() {
 	dir=$1
-	src=$2
-	shift 2
+	board=$2
+	src=$3
+	shift 3
 	# USER_CACHE_DIR: Zephyr's default is in $HOME or ZEPHYR_BASE, which the
 	# container's user may not be able to write
-	cmake -S "$src" -B "$dir" -G Ninja -DBOARD=rpi_pico -DZEPHYR_EXTRA_MODULES="$PWD" \
+	cmake -S "$src" -B "$dir" -G Ninja -DBOARD="$board" -DZEPHYR_EXTRA_MODULES="$PWD" \
 		-DZEPHYR_MODULES="$ZEPHYR_MODULES" -DUSER_CACHE_DIR="$PWD/build/boards/.cache" \
 		-DCONFIG_COMPILER_WARNINGS_AS_ERRORS=y "$@"
 	cmake --build "$dir"
 }
 
-# A Cortex-M0+: the example with both clock widths, and the Ztest app (not run)
+# Built, not run. rpi_pico (Cortex-M0+): the example with both clock widths and
+# the Ztest app. stm32_min_dev@blue (STM32F103C8, Cortex-M3, 64 KB flash, 20 KB
+# RAM): the example and the Ztest app, which their boards/*.conf build with -Oz,
+# to see that they fit a small part.
 run_boards() {
 	: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr tree}"
-	: "${ZEPHYR_MODULES:?set ZEPHYR_MODULES to the cmsis_6 and hal_rpi_pico modules}"
-	board_build build/boards/example-time32 examples/zephyr -DCONFIG_ORCHARD_TIME_32BIT=y
-	board_build build/boards/example-time64 examples/zephyr -DCONFIG_ORCHARD_TIME_64BIT=y
-	board_build build/boards/ztest tests/ztest
+	: "${ZEPHYR_MODULES:?set ZEPHYR_MODULES to the cmsis_6, hal_rpi_pico and hal_stm32 modules}"
+	board_build build/boards/example-time32 rpi_pico examples/zephyr \
+		-DCONFIG_ORCHARD_TIME_32BIT=y
+	board_build build/boards/example-time64 rpi_pico examples/zephyr \
+		-DCONFIG_ORCHARD_TIME_64BIT=y
+	board_build build/boards/ztest rpi_pico tests/ztest
+	board_build build/boards/example-stm32_min_dev stm32_min_dev@blue examples/zephyr
+	board_build build/boards/ztest-stm32_min_dev stm32_min_dev@blue tests/ztest
 }
 
 # ZEPHYR_MODULES, not ZEPHYR_EXTRA_MODULES: Zephyr ignores the extra modules

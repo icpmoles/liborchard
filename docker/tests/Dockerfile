@@ -116,14 +116,15 @@ RUN set -eu; \
     tar -xf arm.tar.xz -C "/opt/zephyr-sdk-$ZEPHYR_SDK_VERSION/gnu"; \
     rm sdk.tar.xz arm.tar.xz
 
-# The modules an RP2040 build needs, at the revisions Zephyr's west.yml pins
+# The modules the RP2040 and STM32F1 builds need, at the revisions Zephyr's
+# west.yml pins
 RUN cd /opt \
  && west init -l zephyr \
- && west update --narrow -o=--depth=1 cmsis_6 hal_rpi_pico
+ && west update --narrow -o=--depth=1 cmsis_6 hal_rpi_pico hal_stm32
 
 ENV ZEPHYR_TOOLCHAIN_VARIANT=zephyr \
     ZEPHYR_SDK_INSTALL_DIR=/opt/zephyr-sdk-$ZEPHYR_SDK_VERSION \
-    ZEPHYR_MODULES=/opt/modules/hal/cmsis_6;/opt/modules/hal/rpi_pico
+    ZEPHYR_MODULES=/opt/modules/hal/cmsis_6;/opt/modules/hal/rpi_pico;/opt/modules/hal/stm32
 
 CMD ["scripts/run-tests.sh", "boards"]
 

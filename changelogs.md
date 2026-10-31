@@ -26,8 +26,8 @@ API or the tree format.
   own step, next to the plain suite. A test checks the node and tree sizes given in the
   docs.
 - A weekly CI build, from a Buildkite schedule, when the branch had commits in the last
-  7 days: the Ztest suite, `rpi_pico` builds of the Zephyr example and the Ztest app
-  (`run-tests.sh boards`), and 10 minutes of fuzzing the JSON loader with libFuzzer
+  7 days: the Ztest suite, builds of the Zephyr example and the Ztest app for `rpi_pico`
+  and for `stm32_min_dev@blue` with `-Oz` (`run-tests.sh boards`), and 10 minutes of fuzzing the JSON loader with libFuzzer
   (`tests/fuzz`, `run-tests.sh fuzz`, `-DORCHARD_BUILD_FUZZ=ON`). The test image has a
   stage for each.
 - `scripts/README.md`, describing every script.
@@ -44,6 +44,10 @@ API or the tree format.
   library, and builds without exceptions and RTTI.
 
 ### Changed
+
+- `examples/zephyr` runs on the STM32 blue pill (`stm32_min_dev@blue`): buttons on
+  PB3-PB5, LEDs on PA0-PA4, built with `-Oz`. LEDs can be GPIOs (alias `ledN`) where a
+  board has no PWM channel for them (alias `pwm-ledN`).
 
 - `orchard_port_now_ms()` and the `now_ms` clock passed to `orchard_init()` and
   `orchard::Tree` return `orchard_time_t` instead of `uint32_t`. With the 32-bit clock

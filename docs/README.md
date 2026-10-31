@@ -15,7 +15,7 @@ All the examples run the same tree: hold button 0 and LED 1 blinks fast, hold bu
 heartbeat. The [worked example](tree-format.md#worked-example) explains it tick by tick.
 
 - [examples/zephyr](../examples/zephyr/README.md): on a Raspberry Pi Pico, buttons on GPIO
-  and LEDs on PWM, with the tree compiled into the image and a shell to simulate buttons
+  and LEDs on PWM or GPIO, with the tree compiled into the image and a shell to simulate buttons
 - [examples/posix](../examples/posix/README.md): in a terminal on Linux or QNX, with
   simulated buttons and LEDs, the tree read from a file and reloadable while it runs
 - [examples/cpp](../examples/cpp/README.md): the same tree from C++ with `orchard.hpp`:
@@ -40,7 +40,8 @@ Two suites, both run by `scripts/run-tests.sh` ([scripts](../scripts/README.md#r
 The GoogleTest suite also runs in three other builds, which CI runs on every push:
 under AddressSanitizer and UBSan, with Clang and warnings as errors, and on 32-bit x86
 (`scripts/run-tests.sh sanitize clang m32`). Once a week, if there were commits, CI also
-runs the Ztest suite, builds the Zephyr example and the Ztest app for `rpi_pico`, and
+runs the Ztest suite, builds the Zephyr example and the Ztest app for `rpi_pico` and
+`stm32_min_dev@blue` (with `-Oz`), and
 fuzzes the JSON loader for 10 minutes (`scripts/run-tests.sh ztest boards fuzz`).
 
 The toolchain for both is a container, `docker/tests/Dockerfile`. From the repository
