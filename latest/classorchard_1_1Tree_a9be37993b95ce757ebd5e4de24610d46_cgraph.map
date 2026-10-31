@@ -1,5 +1,0 @@
-<map id="orchard::Tree::halt" name="orchard::Tree::halt">
-<area shape="rect" id="Node000001" title="orchard_halt()." alt="" coords="5,5,132,30"/>
-<area shape="rect" id="Node000002" href="$orchard_8h.html#aaae8116e8e8ac768f051d28a9c1de829" title="Stop a running tree: every node starts over on the next tick." alt="" coords="180,5,272,30"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="132,15,167,17,162,18,132,20"/>
-</map>

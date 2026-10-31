@@ -1,5 +1,0 @@
-<map id="orchard::Tree::load_json_file" name="orchard::Tree::load_json_file">
-<area shape="rect" id="Node000001" title="orchard_load_json_file() with a buffer array." alt="" coords="5,5,135,44"/>
-<area shape="rect" id="Node000002" href="$orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a" title="orchard_port_read_file() + orchard_load_json()." alt="" coords="183,12,333,37"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="135,22,170,24,165,25,135,27"/>
-</map>

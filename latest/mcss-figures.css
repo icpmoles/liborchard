@@ -1,0 +1,58 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Colours of the figures in the m.css HTML: the tree figures drawn by
+ * scripts/orchard_tree.py and the figures in docs/figures/. m.css drops the
+ * colours Graphviz writes and styles figures by CSS class; every node has one
+ * of the classes below. The colours are
+ * those docs/tree-format.md names, made readable on m.css's dark theme: on the
+ * figure background (#405363), text has a contrast of at least 4.5:1 and
+ * outlines at least 3:1 (WCAG AA).
+ *
+ * Rounded shapes (actions, waits, the tick panels, the boxes of the figures in
+ * docs/figures/) are <path> elements, which m.css's own rules leave black: they
+ * get the same style as m.css gives other shapes.
+ */
+
+.m-graph g.m-cluster path {
+  fill: none;
+  stroke: #747474;
+}
+
+/* As m.css's ".m-graph g.m-node:not(.m-flat) polygon" */
+.m-graph g.m-node path {
+  fill: #dcdcdc;
+  stroke: #dcdcdc;
+}
+
+.m-graph g.m-node.m-flat path {
+  fill: none;
+}
+
+/* The lines between the fields of a record (struct orchard_tree in init.dot):
+   m.css draws them in the fill colour of the box, so they disappear. Use the
+   text colour instead. */
+.m-graph g.m-node:not(.m-flat) polyline {
+  stroke: #22272e;
+}
+
+/* Kinds, in figures without statuses */
+.m-graph g.m-node.orchard-composite :is(polygon, ellipse, path) { stroke: #3bd267; }
+.m-graph g.m-node.orchard-leaf :is(polygon, ellipse, path) { stroke: #5b9dd9; }
+.m-graph g.m-node.orchard-wait :is(polygon, ellipse, path) { stroke: #a8a8a8; }
+
+/* Statuses: green, red, orange; grey for not ticked or halted */
+.m-graph g.m-node.orchard-success :is(polygon, ellipse, path) { stroke: #3bd267; stroke-width: 2px; }
+.m-graph g.m-node.orchard-failure :is(polygon, ellipse, path) { stroke: #ef5350; stroke-width: 2px; }
+.m-graph g.m-node.orchard-running :is(polygon, ellipse, path) { stroke: #ff9800; stroke-width: 2px; }
+.m-graph g.m-node.orchard-dim :is(polygon, ellipse, path) { stroke: #a8a8a8; }
+/* Dimmer than the other nodes' #dcdcdc, still 4.8:1 */
+.m-graph g.m-node.orchard-dim text { fill: #c8c8c8; }
+
+/* docs/figures/: filled boxes by role, the hues Graphviz gets in the PDF. With
+   m.css's dark text the contrast is at least 6.9:1. */
+.m-graph g.m-node.orchard-app :is(polygon, ellipse, path) { fill: #a5c9ea; stroke: #a5c9ea; }
+.m-graph g.m-node.orchard-core :is(polygon, ellipse, path) { fill: #8fd6a0; stroke: #8fd6a0; }
+.m-graph g.m-node.orchard-port :is(polygon, ellipse, path) { fill: #f0b35a; stroke: #f0b35a; }
+.m-graph g.m-node.orchard-os :is(polygon, ellipse, path) { fill: #b0b0b0; stroke: #b0b0b0; }
+.m-graph g.m-node.orchard-data :is(polygon, ellipse, path) { fill: #dcdcdc; stroke: #dcdcdc; }

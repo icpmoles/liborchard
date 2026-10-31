@@ -1,5 +1,0 @@
-<map id="orchard_node_count" name="orchard_node_count">
-<area shape="rect" id="Node000001" title="Number of nodes in use." alt="" coords="187,12,325,37"/>
-<area shape="rect" id="Node000002" href="$classorchard_1_1Tree.html#adc8c99d31155e38e9e2d23c91415304f" title="Nodes in use by the current tree." alt="" coords="5,5,139,44"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="168,25,139,27,139,22,174,24"/>
-</map>
