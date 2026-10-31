@@ -2,9 +2,9 @@
 
 [![Build status](https://badge.buildkite.com/8aad405598db581413a9537df6d07ba7c2f5c74312257f2c32.svg?branch=main)](https://buildkite.com/icpmoles/orchard)
 
-- [Documentation Homepage](https://icpmoles.tngl.io/orchard/index.html)
+- [Documentation Homepage](https://icpmoles.tngl.io/liborchard/latest/index.html)
 
-- [PDF Documentation](https://icpmoles.tngl.io/orchard/orchard.pdf)
+- [PDF Documentation](https://icpmoles.tngl.io/liborchard/latest/orchard.pdf)
 
 - [Repository](https://tangled.org/icpmol.es/orchard)
 

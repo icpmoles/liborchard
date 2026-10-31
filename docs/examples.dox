@@ -20,7 +20,7 @@
 
 /**
  * @example zephyr/src/main.c
- * Zephyr example: leaves on GPIO buttons and PWM LEDs from the devicetree, the
+ * Zephyr example: leaves on GPIO buttons and PWM or GPIO LEDs from the devicetree, the
  * tree compiled into the image and loaded with orchard_load_json(), or built in
  * C with CONFIG_EXAMPLE_TREE_CODE. See the Zephyr example README.
  */
@@ -33,6 +33,22 @@
 /**
  * @example zephyr/prj.conf
  * Kconfig settings of the Zephyr example.
+ */
+
+/**
+ * @example zephyr/boards/rpi_pico.overlay
+ * Raspberry Pi Pico pins of the Zephyr example: three buttons, five PWM LEDs.
+ */
+
+/**
+ * @example zephyr/boards/stm32_min_dev_stm32f103x8_blue.overlay
+ * STM32 blue pill pins of the Zephyr example: buttons on PB3-PB5 with JTAG turned
+ * off, five GPIO LEDs on PA0-PA4.
+ */
+
+/**
+ * @example zephyr/boards/stm32_min_dev_stm32f103x8_blue.conf
+ * Blue pill Kconfig settings of the Zephyr example: -Oz, for 64 KB of flash.
  */
 
 /**

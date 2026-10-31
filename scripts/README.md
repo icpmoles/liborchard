@@ -115,4 +115,4 @@ it was.
 |----------|---------|---------|
 | `ORCHARD_DOCS_DIR` | `../orchard-docs` | where the `docs` branch is checked out |
 | `ORCHARD_DOCS_REMOTE` | `bt_home` | remote to push to |
-| `ORCHARD_DOCS_URL` | `https://icpmoles.tngl.io/orchard` | address the branch is served at, for the sitemap |
+| `ORCHARD_DOCS_URL` | `https://icpmoles.tngl.io/liborchard` | address the branch is served at, for the sitemap |

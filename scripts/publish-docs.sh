@@ -37,7 +37,7 @@ esac
 
 dir=${ORCHARD_DOCS_DIR:-../orchard-docs}
 remote=${ORCHARD_DOCS_REMOTE:-bt_home}
-site=${ORCHARD_DOCS_URL:-https://icpmoles.tngl.io/orchard}
+site=${ORCHARD_DOCS_URL:-https://icpmoles.tngl.io/liborchard}
 site=${site%/}
 version=$(git describe --tags --always --dirty)
 tag=$(git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null || true)
