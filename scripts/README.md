@@ -30,6 +30,11 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
   must fail with a given error. The suite runs twice, once per
   [clock width](../docs/api.md#clock-width): with the host's default in `build/tests`,
   then 32-bit in `build/tests-time32`.
+- **sanitize**, **clang** and **m32** run the same GoogleTest suite in other builds, only
+  when named: GCC with AddressSanitizer and UBSan (`build/tests-sanitize`), Clang with
+  warnings as errors (`build/tests-clang`), and 32-bit x86 with both clock widths
+  (`build/tests-m32`, `build/tests-m32-time64`; GoogleTest is built from
+  `/usr/src/googletest`, or `GTEST_SOURCE_DIR`). CI runs all three.
 - **ztest** runs [tests/ztest](../tests/ztest) with Zephyr's twister on
   `native_sim/native/64`, results in `build/twister`. It covers the Zephyr port, the
   runtime on the Zephyr kernel, and `orchard.hpp` with Zephyr's minimal C++ library, in

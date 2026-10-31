@@ -24,13 +24,16 @@ themselves are described in [scripts](../../scripts/README.md#run-testssh) and
 
 ## GoogleTest only
 
-The first stage of the Dockerfile, `gtest`, has only the compiler, CMake, Ninja and
-GoogleTest: enough for the GoogleTest suite, without cloning Zephyr or installing its
-Python requirements. CI ([.buildkite/pipeline.yml](../../.buildkite/pipeline.yml)) uses it:
+The first stage of the Dockerfile, `gtest`, has only the compilers, CMake, Ninja and
+GoogleTest: enough for the GoogleTest suite and its other builds (`sanitize`, `clang`,
+`m32`), without cloning Zephyr or installing its Python requirements. CI
+([.buildkite/pipeline.yml](../../.buildkite/pipeline.yml)) uses it, through
+[.buildkite/test-image.sh](../../.buildkite/test-image.sh):
 
 ```sh
 docker build --target gtest -t orchard-tests-gtest docker/tests
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest scripts/run-tests.sh sanitize clang m32
 ```
 
 ## What it contains
@@ -38,7 +41,9 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests-gtest
 | tool | used for |
 |------|----------|
 | GCC, G++, CMake, Ninja | building the library and both suites |
-| GoogleTest (`libgtest-dev`) | the GoogleTest suite |
+| Clang | the `clang` build |
+| `g++-multilib` (x86-64 images only) | the 32-bit `m32` build |
+| GoogleTest (`libgtest-dev`) | the GoogleTest suite; its sources in `/usr/src/googletest` for `m32` |
 | Zephyr, in `/opt/zephyr` | the Ztest suite, with `ZEPHYR_BASE` pointing to it |
 | Zephyr's Python requirements, in `/opt/venv` | Zephyr's build and twister |
 | device-tree-compiler | Zephyr's build |

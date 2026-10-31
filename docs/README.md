@@ -37,6 +37,10 @@ Two suites, both run by `scripts/run-tests.sh` ([scripts](../scripts/README.md#r
   and the runtime on the Zephyr kernel, with the example tree compiled into the image, and
   `orchard.hpp` with Zephyr's minimal C++ library and no exceptions.
 
+The GoogleTest suite also runs in three other builds, which CI runs on every push:
+under AddressSanitizer and UBSan, with Clang and warnings as errors, and on 32-bit x86
+(`scripts/run-tests.sh sanitize clang m32`).
+
 The toolchain for both is a container, `docker/tests/Dockerfile`. From the repository
 root:
 

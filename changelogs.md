@@ -21,6 +21,10 @@ API or the tree format.
   `-DORCHARD_TIME_64BIT` with CMake. The default follows the CPU: 64-bit on 64-bit CPUs.
   The 64-bit `orchard_port_now_ms()` does not wrap; on 32-bit CPUs it adds 4 bytes per
   node. The test suites run with both widths.
+- `scripts/run-tests.sh sanitize|clang|m32`: the GoogleTest suite under ASan and UBSan,
+  with Clang and `-Werror`, and on 32-bit x86 with both clock widths. CI runs each as its
+  own step, next to the plain suite. A test checks the node and tree sizes given in the
+  docs.
 - `scripts/README.md`, describing every script.
 - `orchard/orchard.hpp`, a header-only C++14 interface:
   - trees written as nested calls (`sequence()`, `action()`, ...) that `compile()` checks

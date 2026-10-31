@@ -3,7 +3,16 @@
 # GoogleTest suite for the core, the loader, the builder, reporting, the
 # POSIX port and the C++ interface (orchard.hpp). Enabled with -DORCHARD_BUILD_TESTS=ON from the top-level build.
 
-find_package(GTest REQUIRED)
+# A GoogleTest source tree instead of the installed libraries, for builds they
+# do not fit, such as -m32 (/usr/src/googletest on Debian and Ubuntu)
+set(ORCHARD_GTEST_SOURCE_DIR "" CACHE PATH "Build GoogleTest from this source tree")
+if(ORCHARD_GTEST_SOURCE_DIR)
+  set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  add_subdirectory(${ORCHARD_GTEST_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR}/googletest EXCLUDE_FROM_ALL)
+else()
+  find_package(GTest REQUIRED)
+endif()
 include(GoogleTest)
 
 add_executable(orchard_gtest

@@ -276,6 +276,18 @@ TEST_F(NodeTest, WaitOfZeroSucceedsAtOnce)
 	EXPECT_EQ(tick(), ORCHARD_SUCCESS);
 }
 
+/* The sizes given in README.md and docs/api.md */
+TEST(Layout, NodeAndTreeSizes)
+{
+	if (sizeof(void *) == 4) {
+		EXPECT_EQ(sizeof(orchard_node), ORCHARD_TIME_64BIT ? 32u : 28u);
+		EXPECT_EQ(sizeof(orchard_tree), 40u);
+	} else if (sizeof(void *) == 8) {
+		EXPECT_EQ(sizeof(orchard_node), 48u);
+		EXPECT_EQ(sizeof(orchard_tree), 72u);
+	}
+}
+
 TEST_F(NodeTest, WaitHandlesClockWraparound)
 {
 	static_assert(sizeof(orchard_time_t) == (ORCHARD_TIME_64BIT ? 8 : 4),

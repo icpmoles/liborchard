@@ -20,13 +20,17 @@ FROM ubuntu:26.04 AS gtest
 ENV DEBIAN_FRONTEND=noninteractive \
     HOME=/tmp
 
+# clang for the Clang build, multilib for the 32-bit (-m32) build, which only
+# exists on x86-64 hosts
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
+	clang \
 	cmake \
 	g++ \
 	gcc \
 	libgtest-dev \
 	ninja-build \
+	$(if [ "$(dpkg --print-architecture)" = amd64 ]; then echo g++-multilib; fi) \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
