@@ -12,7 +12,7 @@
  * standard library beyond `<cstddef>` and `<cstdint>` (so Zephyr's minimal one is
  * enough).
  *
- * @code
+ * @code{.cpp}
  * class Board {
  * public:
  *	orchard_status button(int32_t arg, uint32_t *state);
@@ -54,6 +54,7 @@
 #include <orchard/orchard_json.h>
 #include <orchard/orchard_port.h>
 
+/** @brief C++ interface: trees written as nested calls and checked at compile time. */
 namespace orchard {
 
 /*

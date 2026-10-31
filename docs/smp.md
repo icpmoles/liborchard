@@ -4,7 +4,7 @@ With `CONFIG_ORCHARD_MCUMGR=y`, orchard registers an MCUmgr group that lets a ho
 the loaded tree and the status of its last tick, over any SMP transport (USB CDC ACM,
 UART, Bluetooth, UDP).
 
-```
+```ini
 CONFIG_ORCHARD=y
 CONFIG_MCUMGR=y              # plus a transport, e.g. CONFIG_MCUMGR_TRANSPORT_UART
 CONFIG_ORCHARD_MCUMGR=y
@@ -41,7 +41,7 @@ Request: `{"off": <uint>}`. `off` is optional and defaults to 0.
 
 Response:
 
-```
+```json
 {
   "gen":   <uint>,     // changes whenever the tree is reloaded
   "total": <uint>,     // nodes in the tree
@@ -74,7 +74,7 @@ Request: `{}`.
 
 Response:
 
-```
+```json
 {
   "gen":  <uint>,   // same as in the tree response
   "tick": <uint>,   // orchard_tick() calls since the tree was loaded

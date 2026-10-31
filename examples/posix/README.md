@@ -30,7 +30,7 @@ Type a command and Enter:
 
 The LEDs are printed whenever they change, `*` for on:
 
-```
+```txt
 buttons #..  leds .*...
 ```
 
@@ -43,7 +43,7 @@ buttons #..  leds .*...
 [docs/tree-format.md](../../docs/tree-format.md#worked-example) walks through the tree.
 After `0`, the `t` printout shows the blinking branch running and the idle branch halted:
 
-```
+```txt
 * RUNNING reactive_fallback
 * RUNNING   reactive_sequence
 * SUCCESS     condition button 0

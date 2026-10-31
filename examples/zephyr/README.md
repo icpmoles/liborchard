@@ -73,7 +73,7 @@ exist. Add `boards/<board>.overlay` for them.
 
 Test without wiring by simulating buttons:
 
-```
+```txt
 uart:~$ bt button 0 1      # button 0 pressed (0 = released, hw = read the pin)
 uart:~$ bt status          # LED 1 is blinking, so it may show on or off
 buttons #..  leds .*...

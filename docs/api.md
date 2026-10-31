@@ -283,7 +283,7 @@ static void print_line(void *ctx, const char *line)
 orchard_print(&tree, print_line, NULL);
 ```
 
-```
+```txt
 * RUNNING reactive_fallback
 * RUNNING   reactive_sequence
 * SUCCESS     condition button 0

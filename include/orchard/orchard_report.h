@@ -22,10 +22,11 @@ extern "C" {
 /**
  * @brief Called by orchard_visit() once per node.
  *
- * @param ctx   The `ctx` pointer given to orchard_visit().
- * @param node  Node being visited.
- * @param index Counts nodes in visiting order from 0.
- * @param depth 0 for the root.
+ * Parameters:
+ * - `ctx`: the `ctx` pointer given to orchard_visit().
+ * - `node`: the node being visited.
+ * - `index`: counts nodes in visiting order from 0.
+ * - `depth`: 0 for the root.
  */
 typedef void (*orchard_visit_fn)(void *ctx, const struct orchard_node *node, size_t index,
 				 unsigned int depth);

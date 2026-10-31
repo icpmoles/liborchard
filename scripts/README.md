@@ -77,13 +77,19 @@ with a `"status"` per tick are drawn once per tick, side by side, as in the figu
 [Node types](../docs/tree-format.md#node-types). See
 [Drawing a tree](../docs/tree-format.md#drawing-a-tree).
 
+In SVG output every node also has a CSS class for its kind or status
+(`orchard-composite`, `orchard-success`, ...), for HTML themes that replace Graphviz's
+colours: the m.css docs style them in `docs/mcss-figures.css`.
+
 ## doxygen_orchard.py
 
 Set as `FILTER_PATTERNS` in the Doxyfile, so every Markdown page goes through it before
 Doxygen reads it. It replaces `\orchardtree path "caption"` lines with a figure of the
 tree, and rewrites links that work in the repository but not in Doxygen's output (to a
-section of another page, an example folder or an example file). Lines in code blocks are
-left alone, and the line count is kept so Doxygen's warnings point at the right line.
+section of another page, an example folder or an example file). For m.css, which writes
+the HTML, it also turns links in headings into their text and remote images (the build
+badge) into raw HTML. Lines in code blocks are left alone, and the line count is kept so
+Doxygen's warnings point at the right line.
 
 ## sphinx_orchard.py
 

@@ -60,9 +60,10 @@ is needed.
 ## Building the documentation
 
 These pages and the API reference from the headers are built with Doxygen, into HTML
-(`public/index.html`) and PDF (`public/orchard.pdf`). The toolchain is defined in
-`docker/docs/Dockerfile`. The HTML theme, [doxygen-awesome-css](https://github.com/jothepro/doxygen-awesome-css),
-is a git submodule pinned to v2.5.0. From the repository root:
+(`public/index.html`) and PDF (`public/orchard.pdf`). The HTML is written by
+[m.css](https://mcss.mosra.cz/documentation/doxygen/) from Doxygen's XML, the PDF by
+LaTeX from Doxygen's LaTeX output. The toolchain is defined in `docker/docs/Dockerfile`;
+m.css is a git submodule, `external/m.css`. From the repository root:
 
 ```sh
 git submodule update --init
@@ -70,28 +71,41 @@ docker build -t orchard-docs docker/docs
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-docs
 ```
 
-With `doxygen`, `graphviz`, `python3` and LaTeX installed locally, `docs/build-docs.sh` does the
-same without the container. API comments in `include/orchard/` use `/** ... */` with
+With `doxygen`, `graphviz`, `python3` (with Jinja2 and Pygments), `dvisvgm` and LaTeX
+installed locally, `docs/build-docs.sh` does the same without the container. API comments in `include/orchard/` use `/** ... */` with
 `@brief`, `@param` and `@return`.
 
 Figures are Graphviz sources in `docs/figures/`, included in the pages with
-`\dotfile name.dot "caption"`. Doxygen renders them to SVG for HTML and PDF for the PDF;
-preview one with `dot -Tsvg docs/figures/layers.dot -o layers.svg`.
+`\dotfile name.dot "caption"`. m.css renders them to SVG in the HTML, with its own colours,
+and Doxygen to PDF for the PDF; preview one with
+`dot -Tsvg docs/figures/layers.dot -o layers.svg`. Tree figures keep their status colours in
+the HTML through CSS classes that `scripts/orchard_tree.py` sets and
+`docs/mcss-figures.css` styles.
 
 Every Markdown page goes through `scripts/doxygen_orchard.py` before Doxygen reads it.
 It draws `\orchardtree` lines as figures (see [Drawing a tree](tree-format.md#drawing-a-tree)),
 and fixes links that work in the repository but not in Doxygen's output: links to a
 section of another page (`api.md#building-a-tree-in-code`), to an example folder (its
-README) and to an example source file (its page under "Examples"). Links to other files
+README) and to an example source file (its page, linked from the example READMEs). Links to other files
 of the repository have no page in the output, so they become code text there. So keep
 writing plain Markdown links. Lines inside code blocks are left alone.
 
 The source files of the examples are listed in `docs/examples.dox`, one `@example` block
-each, and appear under "Examples" with every orchard call linked to its reference. Add a
+each, and get a page with every orchard call linked to its reference: the HTML reaches
+them through the example READMEs (the navbar's "Examples" menu), the PDF lists them
+under "Examples". Add a
 block there for a new example file. The example READMEs are pages of their own, listed in
 `INPUT` in the Doxyfile.
 
-The HTML navigation has a "PDF version" entry, from `docs/DoxygenLayout.xml`. That file
-is Doxygen's default layout (`doxygen -l`) plus that one line; regenerate it the same way
-after a Doxygen upgrade if Doxygen warns about missing layout entries. The link works in
-`public/`, where `build-docs.sh` puts the PDF next to the HTML.
+The HTML's settings are in `docs/mcss_conf.py`: the navbar (with a "PDF" link, which
+works in `public/`, where `build-docs.sh` puts the PDF next to the HTML), the favicon, the
+stylesheets and the footer. `docs/mcss-templates/` overrides m.css templates where it
+writes C as C++ (typedefs); m.css's own templates fill in the rest. m.css has a few limits
+to keep in mind when writing docs:
+
+- Headings are plain text: the input filter turns links in them into their text.
+- Images must be files in the repository: the filter turns remote images, like the
+  build badge, into raw HTML.
+- `@param` and `@return` on a typedef are dropped: describe a callback typedef's
+  parameters in a list.
+- Code blocks need a language (`txt` for plain text), or they are highlighted as C++.

@@ -245,7 +245,7 @@ After an error the tree is empty: ticking it returns FAILURE and calls no leaves
 This is the tree the examples ship ([examples/zephyr/tree.json](../examples/zephyr/tree.json)),
 written in short form:
 
-```
+```txt
 reactive_fallback
 ├─ reactive_sequence                    "hold button 0: LED 1 blinks fast"
 │  ├─ condition button 0
@@ -300,7 +300,7 @@ The figure above is drawn from `examples/zephyr/tree.json` on every documentatio
 so it always matches the file. To draw a tree in a Markdown page, put a line like this
 on its own:
 
-```
+```txt
 \orchardtree ../examples/zephyr/tree.json "Caption"
 ```
 

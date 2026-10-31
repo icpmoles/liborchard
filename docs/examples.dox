@@ -1,9 +1,9 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * Source files of the examples, listed under "Examples" in the HTML and the
- * PDF. Paths are relative to EXAMPLE_PATH (examples/). Each example's README
- * is a page of its own.
+ * Source files of the examples, one page each: linked from the example READMEs
+ * in the HTML, listed under "Examples" in the PDF. Paths are relative to
+ * EXAMPLE_PATH (examples/). Each example's README is a page of its own.
  */
 
 /**

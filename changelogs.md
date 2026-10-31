@@ -45,6 +45,12 @@ API or the tree format.
 
 ### Changed
 
+- The HTML documentation is written by [m.css](https://mcss.mosra.cz/documentation/doxygen/)
+  (submodule `external/m.css`, settings in `docs/mcss_conf.py`) from Doxygen's XML,
+  instead of Doxygen's HTML with doxygen-awesome-css. The PDF is unchanged. The docs
+  container adds Jinja2, Pygments and dvisvgm. `orchard_tree.py` gives SVG nodes CSS
+  classes, so the tree figures keep their status colours.
+
 - `examples/zephyr` runs on the STM32 blue pill (`stm32_min_dev@blue`): buttons on
   PB3-PB5, LEDs on PA0-PA4, built with `-Oz`. LEDs can be GPIOs (alias `ledN`) where a
   board has no PWM channel for them (alias `pwm-ledN`).

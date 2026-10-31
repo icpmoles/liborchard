@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: MIT
 // Orchard's layers: only the port touches the OS, only the application touches hardware.
+// Node classes (orchard-app, -core, -port, -os, -data) colour the HTML: docs/mcss-figures.css.
 digraph layers {
 	graph [rankdir=TB, nodesep=0.35, ranksep=0.35, fontname="Helvetica", fontsize=10];
 	node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
 	       color="#888888", margin="0.15,0.07"];
 	edge  [fontname="Helvetica", fontsize=9, color="#555555", arrowsize=0.7];
 
-	app    [label="Application\nmain loop, leaf callbacks", fillcolor="#e8f0fe", color="#6c8ebf"];
-	hw     [label="GPIO, PWM, sensors\n(or stdin on POSIX)", fillcolor="#e8f0fe", color="#6c8ebf"];
+	app    [label="Application\nmain loop, leaf callbacks", fillcolor="#e8f0fe", color="#6c8ebf", class="orchard-app"];
+	hw     [label="GPIO, PWM, sensors\n(or stdin on POSIX)", fillcolor="#e8f0fe", color="#6c8ebf", class="orchard-app"];
 
 	core   [label="Orchard core\norchard.c  orchard_json.c  orchard_report.c\nC99, no OS calls, no heap",
-	        fillcolor="#e9f5e9", color="#82b366"];
+	        fillcolor="#e9f5e9", color="#82b366", class="orchard-core"];
 
 	port   [label="orchard_port.h\norchard_port_now_ms()\norchard_port_read_file()",
-	        fillcolor="#fff4e0", color="#d6a54a"];
-	pz     [label="port_zephyr.c", fillcolor="#fff4e0", color="#d6a54a"];
-	pp     [label="port_posix.c", fillcolor="#fff4e0", color="#d6a54a"];
+	        fillcolor="#fff4e0", color="#d6a54a", class="orchard-port"];
+	pz     [label="port_zephyr.c", fillcolor="#fff4e0", color="#d6a54a", class="orchard-port"];
+	pp     [label="port_posix.c", fillcolor="#fff4e0", color="#d6a54a", class="orchard-port"];
 
-	zos    [label="Zephyr\nk_uptime_get_32()\nfs_open(), fs_read()", fillcolor="#f2f2f2"];
-	pos    [label="Linux, QNX\nclock_gettime()\nopen(), read()", fillcolor="#f2f2f2"];
+	zos    [label="Zephyr\nk_uptime_get() or k_uptime_get_32()\nfs_open(), fs_read()", fillcolor="#f2f2f2", class="orchard-os"];
+	pos    [label="Linux, QNX\nclock_gettime()\nopen(), read()", fillcolor="#f2f2f2", class="orchard-os"];
 
 	app  -> core [label=" orchard_tick(),\n orchard_load_json()"];
 	app  -> core [label=" leaf\n callbacks", style=dashed, dir=back];

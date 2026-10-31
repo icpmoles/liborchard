@@ -90,12 +90,13 @@ enum orchard_node_type {
 /**
  * @brief Leaf callback.
  *
- * @param user  The `user` pointer given to orchard_init().
- * @param arg   The node's "arg" value from the tree file.
- * @param state Per-node scratch storage, zeroed whenever the node starts
- *              (first tick, after it finished, or after it was halted by a
- *              reactive parent).
- * @return ORCHARD_SUCCESS, ORCHARD_FAILURE or ORCHARD_RUNNING.
+ * Parameters:
+ * - `user`: the `user` pointer given to orchard_init().
+ * - `arg`: the node's "arg" value from the tree file.
+ * - `state`: per-node scratch storage, zeroed whenever the node starts (first
+ *   tick, after it finished, or after it was halted by a reactive parent).
+ *
+ * Returns ORCHARD_SUCCESS, ORCHARD_FAILURE or ORCHARD_RUNNING.
  */
 typedef enum orchard_status (*orchard_leaf_fn)(void *user, int32_t arg, uint32_t *state);
 

@@ -6,7 +6,7 @@ and how to build for Zephyr and POSIX. The other pages go into detail
 
 ## Repository layout
 
-```
+```txt
 include/orchard/orchard.h         core: node types, tick, halt
 include/orchard/orchard_json.h    JSON tree loader
 include/orchard/orchard_build.h   build a tree in C instead of loading JSON
@@ -111,7 +111,7 @@ See [Building a tree in code](api.md#building-a-tree-in-code).
 Orchard is a Zephyr module (`zephyr/module.yml`). Because it is listed in the
 west manifest, Zephyr picks it up automatically. Enable it with:
 
-```
+```ini
 CONFIG_ORCHARD=y
 CONFIG_FILE_SYSTEM=y     # only for orchard_load_json_file()
 CONFIG_ORCHARD_MCUMGR=y  # optional: tree status over SMP, see smp.md

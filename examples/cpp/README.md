@@ -22,7 +22,7 @@ same timeline.
 The program does not read the keyboard. It plays a fixed timeline of button presses on a
 simulated clock, so a run takes no time and always prints the same output:
 
-```
+```txt
   1200 ms  button 0 pressed
   1200 ms  leds **...
   1300 ms  leds *....

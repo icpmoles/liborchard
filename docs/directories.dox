@@ -1,0 +1,17 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Directories of the headers. m.css only writes a page for a documented
+ * directory, and the headers' pages link to theirs.
+ */
+
+/**
+ * @dir include
+ * @brief Public headers. Add this directory to the include path.
+ */
+
+/**
+ * @dir include/orchard
+ * @brief Orchard's headers: the core, the JSON loader, the builder, the port,
+ * reporting, MCUmgr and the C++ interface.
+ */

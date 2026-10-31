@@ -9,7 +9,7 @@
  * Nodes come from the tree's pool, as with the loader. The calls nest like the
  * tree itself:
  *
- * @code
+ * @code{.c}
  * struct orchard_builder b;
  *
  * orchard_build_begin(&b, &tree);
@@ -72,10 +72,12 @@ int orchard_build_end(struct orchard_builder *b, struct orchard_node *root);
  * Usually called through orchard_new_sequence() and the other macros below,
  * which add the terminating #ORCHARD_END.
  *
+ * After `type` come the children: one or more `struct orchard_node *`, then
+ * #ORCHARD_END.
+ *
  * @param b    Builder.
  * @param type ORCHARD_SEQUENCE, ORCHARD_FALLBACK, ORCHARD_REACTIVE_SEQUENCE or
  *             ORCHARD_REACTIVE_FALLBACK.
- * @param ...  One or more `struct orchard_node *`, then #ORCHARD_END.
  * @return The node, or NULL on error.
  */
 struct orchard_node *orchard_new_composite(struct orchard_builder *b, int type, ...);

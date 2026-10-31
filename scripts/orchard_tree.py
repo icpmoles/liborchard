@@ -49,6 +49,14 @@ STYLES = {
              "color": "#999999"},
 }
 
+# CSS classes in SVG output, for HTML themes that drop Graphviz's colours: the
+# m.css documentation (docs/mcss-figures.css) styles them. m-flat tells m.css
+# to draw outlines only.
+KIND_CLASSES = {"composite": "orchard-composite", "action": "orchard-leaf",
+                "condition": "orchard-leaf", "wait": "orchard-wait"}
+STATUS_CLASSES = {"success": "orchard-success", "failure": "orchard-failure",
+                  "running": "orchard-running", "halted": "orchard-dim", "-": "orchard-dim"}
+
 # Border colour and the line added to the label, per status
 STATUSES = {
     "success": ("#2e7d32", "SUCCESS"),
@@ -133,6 +141,7 @@ def _statuses(node, where):
 
 def _attrs(style, label, status):
     attrs = dict(STYLES[style])
+    attrs["class"] = (KIND_CLASSES[style] if status is None else STATUS_CLASSES[status]) + " m-flat"
     if status is not None:
         color, text = STATUSES[status]
         attrs["color"] = color

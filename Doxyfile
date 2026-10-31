@@ -3,12 +3,16 @@
 # API and user documentation. Build it with docs/build-docs.sh, or in the
 # container described by docker/docs/Dockerfile (see docs/README.md). Only the
 # settings that differ from Doxygen's defaults are listed here.
+#
+# Doxygen writes XML, which m.css (external/m.css) turns into the HTML, and
+# LaTeX for the PDF. m.css runs Doxygen itself, with its own settings in
+# docs/mcss_conf.py: run "external/m.css/documentation/doxygen.py
+# docs/mcss_conf.py", not "doxygen Doxyfile".
 
 PROJECT_NAME           = liborchard
 PROJECT_BRIEF          = "Small behavior tree runtime for Zephyr and POSIX"
 PROJECT_NUMBER         = $(ORCHARD_VERSION)
 PROJECT_LOGO           = docs/figures/orchard_hero.png
-PROJECT_ICON           = docs/figures/favicon.ico
 
 OUTPUT_DIRECTORY       = build/doxygen
 STRIP_FROM_PATH        = .
@@ -50,7 +54,6 @@ RECURSIVE              = NO
 USE_MDFILE_AS_MAINPAGE = ./README.md
 # docs/README.md is a page of its own, not the documentation of the docs/ directory
 IMPLICIT_DIR_DOCS      = NO
-LAYOUT_FILE            = docs/DoxygenLayout.xml
 EXAMPLE_PATH           = examples
 IMAGE_PATH             = docs
 
@@ -61,16 +64,12 @@ PREDEFINED             = __DOXYGEN__
 SOURCE_BROWSER         = YES
 VERBATIM_HEADERS       = YES
 
-GENERATE_HTML          = YES
+# The HTML comes from m.css, which reads the XML and writes to HTML_OUTPUT
+GENERATE_HTML          = NO
 HTML_OUTPUT            = html
-HTML_COLORSTYLE        = AUTO_LIGHT
-HTML_EXTRA_STYLESHEET  = external/doxygen-awesome-css/doxygen-awesome.css \
-                         external/doxygen-awesome-css/doxygen-awesome-sidebar-only.css
-DISABLE_INDEX          = NO
-FULL_SIDEBAR           = NO
-GENERATE_TREEVIEW      = YES
-SEARCHENGINE           = YES
-SERVER_BASED_SEARCH    = NO
+GENERATE_XML           = YES
+XML_PROGRAMLISTING     = NO
+XML_NS_MEMB_FILE_SCOPE = YES
 
 GENERATE_LATEX         = YES
 LATEX_OUTPUT           = latex
@@ -82,8 +81,6 @@ LATEX_BATCHMODE        = YES
 LATEX_EXTRA_STYLESHEET = docs/doxygen-unicode.sty
 
 HAVE_DOT               = YES
-DOT_IMAGE_FORMAT       = svg
-INTERACTIVE_SVG        = YES
 CALL_GRAPH             = YES
 CALLER_GRAPH           = YES
 # std, and the implementation details of orchard.hpp

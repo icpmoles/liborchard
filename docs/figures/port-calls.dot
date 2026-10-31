@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // The only two places where orchard reaches the OS: reading the tree file, and the clock.
+// Node classes (orchard-app, -core, -port, -os, -data) colour the HTML: docs/mcss-figures.css.
 digraph port_calls {
 	graph [rankdir=TB, nodesep=0.3, ranksep=0.3, fontname="Helvetica", fontsize=10];
 	node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
@@ -8,11 +9,11 @@ digraph port_calls {
 
 	subgraph cluster_load {
 		label="Loading (once, or on reload)"; style=rounded; color="#999999";
-		l_app  [label="application\norchard_load_json_file(path, buf)", fillcolor="#e8f0fe", color="#6c8ebf"];
-		l_read [label="port\norchard_port_read_file()", fillcolor="#fff4e0", color="#d6a54a"];
-		l_os   [label="OS\nfs_open/fs_read or open/read", fillcolor="#f2f2f2"];
-		l_json [label="core\norchard_load_json(buf)", fillcolor="#e9f5e9", color="#82b366"];
-		l_pool [label="node pool\nleaf names resolved\nto function pointers", fillcolor="#ffffff"];
+		l_app  [label="application\norchard_load_json_file(path, buf)", fillcolor="#e8f0fe", color="#6c8ebf", class="orchard-app"];
+		l_read [label="port\norchard_port_read_file()", fillcolor="#fff4e0", color="#d6a54a", class="orchard-port"];
+		l_os   [label="OS\nfs_open/fs_read or open/read", fillcolor="#f2f2f2", class="orchard-os"];
+		l_json [label="core\norchard_load_json(buf)", fillcolor="#e9f5e9", color="#82b366", class="orchard-core"];
+		l_pool [label="node pool\nleaf names resolved\nto function pointers", fillcolor="#ffffff", class="orchard-data"];
 
 		l_app -> l_read [label=" 1"];
 		l_read -> l_os  [label=" 2"];
@@ -22,12 +23,12 @@ digraph port_calls {
 
 	subgraph cluster_tick {
 		label="Ticking (every period)"; style=rounded; color="#999999";
-		t_app  [label="application\norchard_tick()", fillcolor="#e8f0fe", color="#6c8ebf"];
-		t_core [label="core\nwalks the nodes", fillcolor="#e9f5e9", color="#82b366"];
-		t_wait [label="wait node\ntree->now_ms()", fillcolor="#e9f5e9", color="#82b366"];
-		t_clk  [label="port\norchard_port_now_ms()\nor your own clock", fillcolor="#fff4e0", color="#d6a54a"];
-		t_leaf [label="action / condition\nleaf->fn(user, arg, &state)", fillcolor="#e9f5e9", color="#82b366"];
-		t_hw   [label="application leaf\nreads a GPIO, sets an LED", fillcolor="#e8f0fe", color="#6c8ebf"];
+		t_app  [label="application\norchard_tick()", fillcolor="#e8f0fe", color="#6c8ebf", class="orchard-app"];
+		t_core [label="core\nwalks the nodes", fillcolor="#e9f5e9", color="#82b366", class="orchard-core"];
+		t_wait [label="wait node\ntree->now_ms()", fillcolor="#e9f5e9", color="#82b366", class="orchard-core"];
+		t_clk  [label="port\norchard_port_now_ms()\nor your own clock", fillcolor="#fff4e0", color="#d6a54a", class="orchard-port"];
+		t_leaf [label="action / condition\nleaf->fn(user, arg, &state)", fillcolor="#e9f5e9", color="#82b366", class="orchard-core"];
+		t_hw   [label="application leaf\nreads a GPIO, sets an LED", fillcolor="#e8f0fe", color="#6c8ebf", class="orchard-app"];
 
 		t_app -> t_core;
 		t_core -> t_wait;

@@ -6,8 +6,8 @@ In the Doxyfile:
 
     FILTER_PATTERNS = *.md=scripts/doxygen_orchard.py
 
-It does two things, so that the pages stay plain Markdown that also reads well
-in a repository browser:
+It does these things, so that the pages stay plain Markdown that also reads
+well in a repository browser:
 
 1. Draws tree files. A line of its own like
 
@@ -25,14 +25,25 @@ in a repository browser:
    [text](@ref id). A link to a heading that does not exist is a Doxygen
    warning.
 
-3. Makes links to example files and folders work. A link to a folder with a
-   README.md goes to that README's page, and a link to a file under examples/
-   goes to its page in "Examples" (listed in docs/examples.dox).
+3. Makes links to pages, example files and folders work. A link to a page
+   (page.md) or to a folder with a README.md becomes a reference to that page's
+   id, as Doxygen otherwise takes README.md, which several pages share, for the
+   main page. A link to a file under examples/ goes to its example page
+   (listed in docs/examples.dox).
 
 4. Leaves no dead links to the repository. A link to any other file or folder
    of the repository has no page in the output, so it becomes code text
    instead, if the whole [text](target) is on one line. Files that
    docs/build-docs.sh copies next to the HTML (PUBLISHED) stay links.
+
+5. Keeps headings plain text. A link in a heading, such as the changelog's
+   ## [0.1.0] - 2026-10-29, becomes its text: m.css, which renders the HTML,
+   takes heading titles as text only.
+
+6. Shows remote images. m.css only shows images it finds in Doxygen's output,
+   so ![alt](https://...), alone or as [![alt](https://...)](link) like the
+   README's build badge, becomes raw HTML in a \\htmlonly block. The PDF
+   leaves it out.
 
 Lines inside ``` and ~~~ blocks are copied unchanged, and the line count is kept.
 """
@@ -40,6 +51,7 @@ Lines inside ``` and ~~~ blocks are copied unchanged, and the line count is kept
 import os
 import re
 import sys
+from html import escape as html_escape
 
 import orchard_tree
 
@@ -47,6 +59,12 @@ COMMAND = re.compile(r'^\s*\\orchardtree\s+(\S+)(?:\s+("[^"]*"))?\s*$')
 FENCE = re.compile(r"^\s*(```+|~~~+)")
 # Level 1 is the page title: an id there would rename the page's output file
 HEADING = re.compile(r"^(#{2,6})\s+(.*?)\s*#*\s*$")
+# ![alt](https://image), optionally inside [...](https://link)
+REMOTE_IMAGE = re.compile(
+    r"(?:\[)?!\[([^\[\]]*)\]\((https?://[^()\s]+)\)(?:\]\((https?://[^()\s]+)\))?"
+)
+# [text](target), or [text] when the target is a reference defined elsewhere
+HEADING_LINK = re.compile(r"\[([^\[\]]*)\](?:\([^()]*\))?")
 SECTION_LINK = re.compile(r"\]\(([^()\s#]*)#([^()\s]+)\)")
 FILE_LINK = re.compile(r"\]\(([^()\s#@:]+)\)")
 WHOLE_FILE_LINK = re.compile(r"\[([^\[\]]*)\]\(([^()\s#@:]+)\)")
@@ -54,6 +72,8 @@ WHOLE_FILE_LINK = re.compile(r"\[([^\[\]]*)\]\(([^()\s#@:]+)\)")
 EXAMPLE_PATH = "examples"
 # Copied into public/ by docs/build-docs.sh, so links to them work
 PUBLISHED = ("LICENSE",)
+# Same as USE_MDFILE_AS_MAINPAGE in the Doxyfile: Doxygen's page "index"
+MAIN_PAGE = "README.md"
 
 
 def expand(page, line_no, path, caption):
@@ -77,6 +97,23 @@ def page_id(path):
 def slug(title):
     """The anchor GitHub gives a heading: lower case, punctuation dropped, - for spaces."""
     return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+
+
+def remote_images(line):
+    def html(match):
+        alt, src, href = (html_escape(g) if g else g for g in match.groups())
+        img = f'<img src="{src}" alt="{alt}"/>'
+        if href:
+            img = f'<a href="{href}">{img}</a>'
+        return f"\\htmlonly {img}\\endhtmlonly"
+
+    return REMOTE_IMAGE.sub(html, line)
+
+
+def plain_heading(line):
+    if not HEADING.match(line):
+        return line
+    return HEADING_LINK.sub(r"\1", line)
 
 
 def label_heading(line, prefix, seen):
@@ -106,6 +143,18 @@ def link_sections(line, page):
     return SECTION_LINK.sub(ref, line)
 
 
+def page_ref(path):
+    """The reference to a Markdown page, from its path relative to the repository root.
+
+    Doxygen names pages md_<path>: without .md, "_" doubled, "/" written "_2".
+    """
+    path = os.path.normpath(path)
+    if path == MAIN_PAGE:
+        return "@ref index"
+    name = os.path.splitext(path)[0].replace("_", "__").replace(os.sep, "_2")
+    return f"@ref md_{name}"
+
+
 def resolve(target, page):
     """Where a link to a repository path goes in the output.
 
@@ -113,10 +162,12 @@ def resolve(target, page):
     files next to the HTML), or None if it has no page in the output.
     """
     full = os.path.relpath(os.path.join(os.path.dirname(os.path.abspath(page)), target))
-    if target.endswith(".md") or full in PUBLISHED or not os.path.exists(full):
+    if target.endswith(".md"):
+        return page_ref(full) if os.path.isfile(full) else target
+    if full in PUBLISHED or not os.path.exists(full):
         return target
     if os.path.isfile(os.path.join(full, "README.md")):
-        return f"{target.rstrip('/')}/README.md"
+        return page_ref(os.path.join(full, "README.md"))
     if os.path.isfile(full) and full.startswith(EXAMPLE_PATH + os.sep):
         return f"@ref {os.path.relpath(full, EXAMPLE_PATH)}"
     return None
@@ -159,7 +210,7 @@ def main():
             if match:
                 sys.stdout.write(expand(page, line_no, *match.groups()))
             else:
-                line = label_heading(line, prefix, seen)
+                line = remote_images(label_heading(plain_heading(line), prefix, seen))
                 sys.stdout.write(link_files(link_sections(line, page), page))
 
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // What orchard_init() connects: everything is owned by the application, orchard keeps pointers.
+// Node classes (orchard-app, -core, -port, -os, -data) colour the HTML: docs/mcss-figures.css.
 digraph init {
 	graph [rankdir=TB, nodesep=0.25, ranksep=0.5, fontname="Helvetica", fontsize=10];
 	node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
@@ -7,12 +8,12 @@ digraph init {
 	edge  [fontname="Helvetica", fontsize=9, color="#555555", arrowsize=0.7];
 
 	tree [shape=record, style=filled, fillcolor="#e9f5e9", color="#82b366",
-	      label="{struct orchard_tree|<pool> pool, pool_size|<root> root|<leaves> leaves, num_leaves|<user> user|<now> now_ms|ticks, gen}"];
+	      label="{struct orchard_tree|<pool> pool, pool_size|<root> root|<leaves> leaves, num_leaves|<user> user|<now> now_ms|ticks, gen}", class="orchard-core"];
 
-	pool   [label="struct orchard_node\npool[64]\none entry per\nJSON node"];
-	leaves [label="leaves[]\n{\"button\", leaf_button},\n..."];
-	user   [label="my_context\n(GPIO handles, ...)"];
-	clock  [label="orchard_port_now_ms\nor your own clock", fillcolor="#fff4e0", color="#d6a54a"];
+	pool   [label="struct orchard_node\npool[64]\none entry per\nJSON node", class="orchard-app"];
+	leaves [label="leaves[]\n{\"button\", leaf_button},\n...", class="orchard-app"];
+	user   [label="my_context\n(GPIO handles, ...)", class="orchard-app"];
+	clock  [label="orchard_port_now_ms\nor your own clock", fillcolor="#fff4e0", color="#d6a54a", class="orchard-port"];
 
 	tree:pool   -> pool;
 	tree:root   -> pool [style=dashed, label=" after\n loading"];
