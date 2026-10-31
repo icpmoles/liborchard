@@ -19,7 +19,7 @@
 #         -DCMAKE_C_COMPILER_TARGET=gcc_ntoaarch64le
 
 cmake_minimum_required(VERSION 3.16)
-project(orchard C)
+project(liborchard C)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)

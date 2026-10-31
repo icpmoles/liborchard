@@ -4,7 +4,7 @@
 # container described by docker/docs/Dockerfile (see docs/README.md). Only the
 # settings that differ from Doxygen's defaults are listed here.
 
-PROJECT_NAME           = Orchard
+PROJECT_NAME           = liborchard
 PROJECT_BRIEF          = "Small behavior tree runtime for Zephyr and POSIX"
 PROJECT_NUMBER         = $(ORCHARD_VERSION)
 PROJECT_LOGO           = docs/figures/orchard_hero.png
