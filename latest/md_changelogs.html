@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Orchard: Changelog</title>
+<title>liborchard: Changelog</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -30,7 +30,7 @@
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
+   <div id="projectname">liborchard<span id="projectnumber">&#160;v0.1.0-16-g95f1432</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -107,6 +107,8 @@ Added</h2>
 <li><span class="tt">docker/tests/Dockerfile</span>: a container with GoogleTest and Zephyr to run the tests.</li>
 <li>CI on Buildkite (<span class="tt">.buildkite/pipeline.yml</span>, triggered from <span class="tt">.tangled/workflows/ci.yml</span>): the GoogleTest suite in the <span class="tt">gtest</span> stage of <span class="tt">docker/tests/Dockerfile</span>, with the ctest JUnit report (<span class="tt">build/tests/junit.xml</span>) kept as an artifact.</li>
 <li>Clock width: <span class="tt"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a></span> is 32 or 64 bits, chosen with <span class="tt">CONFIG_ORCHARD_TIME_32BIT</span>/<span class="tt">CONFIG_ORCHARD_TIME_64BIT</span> on Zephyr and <span class="tt">-DORCHARD_TIME_64BIT</span> with CMake. The default follows the CPU: 64-bit on 64-bit CPUs. The 64-bit <span class="tt"><a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">orchard_port_now_ms()</a></span> does not wrap; on 32-bit CPUs it adds 4 bytes per node. The test suites run with both widths.</li>
+<li><span class="tt">scripts/run-tests.sh sanitize|clang|m32</span>: the GoogleTest suite under ASan and UBSan, with Clang and <span class="tt">-Werror</span>, and on 32-bit x86 with both clock widths. CI runs each as its own step, next to the plain suite. A test checks the node and tree sizes given in the docs.</li>
+<li>A weekly CI build, from a Buildkite schedule, when the branch had commits in the last 7 days: the Ztest suite, builds of the Zephyr example and the Ztest app for <span class="tt">rpi_pico</span> and for <span class="tt">stm32_min_dev@blue</span> with <span class="tt">-Oz</span> (<span class="tt">run-tests.sh boards</span>), and 10 minutes of fuzzing the JSON loader with libFuzzer (<span class="tt">tests/fuzz</span>, <span class="tt">run-tests.sh fuzz</span>, <span class="tt">-DORCHARD_BUILD_FUZZ=ON</span>). The test image has a stage for each.</li>
 <li><span class="tt">scripts/README.md</span>, describing every script.</li>
 <li><p class="startli"><span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard/orchard.hpp</a></span>, a header-only C++14 interface:</p><ul>
 <li>trees written as nested calls (<span class="tt">sequence()</span>, <span class="tt">action()</span>, ...) that <span class="tt">compile()</span> checks and lays out at compile time: an unknown leaf name, a negative wait, a wrong number of children or a pool too small do not build, and loading the result cannot fail</li>
@@ -119,6 +121,7 @@ Added</h2>
 <h2 class="doxsection"><a class="anchor" id="changelogs_changed"></a>
 Changed</h2>
 <ul>
+<li><span class="tt">examples/zephyr</span> runs on the STM32 blue pill (<span class="tt">stm32_min_dev@blue</span>): buttons on PB3-PB5, LEDs on PA0-PA4, built with <span class="tt">-Oz</span>. LEDs can be GPIOs (alias <span class="tt">ledN</span>) where a board has no PWM channel for them (alias <span class="tt">pwm-ledN</span>).</li>
 <li><span class="tt"><a class="el" href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" title="Monotonic milliseconds since an arbitrary start (boot on Zephyr).">orchard_port_now_ms()</a></span> and the <span class="tt">now_ms</span> clock passed to <span class="tt"><a class="el" href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" title="Prepare a tree for loading.">orchard_init()</a></span> and <span class="tt"><a class="el" href="classorchard_1_1Tree.html" title="A behavior tree with a pool of N nodes, owned by the object.">orchard::Tree</a></span> return <span class="tt"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a></span> instead of <span class="tt">uint32_t</span>. With the 32-bit clock nothing changes; with the 64-bit one, which is now the default on 64-bit targets (including POSIX builds on x86-64 and AArch64), a custom clock must return <span class="tt"><a class="el" href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" title="Milliseconds of the clock passed to orchard_init().">orchard_time_t</a></span>.</li>
 <li>The documentation container moved from <span class="tt">docs/Dockerfile</span> to <span class="tt">docker/docs/Dockerfile</span>.</li>
 <li><span class="tt">examples/common/example_tree.h</span> can be included from C++.</li>
@@ -127,6 +130,7 @@ Changed</h2>
 <h2 class="doxsection"><a class="anchor" id="changelogs_fixed"></a>
 Fixed</h2>
 <ul>
+<li><span class="tt">run-tests.sh ztest</span> failed in the <span class="tt">docker/tests</span> image: outside a west workspace Zephyr ignores <span class="tt">ZEPHYR_EXTRA_MODULES</span>, so orchard was not loaded. It passes the repository as <span class="tt">ZEPHYR_MODULES</span> instead.</li>
 <li>The JSON loader rejected <span class="tt">-2147483648</span>, the smallest int32, with "integer out of
   range". The whole int32 range is accepted now, as the tree format says.</li>
 </ul>

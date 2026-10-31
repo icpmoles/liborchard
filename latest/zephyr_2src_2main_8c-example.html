@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Orchard: zephyr/src/main.c</title>
+<title>liborchard: zephyr/src/main.c</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -30,7 +30,7 @@
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
+   <div id="projectname">liborchard<span id="projectnumber">&#160;v0.1.0-16-g95f1432</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -96,12 +96,13 @@ $(function(){initNavTree('zephyr_2src_2main_8c-example.html','',''); });
   <div class="headertitle"><div class="title">zephyr/src/main.c</div></div>
 </div><!--header-->
 <div class="contents">
-<p>Zephyr example: leaves on GPIO buttons and PWM LEDs from the devicetree, the tree compiled into the image and loaded with <a class="el" href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" title="Replace the tree&#39;s contents with the one described by json.">orchard_load_json()</a>, or built in C with CONFIG_EXAMPLE_TREE_CODE. See the Zephyr example README.</p>
+<p>Zephyr example: leaves on GPIO buttons and PWM or GPIO LEDs from the devicetree, the tree compiled into the image and loaded with <a class="el" href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" title="Replace the tree&#39;s contents with the one described by json.">orchard_load_json()</a>, or built in C with CONFIG_EXAMPLE_TREE_CODE. See the Zephyr example README.</p>
 <div class="fragment"><div class="line"><span class="comment">/*</span></div>
 <div class="line"><span class="comment"> * SPDX-License-Identifier: MIT</span></div>
 <div class="line"><span class="comment"> *</span></div>
-<div class="line"><span class="comment"> * Zephyr example: buttons (sw0..sw2) and PWM LEDs (pwm-led0..4) driven by</span></div>
-<div class="line"><span class="comment"> * the behavior tree in tree.json, which is compiled into the image. With</span></div>
+<div class="line"><span class="comment"> * Zephyr example: buttons (sw0..sw2) and LEDs driven by the behavior tree in</span></div>
+<div class="line"><span class="comment"> * tree.json, which is compiled into the image. Each LED is a PWM channel</span></div>
+<div class="line"><span class="comment"> * (alias pwm-ledN) or, if the board has no such alias, a GPIO (alias ledN). With</span></div>
 <div class="line"><span class="comment"> * CONFIG_EXAMPLE_TREE_CODE=y the same tree is built in C instead.</span></div>
 <div class="line"><span class="comment"> */</span></div>
 <div class="line"> </div>
@@ -131,15 +132,30 @@ $(function(){initNavTree('zephyr_2src_2main_8c-example.html','',''); });
 <div class="line">};</div>
 <div class="line"><span class="preprocessor">#endif</span></div>
 <div class="line"> </div>
-<div class="line"><span class="preprocessor">#define SETUP_LED(idx, _)                                                                  \</span></div>
-<div class="line"><span class="preprocessor">    BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(pwm_led##idx)),                      \</span></div>
-<div class="line"><span class="preprocessor">             &quot;Unsupported board: pwm_led&quot; STRINGIFY(idx) &quot; devicetree alias is not defined&quot;); \</span></div>
-<div class="line"><span class="preprocessor">    static const struct pwm_dt_spec led##idx = PWM_DT_SPEC_GET(DT_ALIAS(pwm_led##idx))</span></div>
+<div class="line"><span class="comment">/* The LEDs only go fully on or off, so a GPIO does as well as a PWM channel */</span></div>
+<div class="line"><span class="keyword">struct </span>led {</div>
+<div class="line">    <span class="keywordtype">bool</span> is_pwm;</div>
+<div class="line">    <span class="keyword">union </span>{</div>
+<div class="line">        <span class="keyword">struct </span>pwm_dt_spec pwm;</div>
+<div class="line">        <span class="keyword">struct </span>gpio_dt_spec gpio;</div>
+<div class="line">    };</div>
+<div class="line">};</div>
 <div class="line"> </div>
-<div class="line">LISTIFY(NUM_LED, SETUP_LED, (;));</div>
+<div class="line"><span class="preprocessor">#define LED_IS_PWM(idx) DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(pwm_led##idx))</span></div>
 <div class="line"> </div>
-<div class="line"><span class="preprocessor">#define LED_REF(i, _) &amp;led##i</span></div>
-<div class="line"><span class="keyword">static</span> <span class="keyword">const</span> <span class="keyword">struct </span>pwm_dt_spec *<span class="keyword">const</span> leds[] = {LISTIFY(NUM_LED, LED_REF, (, ))};</div>
+<div class="line"><span class="preprocessor">#define CHECK_LED(idx, _)                                                                  \</span></div>
+<div class="line"><span class="preprocessor">    BUILD_ASSERT(LED_IS_PWM(idx) || DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(led##idx)),       \</span></div>
+<div class="line"><span class="preprocessor">             &quot;Unsupported board: neither pwm-led&quot; STRINGIFY(idx) &quot; nor led&quot; STRINGIFY(idx) \</span></div>
+<div class="line"><span class="preprocessor">             &quot; devicetree alias is defined&quot;)</span></div>
+<div class="line"> </div>
+<div class="line">LISTIFY(NUM_LED, CHECK_LED, (;));</div>
+<div class="line"> </div>
+<div class="line"><span class="preprocessor">#define LED_INIT(idx, _)                                                                   \</span></div>
+<div class="line"><span class="preprocessor">    COND_CODE_1(LED_IS_PWM(idx),                                                       \</span></div>
+<div class="line"><span class="preprocessor">            ({.is_pwm = true, .pwm = PWM_DT_SPEC_GET(DT_ALIAS(pwm_led##idx))}),     \</span></div>
+<div class="line"><span class="preprocessor">            ({.is_pwm = false, .gpio = GPIO_DT_SPEC_GET(DT_ALIAS(led##idx), gpios)}))</span></div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">static</span> <span class="keyword">const</span> <span class="keyword">struct </span>led leds[] = {LISTIFY(NUM_LED, LED_INIT, (, ))};</div>
 <div class="line"> </div>
 <div class="line"><span class="preprocessor">#define SETUP_BUTTON(idx, _)                                                               \</span></div>
 <div class="line"><span class="preprocessor">    BUILD_ASSERT(DT_NODE_HAS_STATUS_OKAY(DT_ALIAS(sw##idx)),                           \</span></div>
@@ -170,14 +186,29 @@ $(function(){initNavTree('zephyr_2src_2main_8c-example.html','',''); });
 <div class="line">    <span class="keywordflow">return</span> gpio_pin_get_dt(buttons[<span class="keywordtype">id</span>]) &gt; 0;</div>
 <div class="line">}</div>
 <div class="line"> </div>
+<div class="line"><span class="keyword">static</span> <span class="keywordtype">int</span> led_write(<span class="keyword">const</span> <span class="keyword">struct</span> led *led, <span class="keywordtype">bool</span> on)</div>
+<div class="line">{</div>
+<div class="line">    <span class="keywordflow">if</span> (led-&gt;is_pwm) {</div>
+<div class="line">        <span class="keywordflow">return</span> pwm_set_pulse_dt(&amp;led-&gt;pwm, on ? led-&gt;pwm.period : 0);</div>
+<div class="line">    }</div>
+<div class="line">    <span class="keywordflow">return</span> gpio_pin_set_dt(&amp;led-&gt;gpio, on);</div>
+<div class="line">}</div>
+<div class="line"> </div>
+<div class="line"><span class="keyword">static</span> <span class="keywordtype">bool</span> led_ready(<span class="keyword">const</span> <span class="keyword">struct</span> led *led)</div>
+<div class="line">{</div>
+<div class="line">    <span class="keywordflow">if</span> (led-&gt;is_pwm) {</div>
+<div class="line">        <span class="keywordflow">return</span> pwm_is_ready_dt(&amp;led-&gt;pwm);</div>
+<div class="line">    }</div>
+<div class="line">    <span class="keywordflow">return</span> gpio_is_ready_dt(&amp;led-&gt;gpio) &amp;&amp;</div>
+<div class="line">           gpio_pin_configure_dt(&amp;led-&gt;gpio, GPIO_OUTPUT_INACTIVE) == 0;</div>
+<div class="line">}</div>
+<div class="line"> </div>
 <div class="line"><span class="keyword">static</span> <span class="keywordtype">void</span> led_set(int32_t <span class="keywordtype">id</span>, <span class="keywordtype">bool</span> on)</div>
 <div class="line">{</div>
-<div class="line">    <span class="keyword">const</span> <span class="keyword">struct </span>pwm_dt_spec *spec = leds[id];</div>
-<div class="line"> </div>
 <div class="line">    <span class="keywordflow">if</span> (led_state[<span class="keywordtype">id</span>] == on) {</div>
 <div class="line">        <span class="keywordflow">return</span>;</div>
 <div class="line">    }</div>
-<div class="line">    <span class="keywordflow">if</span> (pwm_set_pulse_dt(spec, on ? spec-&gt;period : 0) == 0) {</div>
+<div class="line">    <span class="keywordflow">if</span> (led_write(&amp;leds[<span class="keywordtype">id</span>], on) == 0) {</div>
 <div class="line">        led_state[id] = on;</div>
 <div class="line">    }</div>
 <div class="line">}</div>
@@ -252,11 +283,11 @@ $(function(){initNavTree('zephyr_2src_2main_8c-example.html','',''); });
 <div class="line"><span class="keywordtype">int</span> main(<span class="keywordtype">void</span>)</div>
 <div class="line">{</div>
 <div class="line">    ARRAY_FOR_EACH(leds, i) {</div>
-<div class="line">        <span class="keywordflow">if</span> (!pwm_is_ready_dt(leds[i])) {</div>
+<div class="line">        <span class="keywordflow">if</span> (!led_ready(&amp;leds[i])) {</div>
 <div class="line">            printk(<span class="stringliteral">&quot;LED %u not ready\n&quot;</span>, i);</div>
 <div class="line">            <span class="keywordflow">return</span> 0;</div>
 <div class="line">        }</div>
-<div class="line">        pwm_set_pulse_dt(leds[i], 0);</div>
+<div class="line">        led_write(&amp;leds[i], <span class="keyword">false</span>);</div>
 <div class="line">    }</div>
 <div class="line">    ARRAY_FOR_EACH(buttons, i) {</div>
 <div class="line">        <span class="keywordflow">if</span> (!gpio_is_ready_dt(buttons[i]) ||</div>

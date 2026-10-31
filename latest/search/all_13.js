@@ -12,9 +12,11 @@ var searchData=
   ['sphinx_20documentation_9',['In Sphinx documentation',['../md_docs_2tree-format.html#docs_tree_format_in-sphinx-documentation',1,'']]],
   ['sphinx_5forchard_20py_10',['sphinx_orchard.py',['../md_scripts_2README.html#scripts_README_sphinx_orchardpy',1,'']]],
   ['stack_20and_20memory_11',['Stack and memory',['../md_docs_2api.html#docs_api_stack-and-memory',1,'']]],
-  ['started_12',['Getting started',['../index.html#autotoc_md2',1,'']]],
-  ['state_13',['state',['../structorchard__node.html#af078efb7ac062065da6bacf5e851d8da',1,'orchard_node']]],
-  ['status_14',['Status',['../md_docs_2tree-format.html#docs_tree_format_status',1,'']]],
-  ['status_15',['status',['../structorchard__node.html#a01cd426b7c26a57940745bc08043dd32',1,'orchard_node']]],
-  ['status_20read_16',['1: status (read)',['../md_docs_2smp.html#docs_smp_1-status-read',1,'']]]
+  ['stages_12',['Stages',['../md_docker_2tests_2README.html#docker_tests_README_stages',1,'']]],
+  ['started_13',['Getting started',['../index.html#autotoc_md2',1,'']]],
+  ['state_14',['state',['../structorchard__node.html#af078efb7ac062065da6bacf5e851d8da',1,'orchard_node']]],
+  ['status_15',['Status',['../md_docs_2tree-format.html#docs_tree_format_status',1,'']]],
+  ['status_16',['status',['../structorchard__node.html#a01cd426b7c26a57940745bc08043dd32',1,'orchard_node']]],
+  ['status_20read_17',['1: status (read)',['../md_docs_2smp.html#docs_smp_1-status-read',1,'']]],
+  ['stm32_20blue_20pill_18',['Wiring (STM32 blue pill)',['../md_examples_2zephyr_2README.html#examples_zephyr_README_wiring-stm32-blue-pill',1,'']]]
 ];

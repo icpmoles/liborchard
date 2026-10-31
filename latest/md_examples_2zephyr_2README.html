@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Orchard: Zephyr example</title>
+<title>liborchard: Zephyr example</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -30,7 +30,7 @@
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
+   <div id="projectname">liborchard<span id="projectnumber">&#160;v0.1.0-16-g95f1432</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -97,13 +97,14 @@ $(function(){initNavTree('md_examples_2zephyr_2README.html','',''); });
 </div><!--header-->
 <div class="contents">
 <div class="textblock"><p><a class="anchor" id="autotoc_md12"></a></p>
-<p>Three buttons and five PWM LEDs driven by <a class="el" href="zephyr_2tree_8json-example.html">tree.json</a>. The tree is compiled into the image (<span class="tt">generate_inc_file_for_target()</span> in <a class="el" href="zephyr_2CMakeLists_8txt-example.html">CMakeLists.txt</a>), so the example needs no file system.</p>
+<p>Three buttons and five LEDs driven by <a class="el" href="zephyr_2tree_8json-example.html">tree.json</a>. The tree is compiled into the image (<span class="tt">generate_inc_file_for_target()</span> in <a class="el" href="zephyr_2CMakeLists_8txt-example.html">CMakeLists.txt</a>), so the example needs no file system.</p>
 <h1 class="doxsection"><a class="anchor" id="examples_zephyr_README_build-and-flash"></a>
 Build and flash</h1>
 <p>From a west workspace that includes orchard (see <a class="el" href="md_docs_2porting.html">docs/porting.md</a>):</p>
 <div class="fragment"><div class="line">west build -b rpi_pico external/orchard/examples/zephyr</div>
+<div class="line">west build -b stm32_min_dev@blue external/orchard/examples/zephyr    # blue pill</div>
 <div class="line">west flash</div>
-</div><!-- fragment --><p>The console and shell are on UART0 (GP0 TX, GP1 RX, 115200 baud).</p>
+</div><!-- fragment --><p>The console and shell are on UART0 (GP0 TX, GP1 RX, 115200 baud) on the Pico, and on USART1 (PA9 TX, PA10 RX, 115200 baud) on the blue pill.</p>
 <h1 class="doxsection"><a class="anchor" id="examples_zephyr_README_wiring-raspberry-pi-pico"></a>
 Wiring (Raspberry Pi Pico)</h1>
 <p>Each button goes between its pin and GND. The pins use internal pull-ups and are active low.</p>
@@ -122,7 +123,32 @@ Wiring (Raspberry Pi Pico)</h1>
 <td class="markdownTableBodyNone"></td><td class="markdownTableBodyNone"></td><td class="markdownTableBodyNone">LED 4  </td><td class="markdownTableBodyNone">GP10 (pin 14)  </td></tr>
 </table>
 <p>The overlay disables spi0, because the board assigns GP16-GP19 to it.</p>
-<p>Other boards work if their devicetree defines the aliases <span class="tt">sw0</span>..<span class="tt">sw2</span> and <span class="tt">pwm-led0</span>..<span class="tt">pwm-led4</span>. Add <span class="tt">boards/&lt;board&gt;.overlay</span> for them.</p>
+<h1 class="doxsection"><a class="anchor" id="examples_zephyr_README_wiring-stm32-blue-pill"></a>
+Wiring (STM32 blue pill)</h1>
+<p><span class="tt">stm32_min_dev@blue</span>, an STM32F103C8 with 64 KB of flash and 20 KB of RAM. Buttons as on the Pico, between the pin and GND. Each LED goes from its pin to GND through a resistor.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">input  </th><th class="markdownTableHeadNone">pin  </th><th class="markdownTableHeadNone">LED output  </th><th class="markdownTableHeadNone">pin  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">button 0  </td><td class="markdownTableBodyNone">PB3  </td><td class="markdownTableBodyNone">LED 0  </td><td class="markdownTableBodyNone">PA0  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">button 1  </td><td class="markdownTableBodyNone">PB4  </td><td class="markdownTableBodyNone">LED 1  </td><td class="markdownTableBodyNone">PA1  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">button 2  </td><td class="markdownTableBodyNone">PB5  </td><td class="markdownTableBodyNone">LED 2  </td><td class="markdownTableBodyNone">PA2  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"></td><td class="markdownTableBodyNone"></td><td class="markdownTableBodyNone">LED 3  </td><td class="markdownTableBodyNone">PA3  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"></td><td class="markdownTableBodyNone"></td><td class="markdownTableBodyNone">LED 4  </td><td class="markdownTableBodyNone">PA4  </td></tr>
+</table>
+<ul>
+<li>The LEDs are plain GPIOs: PA4 has no timer channel, and the example only switches LEDs fully on or off. LED 0 replaces the onboard LED (PC13).</li>
+<li>PB3 and PB4 are JTAG pins, so the overlay turns JTAG off (<span class="tt">swj-cfg = "jtag-disable"</span>). SWD on PA13/PA14 still works for flashing and debugging.</li>
+<li>The overlay disables adc1 (PA0), usart2 (PA2, PA3) and spi1 (PA4-PA7), which the board assigns to the LED pins.</li>
+<li><a class="el" href="zephyr_2boards_2stm32_min_dev_stm32f103x8_blue_8conf-example.html">boards/stm32_min_dev_stm32f103x8_blue.conf</a> builds with <span class="tt">-Oz</span> (<span class="tt">CONFIG_SIZE_OPTIMIZATIONS_AGGRESSIVE</span>). The image takes about 52 KB of flash (80%) and 10 KB of RAM.</li>
+</ul>
+<h1 class="doxsection"><a class="anchor" id="examples_zephyr_README_other-boards"></a>
+Other boards</h1>
+<p>Other boards work if their devicetree defines the aliases <span class="tt">sw0</span>..<span class="tt">sw2</span> and, for each LED N from 0 to 4, <span class="tt">pwm-ledN</span> (a PWM channel) or <span class="tt">ledN</span> (a GPIO). PWM is used when both exist. Add <span class="tt">boards/&lt;board&gt;.overlay</span> for them.</p>
 <h1 class="doxsection"><a class="anchor" id="examples_zephyr_README_what-it-does"></a>
 What it does</h1>
 <ul>

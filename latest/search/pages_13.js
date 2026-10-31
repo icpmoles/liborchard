@@ -10,7 +10,9 @@ var searchData=
   ['sphinx_20documentation_7',['In Sphinx documentation',['../md_docs_2tree-format.html#docs_tree_format_in-sphinx-documentation',1,'']]],
   ['sphinx_5forchard_20py_8',['sphinx_orchard.py',['../md_scripts_2README.html#scripts_README_sphinx_orchardpy',1,'']]],
   ['stack_20and_20memory_9',['Stack and memory',['../md_docs_2api.html#docs_api_stack-and-memory',1,'']]],
-  ['started_10',['Getting started',['../index.html#autotoc_md2',1,'']]],
-  ['status_11',['Status',['../md_docs_2tree-format.html#docs_tree_format_status',1,'']]],
-  ['status_20read_12',['1: status (read)',['../md_docs_2smp.html#docs_smp_1-status-read',1,'']]]
+  ['stages_10',['Stages',['../md_docker_2tests_2README.html#docker_tests_README_stages',1,'']]],
+  ['started_11',['Getting started',['../index.html#autotoc_md2',1,'']]],
+  ['status_12',['Status',['../md_docs_2tree-format.html#docs_tree_format_status',1,'']]],
+  ['status_20read_13',['1: status (read)',['../md_docs_2smp.html#docs_smp_1-status-read',1,'']]],
+  ['stm32_20blue_20pill_14',['Wiring (STM32 blue pill)',['../md_examples_2zephyr_2README.html#examples_zephyr_README_wiring-stm32-blue-pill',1,'']]]
 ];

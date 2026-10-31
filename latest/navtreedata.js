@@ -24,13 +24,9 @@
 */
 var NAVTREE =
 [
-  [ "Orchard", "index.html", [
+  [ "liborchard", "index.html", [
+    [ "Orchard", "index.html", null ],
     [ "Orchard documentation", "md_docs_2README.html", [
-      [ "Properties", "index.html#autotoc_md1", null ],
-      [ "Getting started", "index.html#autotoc_md2", null ],
-      [ "Background", "index.html#autotoc_md3", null ],
-      [ "License", "index.html#autotoc_md4", null ],
-      [ "Credits", "index.html#autotoc_md5", null ],
       [ "Examples", "md_docs_2README.html#docs_README_examples", null ],
       [ "Running the tests", "md_docs_2README.html#docs_README_running-the-tests", null ],
       [ "Building the documentation", "md_docs_2README.html#docs_README_building-the-documentation", null ]
@@ -101,6 +97,8 @@ var NAVTREE =
     [ "Zephyr example", "md_examples_2zephyr_2README.html", [
       [ "Build and flash", "md_examples_2zephyr_2README.html#examples_zephyr_README_build-and-flash", null ],
       [ "Wiring (Raspberry Pi Pico)", "md_examples_2zephyr_2README.html#examples_zephyr_README_wiring-raspberry-pi-pico", null ],
+      [ "Wiring (STM32 blue pill)", "md_examples_2zephyr_2README.html#examples_zephyr_README_wiring-stm32-blue-pill", null ],
+      [ "Other boards", "md_examples_2zephyr_2README.html#examples_zephyr_README_other-boards", null ],
       [ "What it does", "md_examples_2zephyr_2README.html#examples_zephyr_README_what-it-does", null ],
       [ "Shell", "md_examples_2zephyr_2README.html#examples_zephyr_README_shell", null ],
       [ "Building the tree in C instead", "md_examples_2zephyr_2README.html#examples_zephyr_README_building-the-tree-in-c-instead", null ],
@@ -135,6 +133,7 @@ var NAVTREE =
     ] ],
     [ "Test image", "md_docker_2tests_2README.html", [
       [ "GoogleTest only", "md_docker_2tests_2README.html#docker_tests_README_googletest-only", null ],
+      [ "Stages", "md_docker_2tests_2README.html#docker_tests_README_stages", null ],
       [ "What it contains", "md_docker_2tests_2README.html#docker_tests_README_what-it-contains", null ],
       [ "Zephyr version", "md_docker_2tests_2README.html#docker_tests_README_zephyr-version", null ]
     ] ],
@@ -184,7 +183,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"structorchard__node.html"
+"structorchard__node.html#a01cd426b7c26a57940745bc08043dd32"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

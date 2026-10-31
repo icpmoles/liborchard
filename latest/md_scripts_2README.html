@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Orchard: Scripts</title>
+<title>liborchard: Scripts</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -30,7 +30,7 @@
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
+   <div id="projectname">liborchard<span id="projectnumber">&#160;v0.1.0-16-g95f1432</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -120,6 +120,11 @@ run-tests.sh</h1>
 <div class="line">scripts/run-tests.sh ztest      # Ztest suite on native_sim</div>
 </div><!-- fragment --><ul>
 <li><b>gtest</b> configures CMake with <span class="tt">-DORCHARD_BUILD_TESTS=ON</span> in <span class="tt">build/tests</span> and runs <span class="tt">ctest</span>. The suite in <span class="tt">tests/gtest</span> calls the C API from C++: every node type tick by tick (including the scenarios drawn in the docs), every loader error with its line and column, the builder, reporting, the POSIX port and <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span>. <span class="tt">ctest</span> also compiles the trees in <span class="tt">tests/compile_fail</span>, which must fail with a given error. The suite runs twice, once per <a class="el" href="md_docs_2api.html#docs_api_clock-width">clock width</a>: with the host's default in <span class="tt">build/tests</span>, then 32-bit in <span class="tt">build/tests-time32</span>.</li>
+<li><b>sanitize</b>, <b>clang</b> and <b>m32</b> run the same GoogleTest suite in other builds, only when named: GCC with AddressSanitizer and UBSan (<span class="tt">build/tests-sanitize</span>), Clang with warnings as errors (<span class="tt">build/tests-clang</span>), and 32-bit x86 with both clock widths (<span class="tt">build/tests-m32</span>, <span class="tt">build/tests-m32-time64</span>; GoogleTest is built from <span class="tt">/usr/src/googletest</span>, or <span class="tt">GTEST_SOURCE_DIR</span>). CI runs all three.</li>
+<li><b>fuzz</b> builds <span class="tt">tests/fuzz</span> with Clang, libFuzzer, ASan and UBSan, and runs it on the JSON loader for <span class="tt">FUZZ_SECONDS</span> (600). It starts from every tree file in the repository and <span class="tt">tests/fuzz/json.dict</span>; inputs that crash land in <span class="tt">build/fuzz/crashes</span>. Valid trees are also ticked, halted and printed.</li>
+<li><b>boards</b> builds, without running them, <span class="tt">examples/zephyr</span> (both clock widths) and <span class="tt">tests/ztest</span> for <span class="tt">rpi_pico</span>, and both for <span class="tt">stm32_min_dev@blue</span>, an STM32F103C8 with 64 KB of flash and 20 KB of RAM, where their <span class="tt">boards/*.conf</span> select <span class="tt">-Oz</span>. Warnings are errors; the builds are in <span class="tt">build/boards</span>. It needs the Zephyr SDK's ARM toolchain and <span class="tt">ZEPHYR_MODULES</span> naming <span class="tt">cmsis_6</span>, <span class="tt">hal_rpi_pico</span> and <span class="tt">hal_stm32</span>: the <span class="tt">boards</span> stage of <a class="el" href="md_docker_2tests_2README.html#docker_tests_README_stages">docker/tests</a> has them.</li>
+</ul>
+<p><b>fuzz</b> and <b>boards</b> take minutes, so CI runs them, with <b>ztest</b>, once a week.</p><ul>
 <li><b>ztest</b> runs <span class="tt">tests/ztest</span> with Zephyr's twister on <span class="tt">native_sim/native/64</span>, results in <span class="tt">build/twister</span>. It covers the Zephyr port, the runtime on the Zephyr kernel, and <span class="tt"><a class="el" href="orchard_8hpp.html" title="C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions ...">orchard.hpp</a></span> with Zephyr's minimal C++ library, in two scenarios: <span class="tt">orchard.ztest</span> with the default (64-bit) clock and <span class="tt">orchard.ztest.time32</span> with <span class="tt">CONFIG_ORCHARD_TIME_32BIT</span>. Set <span class="tt">ZEPHYR_BASE</span> to a Zephyr tree with its Python requirements installed. It builds with the host compiler, so no Zephyr SDK is needed.</li>
 </ul>
 <p>The script stops at the first suite that fails, with a non-zero exit status. In the container:</p>
@@ -153,7 +158,7 @@ publish-docs.sh</h1>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone"><span class="tt">ORCHARD_DOCS_REMOTE</span>  </td><td class="markdownTableBodyNone"><span class="tt">bt_home</span>  </td><td class="markdownTableBodyNone">remote to push to  </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><span class="tt">ORCHARD_DOCS_URL</span>  </td><td class="markdownTableBodyNone"><span class="tt"><a href="https://icpmoles.tngl.io/orchard">https://icpmoles.tngl.io/orchard</a></span>  </td><td class="markdownTableBodyNone">address the branch is served at, for the sitemap  </td></tr>
+<td class="markdownTableBodyNone"><span class="tt">ORCHARD_DOCS_URL</span>  </td><td class="markdownTableBodyNone"><span class="tt"><a href="https://icpmoles.tngl.io/liborchard">https://icpmoles.tngl.io/liborchard</a></span>  </td><td class="markdownTableBodyNone">address the branch is served at, for the sitemap  </td></tr>
 </table>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->

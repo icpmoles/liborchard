@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.15.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Orchard: Test image</title>
+<title>liborchard: Test image</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon" />
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
@@ -30,7 +30,7 @@
  <tr id="projectrow">
   <td id="projectlogo"><img alt="Logo" src="orchard_hero.png"/></td>
   <td id="projectalign">
-   <div id="projectname">Orchard<span id="projectnumber">&#160;v0.1.0-10-g3bad562</span>
+   <div id="projectname">liborchard<span id="projectnumber">&#160;v0.1.0-16-g95f1432</span>
    </div>
    <div id="projectbrief">Small behavior tree runtime for Zephyr and POSIX</div>
   </td>
@@ -106,10 +106,29 @@ $(function(){initNavTree('md_docker_2tests_2README.html','',''); });
 </div><!-- fragment --><p>Results are in the working tree: the CMake builds and <span class="tt">ctest</span> logs in <span class="tt">build/tests</span> and <span class="tt">build/tests-time32</span> (the same suite with a 32-bit clock), and twister's logs and reports (<span class="tt">twister.json</span>, JUnit XML) in <span class="tt">build/twister</span>. The tests themselves are described in <a class="el" href="md_scripts_2README.html#scripts_README_run-testssh">scripts</a> and <a class="el" href="md_docs_2README.html#docs_README_running-the-tests">Running the tests</a>.</p>
 <h1 class="doxsection"><a class="anchor" id="docker_tests_README_googletest-only"></a>
 GoogleTest only</h1>
-<p>The first stage of the Dockerfile, <span class="tt">gtest</span>, has only the compiler, CMake, Ninja and GoogleTest: enough for the GoogleTest suite, without cloning Zephyr or installing its Python requirements. CI (<span class="tt">.buildkite/pipeline.yml</span>) uses it:</p>
+<p>The first stage of the Dockerfile, <span class="tt">gtest</span>, has only the compilers, CMake, Ninja and GoogleTest: enough for the GoogleTest suite and its other builds (<span class="tt">sanitize</span>, <span class="tt">clang</span>, <span class="tt">m32</span>), without cloning Zephyr or installing its Python requirements. CI (<span class="tt">.buildkite/pipeline.yml</span>) uses it, through <span class="tt">.buildkite/test-image.sh</span>:</p>
 <div class="fragment"><div class="line">docker build --target gtest -t orchard-tests-gtest docker/tests</div>
 <div class="line">docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD:/src&quot; orchard-tests-gtest</div>
-</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="docker_tests_README_what-it-contains"></a>
+<div class="line">docker run --rm -u &quot;$(id -u):$(id -g)&quot; -v &quot;$PWD:/src&quot; orchard-tests-gtest scripts/run-tests.sh sanitize clang m32</div>
+</div><!-- fragment --><h1 class="doxsection"><a class="anchor" id="docker_tests_README_stages"></a>
+Stages</h1>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">stage  </th><th class="markdownTableHeadNone">adds  </th><th class="markdownTableHeadNone">for  </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">gtest</span>  </td><td class="markdownTableBodyNone">compilers, CMake, Ninja, GoogleTest  </td><td class="markdownTableBodyNone"><span class="tt">gtest</span>, <span class="tt">sanitize</span>, <span class="tt">clang</span>, <span class="tt">m32</span>  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">fuzz</span>  </td><td class="markdownTableBodyNone">Clang's compiler-rt (<span class="tt">libclang-rt-dev</span>)  </td><td class="markdownTableBodyNone"><span class="tt">fuzz</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">zephyr</span>  </td><td class="markdownTableBodyNone">Zephyr and its Python requirements  </td><td class="markdownTableBodyNone">the base of the two below  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><span class="tt">boards</span>  </td><td class="markdownTableBodyNone">the Zephyr SDK's ARM toolchain, the <span class="tt">cmsis_6</span>, <span class="tt">hal_rpi_pico</span> and <span class="tt">hal_stm32</span> modules  </td><td class="markdownTableBodyNone"><span class="tt">boards</span>  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">ztest</span> (default)  </td><td class="markdownTableBodyNone">nothing  </td><td class="markdownTableBodyNone"><span class="tt">gtest</span>, <span class="tt">ztest</span>  </td></tr>
+</table>
+<p><span class="tt">docker build --target &lt;stage&gt;</span> builds one; <span class="tt">.buildkite/test-image.sh -t &lt;stage&gt; &lt;suite&gt;</span> builds it and runs the suite, as CI does. The weekly CI build (<span class="tt">.buildkite/weekly.yml</span>) uses <span class="tt">ztest</span>, <span class="tt">boards</span> and <span class="tt">fuzz</span>.</p>
+<p>The <span class="tt">boards</span> stage installs the minimal Zephyr SDK and only its <span class="tt">arm-zephyr-eabi</span> toolchain, checked against the release's <span class="tt">sha256.sum</span>; the checksums in the Dockerfile belong to <span class="tt">ZEPHYR_SDK_VERSION</span> and change with it. The modules come from <span class="tt">west update</span> at the revisions Zephyr's <span class="tt">west.yml</span> pins, and <span class="tt">ZEPHYR_MODULES</span> lists them.</p>
+<h1 class="doxsection"><a class="anchor" id="docker_tests_README_what-it-contains"></a>
 What it contains</h1>
 <table class="markdownTable">
 <tr class="markdownTableHead">
@@ -117,15 +136,23 @@ What it contains</h1>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">GCC, G++, CMake, Ninja  </td><td class="markdownTableBodyNone">building the library and both suites  </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone">GoogleTest (<span class="tt">libgtest-dev</span>)  </td><td class="markdownTableBodyNone">the GoogleTest suite  </td></tr>
+<td class="markdownTableBodyNone">Clang  </td><td class="markdownTableBodyNone">the <span class="tt">clang</span> build  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">g++-multilib</span> (x86-64 images only)  </td><td class="markdownTableBodyNone">the 32-bit <span class="tt">m32</span> build  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">GoogleTest (<span class="tt">libgtest-dev</span>)  </td><td class="markdownTableBodyNone">the GoogleTest suite; its sources in <span class="tt">/usr/src/googletest</span> for <span class="tt">m32</span>  </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">Zephyr, in <span class="tt">/opt/zephyr</span>  </td><td class="markdownTableBodyNone">the Ztest suite, with <span class="tt">ZEPHYR_BASE</span> pointing to it  </td></tr>
 <tr class="markdownTableRowEven">
 <td class="markdownTableBodyNone">Zephyr's Python requirements, in <span class="tt">/opt/venv</span>  </td><td class="markdownTableBodyNone">Zephyr's build and twister  </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone">device-tree-compiler  </td><td class="markdownTableBodyNone">Zephyr's build  </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Zephyr SDK, ARM toolchain only (<span class="tt">boards</span> stage)  </td><td class="markdownTableBodyNone">the <span class="tt">boards</span> builds  </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><span class="tt">libclang-rt-dev</span> (<span class="tt">fuzz</span> stage)  </td><td class="markdownTableBodyNone">libFuzzer and the sanitizer runtimes  </td></tr>
 </table>
-<p>The Ztest suite runs on <span class="tt">native_sim/native/64</span>, a Zephyr board that is a Linux program. It builds with the host compiler (<span class="tt">ZEPHYR_TOOLCHAIN_VARIANT=host</span>), so the image needs no Zephyr SDK and no Zephyr modules, only Zephyr itself. Orchard is added as a module from the mounted repository (<span class="tt">ZEPHYR_EXTRA_MODULES=/src</span>).</p>
+<p>The Ztest suite runs on <span class="tt">native_sim/native/64</span>, a Zephyr board that is a Linux program. It builds with the host compiler (<span class="tt">ZEPHYR_TOOLCHAIN_VARIANT=host</span>), so the image needs no Zephyr SDK and no Zephyr modules, only Zephyr itself. Orchard is added as the only module from the mounted repository (<span class="tt">ZEPHYR_MODULES=/src</span>): <span class="tt">ZEPHYR_EXTRA_MODULES</span> would be ignored, as Zephyr reads it only inside a west workspace or with <span class="tt">ZEPHYR_MODULES</span> set.</p>
 <h1 class="doxsection"><a class="anchor" id="docker_tests_README_zephyr-version"></a>
 Zephyr version</h1>
 <p>The image clones one Zephyr tag, set by the build argument <span class="tt">ZEPHYR_VERSION</span>. The default is the version the application is built with, v4.5.0-rc2. To test against another one:</p>
