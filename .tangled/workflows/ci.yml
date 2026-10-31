@@ -1,8 +1,8 @@
 when:
   - event: ["push"]
+    branch: ["main","devel"]
+  - event: ["pull_request"]
     branch: ["main"]
-  # - event: ["pull_request"]
-  #   branch: ["main"]
 
 engine: tack
 
