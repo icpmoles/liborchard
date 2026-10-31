@@ -6,7 +6,7 @@
 
 - [PDF Documentation](https://icpmoles.tngl.io/liborchard/latest/orchard.pdf)
 
-- [Repository](https://tangled.org/icpmol.es/orchard)
+- [Repository](https://tangled.org/icpmol.es/liborchard)
 
 
 Behavior trees for microcontrollers and embedded systems, in plain C.
