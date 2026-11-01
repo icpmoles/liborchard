@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Orchard | liborchard Small behavior tree runtime for Zephyr and POSIX</title>
+  <title>liborchard Small behavior tree runtime for Zephyr and POSIX</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
   <link rel="stylesheet" href="m-dark+documentation.compiled.css" />
   <link rel="stylesheet" href="mcss-figures.css" />
@@ -25,9 +25,9 @@
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="md_docs_2introduction.html">Introduction</a></li>
-            <li><a href="md_docs_2api.html">C API</a></li>
-            <li><a href="md_docs_2tree-format.html">Tree format</a></li>
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
             <li>
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
@@ -57,20 +57,179 @@
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
         <h1>
-          Orchard
+          liborchard
         </h1>
-<p><a name="md_README"></a></p><a href="https://buildkite.com/icpmoles/orchard"><img src="https://badge.buildkite.com/8aad405598db581413a9537df6d07ba7c2f5c74312257f2c32.svg?branch=main" alt="Build status"/></a><ul><li><a href="https://icpmoles.tngl.io/liborchard/latest/index.html">Documentation Homepage</a></li><li><a href="https://icpmoles.tngl.io/liborchard/latest/orchard.pdf">PDF Documentation</a></li><li><a href="https://tangled.org/icpmol.es/liborchard">Repository</a></li></ul><p>Behavior trees for microcontrollers and embedded systems, in plain C.</p><p>A behavior tree describes what a device should do as a tree of small decisions: check this, then do that, otherwise fall back to something else. Orchard runs these trees on anything from a Cortex-M0+ under Zephyr to a Linux or QNX system. You write the leaves in C (a condition that reads a button, an action that drives an LED) and describe how they fit together in a tree file. Change the file and reload it, and the device behaves differently, without rebuilding the firmware.</p><pre class="m-code"><span class="p">{</span>
+<p><a name="md_docs_200__intro"></a></p><p>Behavior trees for microcontrollers and embedded systems, in plain C.</p><p>A behavior tree describes what an agent should do as a tree of small decisions: check this, then do that, otherwise fall back to something else. Orchard runs these trees on anything from a Cortex-M0+ under Zephyr to a Linux or QNX system. You write the leaves in C (a condition that reads a button, an action that drives an LED) and describe how they fit together in a tree file. Change the file and reload it, and the device behaves differently, without rebuilding the firmware.</p><div style="position: relative; aspect-ratio: 16 / 9; margin: 1rem 0;">
+<iframe src="https://www.youtube-nocookie.com/embed/n100ltEnRn4" title="YouTube video" style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"     referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div><section id="autotoc_md1"><h2><a href="#autotoc_md1">Background</a></h2><figure class="m-figure"><svg class="m-graph" style="width: 45.200rem; height: 23.900rem;" viewBox="0.00 0.00 452.00 239.00">
+<g transform="scale(1 1) rotate(0) translate(4 234.76)">
+<title>orchard_tree</title>
+<g class="m-node orchard-composite m-flat">
+<title>n0</title>
+<polygon points="264.69,-230.76 183.31,-230.76 183.31,-194.76 264.69,-194.76 264.69,-230.76"/>
+<text xml:space="preserve" text-anchor="middle" x="224" y="-208.51" font-family="Helvetica,sans-Serif" font-size="10.00">reactive_fallback</text>
+</g>
+<g class="m-node orchard-composite m-flat">
+<title>n1</title>
+<polygon points="211.44,-164.51 110.56,-164.51 110.56,-127.25 211.44,-127.25 211.44,-164.51"/>
+<text xml:space="preserve" text-anchor="middle" x="161" y="-152.13" font-family="Helvetica,sans-Serif" font-size="10.00">reactive_sequence</text>
+<text xml:space="preserve" text-anchor="middle" x="161" y="-141.63" font-family="Helvetica,sans-Serif" font-size="10.00">Hold button 0: LED 1</text>
+<text xml:space="preserve" text-anchor="middle" x="161" y="-131.13" font-family="Helvetica,sans-Serif" font-size="10.00">blinks fast</text>
+</g>
+<g class="m-edge">
+<title>n0&#45;&gt;n1</title>
+<path d="M207.12,-194.37C198.22,-185.21 187.33,-174 178.37,-164.77"/>
+</g>
+<g class="m-node orchard-composite m-flat">
+<title>n8</title>
+<polygon points="347.44,-169.76 234.56,-169.76 234.56,-122 347.44,-122 347.44,-169.76"/>
+<text xml:space="preserve" text-anchor="middle" x="291" y="-157.38" font-family="Helvetica,sans-Serif" font-size="10.00">reactive_sequence</text>
+<text xml:space="preserve" text-anchor="middle" x="291" y="-146.88" font-family="Helvetica,sans-Serif" font-size="10.00">Hold button 1 (but not</text>
+<text xml:space="preserve" text-anchor="middle" x="291" y="-136.38" font-family="Helvetica,sans-Serif" font-size="10.00">button 2): LEDs 2 and 3</text>
+<text xml:space="preserve" text-anchor="middle" x="291" y="-125.88" font-family="Helvetica,sans-Serif" font-size="10.00">on</text>
+</g>
+<g class="m-edge">
+<title>n0&#45;&gt;n8</title>
+<path d="M241.95,-194.37C249.71,-186.87 258.89,-177.98 267.2,-169.93"/>
+</g>
+<g class="m-node orchard-leaf m-flat">
+<title>n2</title>
+<ellipse cx="98" cy="-79" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="98" y="-74.75" font-family="Helvetica,sans-Serif" font-size="10.00">button 0</text>
+</g>
+<g class="m-edge">
+<title>n1&#45;&gt;n2</title>
+<path d="M143.45,-126.81C133.55,-116.61 121.34,-104.04 112.07,-94.49"/>
+</g>
+<g class="m-node orchard-composite m-flat">
+<title>n3</title>
+<polygon points="188,-97 134,-97 134,-61 188,-61 188,-97"/>
+<text xml:space="preserve" text-anchor="middle" x="161" y="-74.75" font-family="Helvetica,sans-Serif" font-size="10.00">sequence</text>
+</g>
+<g class="m-edge">
+<title>n1&#45;&gt;n3</title>
+<path d="M161,-126.81C161,-117.51 161,-106.24 161,-97.08"/>
+</g>
+<g class="m-node orchard-leaf m-flat">
+<title>n4</title>
+<path d="M42,-36C42,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 42,0 42,0 48,0 54,-6 54,-12 54,-12 54,-24 54,-24 54,-30 48,-36 42,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-13.75" font-family="Helvetica,sans-Serif" font-size="10.00">led_on 1</text>
+</g>
+<g class="m-edge">
+<title>n3&#45;&gt;n4</title>
+<path d="M133.74,-62.74C132.48,-62.13 131.23,-61.55 130,-61 99.45,-47.36 89.64,-49.44 59,-36 57.5,-35.34 55.98,-34.64 54.45,-33.92"/>
+</g>
+<g class="m-node orchard-wait m-flat">
+<title>n5</title>
+<path d="M112.57,-36C112.57,-36 75.43,-36 75.43,-36 69.43,-36 63.43,-30 63.43,-24 63.43,-24 63.43,-12 63.43,-12 63.43,-6 69.43,0 75.43,0 75.43,0 112.57,0 112.57,0 118.57,0 124.57,-6 124.57,-12 124.57,-12 124.57,-24 124.57,-24 124.57,-30 118.57,-36 112.57,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="94" y="-13.75" font-family="Helvetica,sans-Serif" font-size="10.00">wait 100 ms</text>
+</g>
+<g class="m-edge">
+<title>n3&#45;&gt;n5</title>
+<path d="M141.26,-60.62C132.61,-53 122.49,-44.09 113.83,-36.46"/>
+</g>
+<g class="m-node orchard-leaf m-flat">
+<title>n6</title>
+<path d="M176,-36C176,-36 146,-36 146,-36 140,-36 134,-30 134,-24 134,-24 134,-12 134,-12 134,-6 140,0 146,0 146,0 176,0 176,0 182,0 188,-6 188,-12 188,-12 188,-24 188,-24 188,-30 182,-36 176,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="161" y="-13.75" font-family="Helvetica,sans-Serif" font-size="10.00">led_off 1</text>
+</g>
+<g class="m-edge">
+<title>n3&#45;&gt;n6</title>
+<path d="M161,-60.62C161,-53 161,-44.09 161,-36.46"/>
+</g>
+<g class="m-node orchard-wait m-flat">
+<title>n7</title>
+<path d="M246.57,-36C246.57,-36 209.43,-36 209.43,-36 203.43,-36 197.43,-30 197.43,-24 197.43,-24 197.43,-12 197.43,-12 197.43,-6 203.43,0 209.43,0 209.43,0 246.57,0 246.57,0 252.57,0 258.57,-6 258.57,-12 258.57,-12 258.57,-24 258.57,-24 258.57,-30 252.57,-36 246.57,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="228" y="-13.75" font-family="Helvetica,sans-Serif" font-size="10.00">wait 100 ms</text>
+</g>
+<g class="m-edge">
+<title>n3&#45;&gt;n7</title>
+<path d="M180.74,-60.62C189.39,-53 199.51,-44.09 208.17,-36.46"/>
+</g>
+<g class="m-node orchard-leaf m-flat">
+<title>n9</title>
+<ellipse cx="228" cy="-79" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="228" y="-74.75" font-family="Helvetica,sans-Serif" font-size="10.00">button 1</text>
+</g>
+<g class="m-edge">
+<title>n8&#45;&gt;n9</title>
+<path d="M268.61,-121.82C259.84,-112.79 250.04,-102.7 242.26,-94.69"/>
+</g>
+<g class="m-node orchard-composite m-flat">
+<title>n10</title>
+<polygon points="318,-97 264,-97 264,-61 318,-61 318,-97"/>
+<text xml:space="preserve" text-anchor="middle" x="291" y="-74.75" font-family="Helvetica,sans-Serif" font-size="10.00">invert</text>
+</g>
+<g class="m-edge">
+<title>n8&#45;&gt;n10</title>
+<path d="M291,-121.82C291,-113.81 291,-104.96 291,-97.47"/>
+</g>
+<g class="m-node orchard-leaf m-flat">
+<title>n12</title>
+<path d="M369,-97C369,-97 339,-97 339,-97 333,-97 327,-91 327,-85 327,-85 327,-73 327,-73 327,-67 333,-61 339,-61 339,-61 369,-61 369,-61 375,-61 381,-67 381,-73 381,-73 381,-85 381,-85 381,-91 375,-97 369,-97"/>
+<text xml:space="preserve" text-anchor="middle" x="354" y="-74.75" font-family="Helvetica,sans-Serif" font-size="10.00">led_on 2</text>
+</g>
+<g class="m-edge">
+<title>n8&#45;&gt;n12</title>
+<path d="M313.39,-121.82C321.17,-113.81 329.76,-104.96 337.03,-97.47"/>
+</g>
+<g class="m-node orchard-leaf m-flat">
+<title>n13</title>
+<path d="M432,-97C432,-97 402,-97 402,-97 396,-97 390,-91 390,-85 390,-85 390,-73 390,-73 390,-67 396,-61 402,-61 402,-61 432,-61 432,-61 438,-61 444,-67 444,-73 444,-73 444,-85 444,-85 444,-91 438,-97 432,-97"/>
+<text xml:space="preserve" text-anchor="middle" x="417" y="-74.75" font-family="Helvetica,sans-Serif" font-size="10.00">led_on 3</text>
+</g>
+<g class="m-edge">
+<title>n8&#45;&gt;n13</title>
+<path d="M338.04,-121.58C353.39,-113.87 370.47,-105.17 386,-97 387.2,-96.37 388.41,-95.73 389.64,-95.07"/>
+</g>
+<g class="m-node orchard-leaf m-flat">
+<title>n11</title>
+<ellipse cx="295" cy="-18" rx="27" ry="18"/>
+<text xml:space="preserve" text-anchor="middle" x="295" y="-13.75" font-family="Helvetica,sans-Serif" font-size="10.00">button 2</text>
+</g>
+<g class="m-edge">
+<title>n10&#45;&gt;n11</title>
+<path d="M292.18,-60.62C292.69,-53 293.3,-44.09 293.82,-36.46"/>
+</g>
+</g>
+</svg>
+<figcaption>Simple tree</figcaption></figure><p>In an usual development cycle for AI there are two sides:</p><ul><li>Designer: they design how the agent (Robot, NPC, Automa, etc..) is supposed to behave. Their focus is on the big picture, not on how the AI is implemented via code.</li><li>Programmer: they possess the technical knowledge to implement the desired behavior.</li></ul><figure class="m-figure"><img src="feedback_loop.png" alt="Image" /><figcaption>Usual development process</figcaption></figure><p>Orchard allow the programmer to create an efficient programming workflow for the designer: given the list of implemented leaves it&#x27;s possible to recreate the tree illustrated above via JSON:</p><pre class="m-code"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;comment&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Same tree as examples/posix/tree.json. Earlier branches win, re-checked every tick.&quot;</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">&quot;root&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;reactive_fallback&quot;</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;reactive_sequence&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;condition&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;button&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">},</span>
-<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_on&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span>
-<span class="w">      </span><span class="p">]},</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_off&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;comment&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Hold button 0: LED 1 blinks fast&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;reactive_sequence&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;condition&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;button&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sequence&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">              </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_on&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">},</span>
+<span class="w">              </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;wait&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">},</span>
+<span class="w">              </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_off&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">},</span>
+<span class="w">              </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;wait&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">]</span>
+<span class="w">          </span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;comment&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Hold button 1 (but not button 2): LEDs 2 and 3 on&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;reactive_sequence&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;condition&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;button&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;invert&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;condition&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;button&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">}]</span>
+<span class="w">          </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_on&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">},</span>
+<span class="w">          </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_on&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="p">]</span>
+<span class="w">      </span><span class="p">}</span>
 <span class="w">    </span><span class="p">]</span>
 <span class="w">  </span><span class="p">}</span>
-<span class="p">}</span></pre><section id="autotoc_md1_1s1"><section id="autotoc_md1"><h3><a href="#autotoc_md1">Properties</a></h3><ul><li><strong>No heap.</strong> Nodes live in a pool that the application allocates, 28 bytes each on 32-bit targets (32 with the 64-bit clock). RAM use is the pool, one 40-byte tree structure and, only while loading, the file buffer.</li><li><strong>Small, portable core.</strong> C99, depending only on the freestanding headers and <code>&lt;string.h&gt;</code>. The OS is reached through two functions, a monotonic clock and a file read, and both are optional. From C++, <code><a href="orchard_8hpp.html" class="m-doc">orchard.hpp</a></code> checks trees at compile time.</li><li><strong>Errors at load time, not at run time.</strong> Unknown node types, unknown leaf names and malformed trees are rejected with a line, a column and a message. Leaf names are resolved to function pointers once, so a tick never compares strings.</li><li><strong>JSON or C.</strong> Load trees from a file at run time, or build fixed ones in C with the same checks, and leave the JSON parser out of the image.</li><li><strong>Bounded stack.</strong> Parsing recursion is capped at 24 levels of nesting, ticking recursion is the depth of the tree.</li><li><strong>Observable.</strong> Every node keeps the status of its last tick. Print it as text or, on Zephyr, read it live from a host over MCUmgr (SMP).</li><li><strong>Platforms.</strong> Zephyr, as a module using the native kernel and file system APIs, and POSIX.1-2008, tested on Linux and on QNX SDP 8.0.</li></ul></section></section><section id="autotoc_md2_1s1"><section id="autotoc_md2"><h3><a href="#autotoc_md2">Getting started</a></h3><ul><li><a href="md_docs_2introduction.html" class="m-doc">Introduction</a>: repository layout, node types, a minimal program, and building for Zephyr and POSIX</li><li><a href="md_docs_2README.html" class="m-doc">Documentation</a>: tree format, C API, platforms, serialization formats and the SMP group. An HTML and PDF version with the API reference is built with Doxygen, see <a href="md_docs_2README.html#docs_README_building-the-documentation" class="m-doc">Building the documentation</a>.</li><li>Examples: <a href="md_examples_2zephyr_2README.html" class="m-doc">examples/<wbr />zephyr</a> (Raspberry Pi Pico and STM32 blue pill, buttons and LEDs), <a href="md_examples_2posix_2README.html" class="m-doc">examples/<wbr />posix</a> (the same tree in a terminal) and <a href="md_examples_2cpp_2README.html" class="m-doc">examples/<wbr />cpp</a> (the same tree from C++)</li></ul></section></section><section id="autotoc_md3_1s1"><section id="autotoc_md3"><h3><a href="#autotoc_md3">Background</a></h3><ul><li>Michele Colledanchise and Petter Ögren, <a href="https://arxiv.org/abs/1709.00084">Behavior Trees in Robotics and AI: An Introduction</a>. The standard introduction to behavior trees: the node types, why reactive trees suit robots, and how they compare to state machines.</li><li><a href="https://en.wikipedia.org/wiki/Behavior_tree_%28artificial_intelligence,_robotics_and_control%29">Behavior tree (artificial intelligence, robotics and control)</a> on Wikipedia, a shorter overview.</li></ul><p>Orchard&#x27;s <code>sequence</code>, <code>fallback</code> and their reactive variants follow the definitions in the book.</p></section></section><section id="autotoc_md4_1s1"><section id="autotoc_md4"><h3><a href="#autotoc_md4">License</a></h3><p>MIT, see <a href="./LICENSE">LICENSE</a>.</p></section></section><section id="autotoc_md5_1s1"><section id="autotoc_md5"><h3><a href="#autotoc_md5">Credits</a></h3><p>Favicon from <a href="https://github.com/MonadABXY/mona-font/">Mona Font</a> (OFL)</p></section></section>
+<span class="p">}</span></pre><p>This, together with a small footprint and portable design allows for embedding from the smallest 32-bit microcontrollers (via the Zephyr RTOS) to the most common Linux distroes (and other POSIX compliant OS like QNX)</p></section>
       </div>
     </div>
   </div>
@@ -115,7 +274,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-18-gf1d4615, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

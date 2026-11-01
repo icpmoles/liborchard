@@ -25,9 +25,9 @@
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="md_docs_2introduction.html">Introduction</a></li>
-            <li><a href="md_docs_2api.html">C API</a></li>
-            <li><a href="md_docs_2tree-format.html">Tree format</a></li>
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
             <li>
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
@@ -59,7 +59,7 @@
         <h1>
           Platforms
         </h1>
-<p><a name="autotoc_md9"></a></p><section id="docs_porting_what-the-port-is-for"><h2><a href="#docs_porting_what-the-port-is-for">What the port is for</a></h2><p>The core (<code>src/orchard.c</code>, <code>src/orchard_json.c</code>) is C99 and uses only <code>&lt;string.h&gt;</code>, <code>&lt;stdint.h&gt;</code>, <code>&lt;stdbool.h&gt;</code> and <code>&lt;stddef.h&gt;</code>. It never calls the operating system. The two things it needs from one, a clock and a way to read the tree file, are behind <code><a href="orchard__port_8h.html" class="m-doc">orchard_<wbr />port.h</a></code>, the OS abstraction layer. Each OS has one small file that implements it, and a build compiles exactly one of them.</p><figure class="m-figure"><svg class="m-graph" style="width: 46.800rem; height: 27.400rem;" viewBox="0.00 0.00 468.00 274.00">
+<p><a name="autotoc_md5"></a></p><section id="docs_porting_what-the-port-is-for"><h2><a href="#docs_porting_what-the-port-is-for">What the port is for</a></h2><p>The core (<code>src/orchard.c</code>, <code>src/orchard_json.c</code>) is C99 and uses only <code>&lt;string.h&gt;</code>, <code>&lt;stdint.h&gt;</code>, <code>&lt;stdbool.h&gt;</code> and <code>&lt;stddef.h&gt;</code>. It never calls the operating system. The two things it needs from one, a clock and a way to read the tree file, are behind <code><a href="orchard__port_8h.html" class="m-doc">orchard_<wbr />port.h</a></code>, the OS abstraction layer. Each OS has one small file that implements it, and a build compiles exactly one of them.</p><figure class="m-figure"><svg class="m-graph" style="width: 46.800rem; height: 27.400rem;" viewBox="0.00 0.00 468.00 274.00">
 <g transform="scale(1 1) rotate(0) translate(4 269.66)">
 <title>layers</title>
 <g class="m-node orchard-app">
@@ -295,7 +295,7 @@
 </g>
 </g>
 </svg>
-<figcaption>Calls that go through the port while loading and while ticking.</figcaption></figure><ul><li>While <strong>loading</strong>, <code><a href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a" class="m-doc">orchard_<wbr />load_<wbr />json_<wbr />file()</a></code> reads the file through the port into the application&#x27;s buffer, then hands the buffer to the parser. After that the tree lives in the node pool and the file is no longer needed.</li><li>While <strong>ticking</strong>, the core calls the port only for <code>wait</code> nodes, and only through the <code>now_ms</code> pointer that the application passed to <code><a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a></code>. Leaves are called directly, without the port in between.</li></ul><p>Both are optional: pass your own clock to <code><a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a></code> and load with <code><a href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" class="m-doc">orchard_<wbr />load_<wbr />json()</a></code>, and you need no port at all.</p></section><section id="docs_porting_zephyr"><h2><a href="#docs_porting_zephyr">Zephyr</a></h2><p><code>src/port_zephyr.c</code> uses <code>k_uptime_get()</code> with the 64-bit clock or <code>k_uptime_get_32()</code> with the 32-bit one (<a href="md_docs_2api.html#docs_api_clock-width" class="m-doc">Clock width</a>), and the native file system API (<code>fs_open()</code>, <code>fs_read()</code>). It does not need Zephyr&#x27;s POSIX layer.</p><p>Orchard is a Zephyr module: <code>zephyr/module.yml</code> points to <code>zephyr/CMakeLists.txt</code> and <code>zephyr/Kconfig</code>. To use it, either:</p><ul><li><p>list it in your west manifest, so west finds it like any other module:</p><pre class="m-code"><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orchard</span>
+<figcaption>Calls that go through the port while loading and while ticking.</figcaption></figure><ul><li>While <strong>loading</strong>, <code><a href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a" class="m-doc">orchard_<wbr />load_<wbr />json_<wbr />file()</a></code> reads the file through the port into the application&#x27;s buffer, then hands the buffer to the parser. After that the tree lives in the node pool and the file is no longer needed.</li><li>While <strong>ticking</strong>, the core calls the port only for <code>wait</code> nodes, and only through the <code>now_ms</code> pointer that the application passed to <code><a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a></code>. Leaves are called directly, without the port in between.</li></ul><p>Both are optional: pass your own clock to <code><a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a></code> and load with <code><a href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" class="m-doc">orchard_<wbr />load_<wbr />json()</a></code>, and you need no port at all.</p></section><section id="docs_porting_zephyr"><h2><a href="#docs_porting_zephyr">Zephyr</a></h2><p><code>src/port_zephyr.c</code> uses <code>k_uptime_get()</code> with the 64-bit clock or <code>k_uptime_get_32()</code> with the 32-bit one (<a href="md_docs_210__api.html#docs_api_clock-width" class="m-doc">Clock width</a>), and the native file system API (<code>fs_open()</code>, <code>fs_read()</code>). It does not need Zephyr&#x27;s POSIX layer.</p><p>Orchard is a Zephyr module: <code>zephyr/module.yml</code> points to <code>zephyr/CMakeLists.txt</code> and <code>zephyr/Kconfig</code>. To use it, either:</p><ul><li><p>list it in your west manifest, so west finds it like any other module:</p><pre class="m-code"><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orchard</span>
 <span class="w">  </span><span class="nt">remote</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bt_home</span>
 <span class="w">  </span><span class="nt">repo-path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orchard</span>
 <span class="w">  </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">external/orchard</span>
@@ -360,7 +360,7 @@ cmake<span class="w"> </span>--build<span class="w"> </span>build-qnx</pre><p>Us
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-18-gf1d4615, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

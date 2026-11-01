@@ -5,7 +5,7 @@
  * scripts/orchard_tree.py and the figures in docs/figures/. m.css drops the
  * colours Graphviz writes and styles figures by CSS class; every node has one
  * of the classes below. The colours are
- * those docs/tree-format.md names, made readable on m.css's dark theme: on the
+ * those docs/50_tree_format.md names, made readable on m.css's dark theme: on the
  * figure background (#405363), text has a contrast of at least 4.5:1 and
  * outlines at least 3:1 (WCAG AA).
  *

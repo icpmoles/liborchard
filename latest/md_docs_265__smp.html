@@ -25,9 +25,9 @@
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="md_docs_2introduction.html">Introduction</a></li>
-            <li><a href="md_docs_2api.html">C API</a></li>
-            <li><a href="md_docs_2tree-format.html">Tree format</a></li>
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
             <li>
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
@@ -59,7 +59,7 @@
         <h1>
           SMP (MCUmgr) group
         </h1>
-<p><a name="autotoc_md10"></a></p><p>With <code>CONFIG_ORCHARD_MCUMGR=y</code>, orchard registers an MCUmgr group that lets a host read the loaded tree and the status of its last tick, over any SMP transport (USB CDC ACM, UART, Bluetooth, UDP).</p><pre class="m-code"><span class="na">CONFIG_ORCHARD</span><span class="o">=</span><span class="s">y</span>
+<p><a name="autotoc_md6"></a></p><p>With <code>CONFIG_ORCHARD_MCUMGR=y</code>, orchard registers an MCUmgr group that lets a host read the loaded tree and the status of its last tick, over any SMP transport (USB CDC ACM, UART, Bluetooth, UDP).</p><pre class="m-code"><span class="na">CONFIG_ORCHARD</span><span class="o">=</span><span class="s">y</span>
 <span class="na">CONFIG_MCUMGR</span><span class="o">=</span><span class="s">y</span><span class="w">              </span><span class="c1"># plus a transport, e.g. CONFIG_MCUMGR_TRANSPORT_UART</span>
 <span class="na">CONFIG_ORCHARD_MCUMGR</span><span class="o">=</span><span class="s">y</span></pre><p>The application connects its tree once, after <code><a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a></code>:</p><pre class="m-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;orchard/orchard_mgmt.h&gt;</span>
 
@@ -124,7 +124,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-18-gf1d4615, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

@@ -25,9 +25,9 @@
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="md_docs_2introduction.html">Introduction</a></li>
-            <li><a href="md_docs_2api.html">C API</a></li>
-            <li><a href="md_docs_2tree-format.html">Tree format</a></li>
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
             <li>
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
@@ -59,8 +59,8 @@
         <h1>
           POSIX example
         </h1>
-<p><a name="autotoc_md13"></a></p><p>The example tree in a terminal, with three simulated buttons and five simulated LEDs. It runs on Linux and QNX, and shows the file-based workflow: the tree is read from <a href="posix_2tree_8json-example.html" class="m-doc">tree.json</a> when the program starts, and can be reloaded while it runs, so you can edit the tree and see the effect without rebuilding.</p><section id="examples_posix_README_build-and-run"><h2><a href="#examples_posix_README_build-and-run">Build and run</a></h2><p>From the repository root:</p><pre class="m-code">cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build
-./build/orchard_demo<span class="w"> </span>examples/posix/tree.json</pre><p>For QNX, configure with the SDP toolchain instead (see <a href="md_docs_2porting.html#docs_porting_qnx" class="m-doc">docs/<wbr />porting.md</a>).</p></section><section id="examples_posix_README_commands"><h2><a href="#examples_posix_README_commands">Commands</a></h2><p>Type a command and Enter:</p><table class="m-table"><thead><tr><th>input</th><th>effect</th></tr></thead><tbody><tr><td><code>0</code> <code>1</code> <code>2</code></td><td>toggle that button between pressed and released</td></tr><tr><td><code>t</code></td><td>print every node with the status of its last tick</td></tr><tr><td><code>r</code></td><td>reload <code>tree.json</code> (the running tree is halted first)</td></tr><tr><td><code>q</code></td><td>quit</td></tr></tbody></table><p>The LEDs are printed whenever they change, <code>*</code> for on:</p><pre class="m-code">buttons #..  leds .*...</pre></section><section id="examples_posix_README_what-it-does"><h2><a href="#examples_posix_README_what-it-does">What it does</a></h2><ul><li>Hold button 0: LED 1 blinks fast.</li><li>Hold button 1 (but not button 2): LEDs 2 and 3 are on.</li><li>Otherwise: LED 0 blinks slowly.</li></ul><p><a href="md_docs_2tree-format.html#docs_tree_format_worked-example" class="m-doc">docs/<wbr />tree-format.md</a> walks through the tree. After <code>0</code>, the <code>t</code> printout shows the blinking branch running and the idle branch halted:</p><pre class="m-code">* RUNNING reactive_fallback
+<p><a name="autotoc_md9"></a></p><p>The example tree in a terminal, with three simulated buttons and five simulated LEDs. It runs on Linux and QNX, and shows the file-based workflow: the tree is read from <a href="posix_2tree_8json-example.html" class="m-doc">tree.json</a> when the program starts, and can be reloaded while it runs, so you can edit the tree and see the effect without rebuilding.</p><section id="examples_posix_README_build-and-run"><h2><a href="#examples_posix_README_build-and-run">Build and run</a></h2><p>From the repository root:</p><pre class="m-code">cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build
+./build/orchard_demo<span class="w"> </span>examples/posix/tree.json</pre><p>For QNX, configure with the SDP toolchain instead (see <a href="md_docs_260__porting.html#docs_porting_qnx" class="m-doc">docs/60_<wbr />porting.md</a>).</p></section><section id="examples_posix_README_commands"><h2><a href="#examples_posix_README_commands">Commands</a></h2><p>Type a command and Enter:</p><table class="m-table"><thead><tr><th>input</th><th>effect</th></tr></thead><tbody><tr><td><code>0</code> <code>1</code> <code>2</code></td><td>toggle that button between pressed and released</td></tr><tr><td><code>t</code></td><td>print every node with the status of its last tick</td></tr><tr><td><code>r</code></td><td>reload <code>tree.json</code> (the running tree is halted first)</td></tr><tr><td><code>q</code></td><td>quit</td></tr></tbody></table><p>The LEDs are printed whenever they change, <code>*</code> for on:</p><pre class="m-code">buttons #..  leds .*...</pre></section><section id="examples_posix_README_what-it-does"><h2><a href="#examples_posix_README_what-it-does">What it does</a></h2><ul><li>Hold button 0: LED 1 blinks fast.</li><li>Hold button 1 (but not button 2): LEDs 2 and 3 are on.</li><li>Otherwise: LED 0 blinks slowly.</li></ul><p><a href="md_docs_250__tree__format.html#docs_tree_format_worked-example" class="m-doc">docs/50_<wbr />tree_<wbr />format.md</a> walks through the tree. After <code>0</code>, the <code>t</code> printout shows the blinking branch running and the idle branch halted:</p><pre class="m-code">* RUNNING reactive_fallback
 * RUNNING   reactive_sequence
 * SUCCESS     condition button 0
 * RUNNING     sequence
@@ -110,7 +110,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-18-gf1d4615, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

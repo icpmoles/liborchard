@@ -25,9 +25,9 @@
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="md_docs_2introduction.html">Introduction</a></li>
-            <li><a href="md_docs_2api.html">C API</a></li>
-            <li><a href="md_docs_2tree-format.html">Tree format</a></li>
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
             <li>
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
@@ -59,7 +59,7 @@
         <h1>
           C++ example
         </h1>
-<p><a name="autotoc_md14"></a></p><p>The example tree driving a simulated board from C++14, through <code><a href="orchard_8hpp.html" class="m-doc">orchard/<wbr />orchard.hpp</a></code>: member functions as leaves, a <code>Tree&lt;64&gt;</code> that owns its pool, and the example tree either loaded from its JSON file or compiled into the program.</p><section id="examples_cpp_README_build-and-run"><h2><a href="#examples_cpp_README_build-and-run">Build and run</a></h2><p>From the repository root, with a C++ compiler installed:</p><pre class="m-code">cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build
+<p><a name="autotoc_md10"></a></p><p>The example tree driving a simulated board from C++14, through <code><a href="orchard_8hpp.html" class="m-doc">orchard/<wbr />orchard.hpp</a></code>: member functions as leaves, a <code>Tree&lt;64&gt;</code> that owns its pool, and the example tree either loaded from its JSON file or compiled into the program.</p><section id="examples_cpp_README_build-and-run"><h2><a href="#examples_cpp_README_build-and-run">Build and run</a></h2><p>From the repository root, with a C++ compiler installed:</p><pre class="m-code">cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cmake<span class="w"> </span>--build<span class="w"> </span>build
 ./build/orchard_cpp_demo<span class="w"> </span>examples/posix/tree.json<span class="w">   </span><span class="c1"># the tree from its file</span>
 ./build/orchard_cpp_demo<span class="w"> </span>--code<span class="w">                     </span><span class="c1"># the same tree, built by the compiler</span>
 ctest<span class="w"> </span>--test-dir<span class="w"> </span>build</pre><p>CMake builds this example only when it finds a C++ compiler, so a C-only toolchain still builds the library and the C examples. <code>ctest</code> runs it both ways as tests. Both print the same timeline.</p><p>The program does not read the keyboard. It plays a fixed timeline of button presses on a simulated clock, so a run takes no time and always prints the same output:</p><pre class="m-code">1200 ms  button 0 pressed
@@ -80,7 +80,7 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build</pre><p>CMa
 <span class="w">    </span><span class="n">reactive_fallback</span><span class="p">(</span>
 <span class="w">        </span><span class="n">reactive_sequence</span><span class="p">(</span><span class="n">condition</span><span class="p">(</span><span class="s">&quot;button&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
 <span class="w">                  </span><span class="n">sequence</span><span class="p">(</span><span class="n">action</span><span class="p">(</span><span class="s">&quot;led_on&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">wait</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span><span class="w"> </span><span class="n">action</span><span class="p">(</span><span class="s">&quot;led_off&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">wait</span><span class="p">(</span><span class="mi">100</span><span class="p">))),</span>
-<span class="w">        </span><span class="p">...));</span></pre><p><strong>A custom clock.</strong> The tree takes any <code><a href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" class="m-doc">orchard_<wbr />time_<wbr />t</a> (*)(void)</code> as the clock for <code>wait</code> nodes. The example passes a function that reads the simulated time, so a 500 ms wait takes 50 iterations of the loop and no real time. On a real target, leave the default, <code><a href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" class="m-doc">orchard_<wbr />port_<wbr />now_<wbr />ms</a></code>.</p><p><strong>No heap.</strong> The pool is inside the <code>Tree</code>, and the <code>Tree</code>, the <code>Board</code> and the file buffer are globals. <code>Tree</code>&#x27;s constructor is <code>constexpr</code>, so they are initialized by the compiler, with no code at startup.</p><p>See <a href="md_docs_2api.html#docs_api_using-from-c" class="m-doc">Using from C++</a> for the whole interface.</p></section>
+<span class="w">        </span><span class="p">...));</span></pre><p><strong>A custom clock.</strong> The tree takes any <code><a href="orchard_8h.html#a766e4acba421cd627e611e28c0eb34dd" class="m-doc">orchard_<wbr />time_<wbr />t</a> (*)(void)</code> as the clock for <code>wait</code> nodes. The example passes a function that reads the simulated time, so a 500 ms wait takes 50 iterations of the loop and no real time. On a real target, leave the default, <code><a href="orchard__port_8h.html#a312b2b694c3cbce6e1ad7b09b91ec961" class="m-doc">orchard_<wbr />port_<wbr />now_<wbr />ms</a></code>.</p><p><strong>No heap.</strong> The pool is inside the <code>Tree</code>, and the <code>Tree</code>, the <code>Board</code> and the file buffer are globals. <code>Tree</code>&#x27;s constructor is <code>constexpr</code>, so they are initialized by the compiler, with no code at startup.</p><p>See <a href="md_docs_210__api.html#docs_api_using-from-c" class="m-doc">Using from C++</a> for the whole interface.</p></section>
       </div>
     </div>
   </div>
@@ -125,7 +125,7 @@ ctest<span class="w"> </span>--test-dir<span class="w"> </span>build</pre><p>CMa
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-18-gf1d4615, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

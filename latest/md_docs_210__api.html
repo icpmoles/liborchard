@@ -25,9 +25,9 @@
       <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
         <div class="m-row">
           <ol class="m-col-t-6 m-col-m-none">
-            <li><a href="md_docs_2introduction.html">Introduction</a></li>
-            <li><a href="md_docs_2api.html" id="m-navbar-current">C API</a></li>
-            <li><a href="md_docs_2tree-format.html">Tree format</a></li>
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html" id="m-navbar-current">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
             <li>
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
@@ -59,7 +59,7 @@
         <h1>
           C API
         </h1>
-<p><a name="autotoc_md8"></a></p><p>Headers:</p><ul><li><code><a href="orchard_8h.html" class="m-doc">orchard/<wbr />orchard.h</a></code>: tree, nodes, tick and halt (needed by everything)</li><li><code><a href="orchard__json_8h.html" class="m-doc">orchard/orchard_<wbr />json.h</a></code>: <code><a href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" class="m-doc">orchard_<wbr />load_<wbr />json()</a></code> from a buffer in memory</li><li><code><a href="orchard__build_8h.html" class="m-doc">orchard/orchard_<wbr />build.h</a></code>: build a tree in C instead of loading JSON</li><li><code><a href="orchard__port_8h.html" class="m-doc">orchard/orchard_<wbr />port.h</a></code>: clock and <code><a href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a" class="m-doc">orchard_<wbr />load_<wbr />json_<wbr />file()</a></code>, implemented per platform</li><li><code><a href="orchard__report_8h.html" class="m-doc">orchard/orchard_<wbr />report.h</a></code>: walk the tree, read each node&#x27;s last status, print it</li><li><code><a href="orchard__mgmt_8h.html" class="m-doc">orchard/orchard_<wbr />mgmt.h</a></code>: Zephyr only, serve the tree over SMP (<a href="md_docs_2smp.html" class="m-doc">smp.md</a>)</li><li><code><a href="orchard_8hpp.html" class="m-doc">orchard/<wbr />orchard.hpp</a></code>: C++14 interface, trees checked by the compiler (<a href="#docs_api_using-from-c" class="m-doc">Using from C++</a>)</li></ul><section id="docs_api_setting-up-a-tree"><h2><a href="#docs_api_setting-up-a-tree">Setting up a tree</a></h2><pre class="m-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;orchard/orchard.h&gt;</span>
+<p><a name="autotoc_md3"></a></p><p>Headers:</p><ul><li><code><a href="orchard_8h.html" class="m-doc">orchard/<wbr />orchard.h</a></code>: tree, nodes, tick and halt (needed by everything)</li><li><code><a href="orchard__json_8h.html" class="m-doc">orchard/orchard_<wbr />json.h</a></code>: <code><a href="orchard__json_8h.html#aaccd4e78589d5b43904590342d44c2f0" class="m-doc">orchard_<wbr />load_<wbr />json()</a></code> from a buffer in memory</li><li><code><a href="orchard__build_8h.html" class="m-doc">orchard/orchard_<wbr />build.h</a></code>: build a tree in C instead of loading JSON</li><li><code><a href="orchard__port_8h.html" class="m-doc">orchard/orchard_<wbr />port.h</a></code>: clock and <code><a href="orchard__port_8h.html#a6e98fbb2ea796925da82bf5553084a0a" class="m-doc">orchard_<wbr />load_<wbr />json_<wbr />file()</a></code>, implemented per platform</li><li><code><a href="orchard__report_8h.html" class="m-doc">orchard/orchard_<wbr />report.h</a></code>: walk the tree, read each node&#x27;s last status, print it</li><li><code><a href="orchard__mgmt_8h.html" class="m-doc">orchard/orchard_<wbr />mgmt.h</a></code>: Zephyr only, serve the tree over SMP (<a href="md_docs_265__smp.html" class="m-doc">65_<wbr />smp.md</a>)</li><li><code><a href="orchard_8hpp.html" class="m-doc">orchard/<wbr />orchard.hpp</a></code>: C++14 interface, trees checked by the compiler (<a href="#docs_api_using-from-c" class="m-doc">Using from C++</a>)</li></ul><section id="docs_api_setting-up-a-tree"><h2><a href="#docs_api_setting-up-a-tree">Setting up a tree</a></h2><pre class="m-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;orchard/orchard.h&gt;</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;orchard/orchard_port.h&gt;</span>
 
 <span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_leaf_def</span><span class="w"> </span><span class="n">leaves</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
@@ -281,7 +281,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-18-gf1d4615, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>
