@@ -41,7 +41,7 @@ config ORCHARD_MCUMGR
 	help
 	  SMP commands to read the loaded tree, the status of its last tick,
 	  and to ask the application to reload it. The application connects
-	  its tree with orchard_mgmt_attach(). Protocol in docs/smp.md.
+	  its tree with orchard_mgmt_attach(). Protocol in docs/65_smp.md.
 
 if ORCHARD_MCUMGR
 

@@ -171,7 +171,7 @@ static void tick_thread(void *p1, void *p2, void *p3)
 	}
 }
 
-/* Leaves run in the thread that ticks, as docs/api.md says */
+/* Leaves run in the thread that ticks, as docs/10_api.md says */
 ZTEST(orchard_kernel, test_tree_ticks_in_its_own_thread)
 {
 	static K_THREAD_STACK_DEFINE(stack, 2048);

@@ -7,7 +7,7 @@ Headers:
 - `orchard/orchard_build.h`: build a tree in C instead of loading JSON
 - `orchard/orchard_port.h`: clock and `orchard_load_json_file()`, implemented per platform
 - `orchard/orchard_report.h`: walk the tree, read each node's last status, print it
-- `orchard/orchard_mgmt.h`: Zephyr only, serve the tree over SMP ([smp.md](smp.md))
+- `orchard/orchard_mgmt.h`: Zephyr only, serve the tree over SMP ([65_smp.md](65_smp.md))
 - `orchard/orchard.hpp`: C++14 interface, trees checked by the compiler
   ([Using from C++](#using-from-c))
 

@@ -1,0 +1,37 @@
+{
+  "comment": "Same tree as examples/posix/tree.json. Earlier branches win, re-checked every tick.",
+  "root": {
+    "type": "reactive_fallback",
+    "children": [
+      {
+        "comment": "Hold button 0: LED 1 blinks fast",
+        "type": "reactive_sequence",
+        "children": [
+          { "type": "condition", "name": "button", "arg": 0 },
+          {
+            "type": "sequence",
+            "children": [
+              { "type": "action", "name": "led_on", "arg": 1 },
+              { "type": "wait", "ms": 100 },
+              { "type": "action", "name": "led_off", "arg": 1 },
+              { "type": "wait", "ms": 100 }
+            ]
+          }
+        ]
+      },
+      {
+        "comment": "Hold button 1 (but not button 2): LEDs 2 and 3 on",
+        "type": "reactive_sequence",
+        "children": [
+          { "type": "condition", "name": "button", "arg": 1 },
+          {
+            "type": "invert",
+            "children": [{ "type": "condition", "name": "button", "arg": 2 }]
+          },
+          { "type": "action", "name": "led_on", "arg": 2 },
+          { "type": "action", "name": "led_on", "arg": 3 }
+        ]
+      }
+    ]
+  }
+}

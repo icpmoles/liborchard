@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 #
 # API and user documentation. Build it with docs/build-docs.sh, or in the
-# container described by docker/docs/Dockerfile (see docs/README.md). Only the
+# container described by docker/docs/Dockerfile (see docs/99_index.md). Only the
 # settings that differ from Doxygen's defaults are listed here.
 #
 # Doxygen writes XML, which m.css (external/m.css) turns into the HTML, and
@@ -35,9 +35,7 @@ WARN_IF_UNDOCUMENTED   = YES
 WARN_NO_PARAMDOC       = NO
 WARN_AS_ERROR          = NO
 
-INPUT                  = README.md \
-                         docs/README.md \
-                         docs/introduction.md \
+INPUT                  = docs/00_intro.md \
                          docs \
                          examples/zephyr/README.md \
                          examples/posix/README.md \
@@ -49,13 +47,15 @@ INPUT                  = README.md \
                          docker/tests/README.md \
                          changelogs.md \
                          include/orchard
+
 FILE_PATTERNS          = *.h *.hpp *.md *.dox
 RECURSIVE              = NO
-USE_MDFILE_AS_MAINPAGE = ./README.md
-# docs/README.md is a page of its own, not the documentation of the docs/ directory
+USE_MDFILE_AS_MAINPAGE = docs/00_intro.md
+# The README.md files are pages of their own, not the documentation of their directories
 IMPLICIT_DIR_DOCS      = NO
-EXAMPLE_PATH           = examples
-IMAGE_PATH             = docs
+EXAMPLE_PATH           = examples \
+                         docs
+IMAGE_PATH             = docs/figures
 
 ENABLE_PREPROCESSING   = YES
 MACRO_EXPANSION        = NO

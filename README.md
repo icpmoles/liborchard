@@ -55,11 +55,11 @@ device behaves differently, without rebuilding the firmware.
 
 ### Getting started
 
-- [Introduction](docs/introduction.md): repository layout, node types, a minimal
+- [Introduction](docs/05_introduction.md): repository layout, node types, a minimal
   program, and building for Zephyr and POSIX
-- [Documentation](docs/README.md): tree format, C API, platforms, serialization formats
+- [Documentation](docs/99_index.md): tree format, C API, platforms, serialization formats
   and the SMP group. An HTML and PDF version with the API reference is built with
-  Doxygen, see [Building the documentation](docs/README.md#building-the-documentation).
+  Doxygen, see [Building the documentation](docs/99_index.md#building-the-documentation).
 - Examples: [examples/zephyr](examples/zephyr) (Raspberry Pi Pico and STM32 blue pill, buttons and LEDs),
   [examples/posix](examples/posix) (the same tree in a terminal) and
   [examples/cpp](examples/cpp) (the same tree from C++)

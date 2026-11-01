@@ -9,7 +9,7 @@
 #   index.html   redirects to latest/
 #   sitemap.xml  every page and PDF of the branch, if gophermap is installed
 #
-# Build the docs first (docs/README.md), then from the repository root:
+# Build the docs first (docs/99_index.md), then from the repository root:
 #
 #   scripts/publish-docs.sh          # commit to the docs branch
 #   scripts/publish-docs.sh --push   # commit and push it
@@ -43,7 +43,7 @@ version=$(git describe --tags --always --dirty)
 tag=$(git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null || true)
 
 if [ ! -f public/index.html ]; then
-	echo "public/index.html missing: build the docs first (docs/README.md)" >&2
+	echo "public/index.html missing: build the docs first (docs/99_index.md)" >&2
 	exit 1
 fi
 if [ -n "$tag" ] && [ "$version" != "$tag" ]; then

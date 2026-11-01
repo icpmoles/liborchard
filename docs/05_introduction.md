@@ -2,7 +2,7 @@
 
 This page is a quick tour: what is in the repository, the node types, a minimal program,
 and how to build for Zephyr and POSIX. The other pages go into detail
-(see the [documentation index](README.md)).
+(see the [documentation index](99_index.md)).
 
 ## Repository layout
 
@@ -29,7 +29,7 @@ docs/                             tree format, C API, platforms, formats, SMP
 
 The core files (`orchard.c`, `orchard_json.c`) depend only on `<string.h>`.
 `orchard_report.c` adds `snprintf()` for the text printout. The port files are
-optional helpers, see [Platforms](porting.md).
+optional helpers, see [Platforms](60_porting.md).
 
 ## Node types
 
@@ -45,7 +45,7 @@ optional helpers, see [Platforms](porting.md).
 
 When a reactive node moves to an earlier child, it halts the child that was
 running before: that child's subtree starts over the next time it runs. The
-[tree format](tree-format.md) describes every type in detail.
+[tree format](50_tree_format.md) describes every type in detail.
 
 ## Usage
 
@@ -73,12 +73,12 @@ for (;;) {
 Leaf names are resolved when the tree is loaded, so an unknown name is a load
 error and not a runtime failure. The loader keeps no strings: the file buffer
 can be reused once loading returns. On a Cortex-M a node is 28 bytes (32 with the
-64-bit clock, see [Clock width](api.md#clock-width)). The
-[C API](api.md) page covers leaves, halting, reporting and threads.
+64-bit clock, see [Clock width](10_api.md#clock-width)). The
+[C API](10_api.md) page covers leaves, halting, reporting and threads.
 
 From C++, `orchard.hpp` writes the same tree as nested calls that the compiler checks:
 a misspelled leaf name or a negative wait does not build, and loading cannot fail. See
-[Using from C++](api.md#using-from-c).
+[Using from C++](10_api.md#using-from-c).
 
 ```cpp
 using namespace orchard;
@@ -104,7 +104,7 @@ root = orchard_new_reactive_fallback(&b,
 orchard_build_end(&b, root);
 ```
 
-See [Building a tree in code](api.md#building-a-tree-in-code).
+See [Building a tree in code](10_api.md#building-a-tree-in-code).
 
 ## Zephyr
 
@@ -114,7 +114,7 @@ west manifest, Zephyr picks it up automatically. Enable it with:
 ```ini
 CONFIG_ORCHARD=y
 CONFIG_FILE_SYSTEM=y     # only for orchard_load_json_file()
-CONFIG_ORCHARD_MCUMGR=y  # optional: tree status over SMP, see smp.md
+CONFIG_ORCHARD_MCUMGR=y  # optional: tree status over SMP, see 65_smp.md
 ```
 
 See [examples/zephyr](../examples/zephyr) for a GPIO/PWM-LED example:

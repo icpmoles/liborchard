@@ -35,7 +35,7 @@ struct Io {
 /*
  * Leaves registered under these names:
  *   button n      SUCCESS while button n is held
- *   click n       RUNNING until button n is pressed and released (docs/api.md)
+ *   click n       RUNNING until button n is pressed and released (docs/10_api.md)
  *   hold n        RUNNING while button n is held, else SUCCESS
  *   led_on/off/toggle n
  *   count         counts calls, SUCCESS

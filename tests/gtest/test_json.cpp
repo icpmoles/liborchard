@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  *
  * The JSON loader: what it accepts, and the message and position of every
- * error in the table of docs/tree-format.md.
+ * error in the table of docs/50_tree_format.md.
  */
 
 #include <climits>

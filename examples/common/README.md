@@ -41,7 +41,7 @@ orchard_new_reactive_sequence(b,
 
 `example_tree_build()` returns 0, or -1 with the reason in `b->err`. It is the only
 result to check: a call that fails makes the calls around it fail too.
-[Building a tree in code](../../docs/api.md#building-a-tree-in-code) describes the API.
+[Building a tree in code](../../docs/10_api.md#building-a-tree-in-code) describes the API.
 
 The leaf names (`button`, `led_on`, ...) must be registered by the application. Both
 examples register the same four, so the same tree works on both.

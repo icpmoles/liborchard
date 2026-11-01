@@ -49,7 +49,7 @@ The figures below show small trees over a few ticks, one panel per tick:
 
 Most of them use two leaves: the condition `button` (SUCCESS while the button is held)
 and the action `click`, which stays RUNNING until its button has been pressed and
-released. `click` is the multi-tick leaf in the [C API](api.md#writing-leaves). The
+released. `click` is the multi-tick leaf in the [C API](10_api.md#writing-leaves). The
 figures are drawn from the files in `docs/figures/nodes/` and were checked against the
 runtime.
 
@@ -180,7 +180,7 @@ SUCCESS on the first tick after that.
   end.
 - A wait can run across the 49.7-day wrap of the 32-bit clock, as long as the tree is
   ticked at least once in that time. The 64-bit clock does not wrap
-  ([Clock width](api.md#clock-width) explains both).
+  ([Clock width](10_api.md#clock-width) explains both).
 
 ```json
 { "type": "wait", "ms": 500 }
@@ -201,7 +201,7 @@ exist so the tree says what you mean:
 An action that takes several ticks returns RUNNING and keeps its progress in its
 storage, which is cleared whenever the node starts again or is halted. Keep each call
 short: leaves run in the ticking thread, and a leaf that blocks delays the whole tree.
-[Writing leaves](api.md#writing-leaves) shows both kinds in C.
+[Writing leaves](10_api.md#writing-leaves) shows both kinds in C.
 
 ```json
 { "type": "condition", "name": "button", "arg": 0 }

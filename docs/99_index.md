@@ -1,18 +1,18 @@
 # Orchard documentation
 
-- [Introduction](introduction.md): repository layout, node types, a minimal program, quick start
-- [Tree format](tree-format.md): the JSON file, every node type, how ticks flow, and
+- [Introduction](05_introduction.md): repository layout, node types, a minimal program, quick start
+- [Tree format](50_tree_format.md): the JSON file, every node type, how ticks flow, and
   drawing a tree file (script and Sphinx directive)
-- [C API](api.md): setting up a tree, building one in code, writing leaves, ticking,
+- [C API](10_api.md): setting up a tree, building one in code, writing leaves, ticking,
   reporting status
-- [Platforms](porting.md): Zephyr, POSIX (Linux, QNX), and adding a new port
-- [SMP group](smp.md): read the tree and its live status from a host over MCUmgr
+- [Platforms](60_porting.md): Zephyr, POSIX (Linux, QNX), and adding a new port
+- [SMP group](65_smp.md): read the tree and its live status from a host over MCUmgr
 
 ## Examples
 
 All the examples run the same tree: hold button 0 and LED 1 blinks fast, hold button 1
 (but not button 2) and LEDs 2 and 3 turn on, otherwise LED 0 blinks slowly as a
-heartbeat. The [worked example](tree-format.md#worked-example) explains it tick by tick.
+heartbeat. The [worked example](50_tree_format.md#worked-example) explains it tick by tick.
 
 - [examples/zephyr](../examples/zephyr/README.md): on a Raspberry Pi Pico, buttons on GPIO
   and LEDs on PWM or GPIO, with the tree compiled into the image and a shell to simulate buttons
@@ -29,7 +29,7 @@ heartbeat. The [worked example](tree-format.md#worked-example) explains it tick 
 Two suites, both run by `scripts/run-tests.sh` ([scripts](../scripts/README.md#run-testssh)):
 
 - **GoogleTest** ([tests/gtest](../tests/gtest)) calls the C API from C++: every node type
-  tick by tick, including the scenarios drawn in [Node types](tree-format.md#node-types),
+  tick by tick, including the scenarios drawn in [Node types](50_tree_format.md#node-types),
   every loader error with its line and column, the builder, reporting, the POSIX port and
   the C++ interface. Next to it, [tests/compile_fail](../tests/compile_fail) holds trees
   that must not compile, each with the error the compiler must give.
@@ -83,9 +83,9 @@ the HTML through CSS classes that `scripts/orchard_tree.py` sets and
 `docs/mcss-figures.css` styles.
 
 Every Markdown page goes through `scripts/doxygen_orchard.py` before Doxygen reads it.
-It draws `\orchardtree` lines as figures (see [Drawing a tree](tree-format.md#drawing-a-tree)),
+It draws `\orchardtree` lines as figures (see [Drawing a tree](50_tree_format.md#drawing-a-tree)),
 and fixes links that work in the repository but not in Doxygen's output: links to a
-section of another page (`api.md#building-a-tree-in-code`), to an example folder (its
+section of another page (`10_api.md#building-a-tree-in-code`), to an example folder (its
 README) and to an example source file (its page, linked from the example READMEs). Links to other files
 of the repository have no page in the output, so they become code text there. So keep
 writing plain Markdown links. Lines inside code blocks are left alone.

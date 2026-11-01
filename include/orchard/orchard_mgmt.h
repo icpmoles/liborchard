@@ -7,7 +7,7 @@
  * @brief MCUmgr (SMP) group for the tree status (Zephyr only).
  *
  * Needs CONFIG_ORCHARD_MCUMGR. Lets a host read the tree and the status of
- * its last tick. See docs/smp.md for the protocol.
+ * its last tick. See docs/65_smp.md for the protocol.
  */
 
 #ifndef ORCHARD_ORCHARD_MGMT_H_

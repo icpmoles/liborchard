@@ -6,7 +6,7 @@ so the example needs no file system.
 
 ## Build and flash
 
-From a west workspace that includes orchard (see [docs/porting.md](../../docs/porting.md)):
+From a west workspace that includes orchard (see [docs/60_porting.md](../../docs/60_porting.md)):
 
 ```sh
 west build -b rpi_pico external/orchard/examples/zephyr
@@ -67,7 +67,7 @@ exist. Add `boards/<board>.overlay` for them.
 - Hold button 1 (but not button 2): LEDs 2 and 3 are on.
 - Otherwise: LED 0 blinks slowly.
 
-[docs/tree-format.md](../../docs/tree-format.md#worked-example) walks through the tree.
+[docs/50_tree_format.md](../../docs/50_tree_format.md#worked-example) walks through the tree.
 
 ## Shell
 
@@ -90,7 +90,7 @@ builds the same tree with `orchard_build.h`, from
 [examples/common/example_tree.c](../common/example_tree.c), shared with the POSIX
 example. `tree.json` is then not compiled in, and since nothing calls the JSON loader the
 linker drops it: the image is about 3 KB smaller. The behavior and the shell are the
-same. See [Building a tree in code](../../docs/api.md#building-a-tree-in-code).
+same. See [Building a tree in code](../../docs/10_api.md#building-a-tree-in-code).
 
 ## Loading from a file instead
 

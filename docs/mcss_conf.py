@@ -27,9 +27,9 @@ STYLESHEETS = [
 # copies the PDF next to the HTML. m.css has no index of example files: the
 # example READMEs link to them, so the Examples menu lists the READMEs.
 LINKS_NAVBAR1 = [
-    (None, "md_docs_2introduction", []),
-    (None, "md_docs_2api", []),
-    (None, "md_docs_2tree-format", []),
+    (None, "md_docs_205__introduction", []),
+    (None, "md_docs_210__api", []),
+    (None, "md_docs_250__tree__format", []),
     ('<a href="md_examples_2zephyr_2README.html">Examples</a>', [
         (None, "md_examples_2zephyr_2README"),
         (None, "md_examples_2posix_2README"),

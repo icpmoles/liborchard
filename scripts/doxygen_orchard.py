@@ -73,7 +73,7 @@ EXAMPLE_PATH = "examples"
 # Copied into public/ by docs/build-docs.sh, so links to them work
 PUBLISHED = ("LICENSE",)
 # Same as USE_MDFILE_AS_MAINPAGE in the Doxyfile: Doxygen's page "index"
-MAIN_PAGE = "README.md"
+MAIN_PAGE = "docs/00_intro.md"
 
 
 def expand(page, line_no, path, caption):
@@ -89,9 +89,15 @@ def expand(page, line_no, path, caption):
 
 
 def page_id(path):
-    """Prefix for the section ids of a page, from its path: docs/api.md -> docs_api."""
+    """Prefix for the section ids of a page, from its path: docs/10_api.md -> docs_api.
+
+    The number that orders the pages is left out: m.css reads _1 in an id as
+    the start of the anchor, and the ids stay the same when pages are renumbered.
+    """
     rel = os.path.relpath(os.path.abspath(path))
-    return re.sub(r"[^A-Za-z0-9]", "_", os.path.splitext(rel)[0])
+    head, name = os.path.split(os.path.splitext(rel)[0])
+    name = re.sub(r"^\d+_", "", name)
+    return re.sub(r"[^A-Za-z0-9]", "_", os.path.join(head, name))
 
 
 def slug(title):
@@ -193,7 +199,7 @@ def main():
     page = sys.argv[1]
     prefix = page_id(page)
     # Doxygen rejects heading ids on the main page (USE_MDFILE_AS_MAINPAGE)
-    seen = None if prefix == "README" else {}
+    seen = None if prefix == page_id(MAIN_PAGE) else {}
     fence = None
     with open(page, encoding="utf-8") as f:
         for line_no, line in enumerate(f, 1):

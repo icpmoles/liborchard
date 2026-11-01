@@ -85,4 +85,4 @@ takes 50 iterations of the loop and no real time. On a real target, leave the de
 are globals. `Tree`'s constructor is `constexpr`, so they are initialized by the compiler,
 with no code at startup.
 
-See [Using from C++](../../docs/api.md#using-from-c) for the whole interface.
+See [Using from C++](../../docs/10_api.md#using-from-c) for the whole interface.

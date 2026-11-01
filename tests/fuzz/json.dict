@@ -1,4 +1,4 @@
-# libFuzzer dictionary: the tree format's keys and node types (docs/tree-format.md)
+# libFuzzer dictionary: the tree format's keys and node types (docs/50_tree_format.md)
 "{"
 "}"
 "["

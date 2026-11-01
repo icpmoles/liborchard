@@ -20,7 +20,7 @@ Results are in the working tree: the CMake builds and `ctest` logs in `build/tes
 `build/tests-time32` (the same suite with a 32-bit clock), and
 twister's logs and reports (`twister.json`, JUnit XML) in `build/twister`. The tests
 themselves are described in [scripts](../../scripts/README.md#run-testssh) and
-[Running the tests](../../docs/README.md#running-the-tests).
+[Running the tests](../../docs/99_index.md#running-the-tests).
 
 ## GoogleTest only
 

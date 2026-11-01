@@ -37,7 +37,7 @@ Both are optional: pass your own clock to `orchard_init()` and load with
 ## Zephyr
 
 `src/port_zephyr.c` uses `k_uptime_get()` with the 64-bit clock or `k_uptime_get_32()`
-with the 32-bit one ([Clock width](api.md#clock-width)), and the native file system API
+with the 32-bit one ([Clock width](10_api.md#clock-width)), and the native file system API
 (`fs_open()`, `fs_read()`). It does not need Zephyr's POSIX layer.
 
 Orchard is a Zephyr module: `zephyr/module.yml` points to `zephyr/CMakeLists.txt` and

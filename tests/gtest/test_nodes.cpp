@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * How each node type ticks, as described in docs/tree-format.md. The
+ * How each node type ticks, as described in docs/50_tree_format.md. The
  * scenarios drawn in docs/figures/nodes/ are repeated here tick by tick.
  */
 
@@ -276,7 +276,7 @@ TEST_F(NodeTest, WaitOfZeroSucceedsAtOnce)
 	EXPECT_EQ(tick(), ORCHARD_SUCCESS);
 }
 
-/* The sizes given in README.md and docs/api.md */
+/* The sizes given in README.md and docs/10_api.md */
 TEST(Layout, NodeAndTreeSizes)
 {
 	if (sizeof(void *) == 4) {

@@ -28,7 +28,7 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
   with its line and column, the builder, reporting, the POSIX port and `orchard.hpp`.
   `ctest` also compiles the trees in [tests/compile_fail](../tests/compile_fail), which
   must fail with a given error. The suite runs twice, once per
-  [clock width](../docs/api.md#clock-width): with the host's default in `build/tests`,
+  [clock width](../docs/10_api.md#clock-width): with the host's default in `build/tests`,
   then 32-bit in `build/tests-time32`.
 - **sanitize**, **clang** and **m32** run the same GoogleTest suite in other builds, only
   when named: GCC with AddressSanitizer and UBSan (`build/tests-sanitize`), Clang with
@@ -74,8 +74,8 @@ Draws composites, actions, conditions and waits in different shapes and colours,
 children in tick order. It runs the loader's checks, so it also works as a lint: an
 invalid file prints the error with the path of the node and exits with status 1. Nodes
 with a `"status"` per tick are drawn once per tick, side by side, as in the figures of
-[Node types](../docs/tree-format.md#node-types). See
-[Drawing a tree](../docs/tree-format.md#drawing-a-tree).
+[Node types](../docs/50_tree_format.md#node-types). See
+[Drawing a tree](../docs/50_tree_format.md#drawing-a-tree).
 
 In SVG output every node also has a CSS class for its kind or status
 (`orchard-composite`, `orchard-success`, ...), for HTML themes that replace Graphviz's
@@ -111,7 +111,7 @@ scripts/publish-docs.sh          # commit public/ to the docs branch
 scripts/publish-docs.sh --push   # and push it
 ```
 
-Build the documentation first ([docs/README.md](../docs/README.md)). The script copies
+Build the documentation first ([docs/99_index.md](../docs/99_index.md)). The script copies
 `public/` to `latest/` on the `docs` branch, and also to `vX.Y.Z/` when the current
 commit is exactly at that tag with no local changes. If `gophermap` is installed, it
 also writes one `sitemap.xml` for the whole branch; without it, the sitemap is left as

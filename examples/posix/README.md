@@ -15,7 +15,7 @@ cmake -B build && cmake --build build
 ```
 
 For QNX, configure with the SDP toolchain instead (see
-[docs/porting.md](../../docs/porting.md#qnx)).
+[docs/60_porting.md](../../docs/60_porting.md#qnx)).
 
 ## Commands
 
@@ -40,7 +40,7 @@ buttons #..  leds .*...
 - Hold button 1 (but not button 2): LEDs 2 and 3 are on.
 - Otherwise: LED 0 blinks slowly.
 
-[docs/tree-format.md](../../docs/tree-format.md#worked-example) walks through the tree.
+[docs/50_tree_format.md](../../docs/50_tree_format.md#worked-example) walks through the tree.
 After `0`, the `t` printout shows the blinking branch running and the idle branch halted:
 
 ```txt
