@@ -23,8 +23,10 @@
 /* Status byte: bits 0-1 enum orchard_status, bit 2 ticked during the last tick */
 #define STATUS_TICKED 0x04U
 
-/* Keys per node map, at most: t, d, n, a or b, k */
-#define NODE_KEYS 5
+/* Keys per node map, at most: t, d, n, a or b, k, l */
+#define NODE_KEYS 6
+/* Longest label sent, a 16-node chunk must fit CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE */
+#define LABEL_MAX 48
 
 #define LOCK_TIMEOUT K_MSEC(100)
 
@@ -89,12 +91,20 @@ static void encode_node(void *ctx, const struct orchard_node *node, size_t index
 
 		tc->ok = zcbor_tstr_put_lit(zse, "k") && zcbor_tstr_encode_ptr(zse, slot, strlen(slot));
 	}
+	if (tc->ok) {
+		/* Ready to show: hosts need not know every node type */
+		char label[LABEL_MAX];
+		size_t len = orchard_node_label(mgmt_tree, node, label, sizeof(label));
+
+		tc->ok = zcbor_tstr_put_lit(zse, "l") && zcbor_tstr_encode_ptr(zse, label, len);
+	}
 	tc->ok = tc->ok && zcbor_map_end_encode(zse, NODE_KEYS);
 }
 
 /*
- * Read: {"off": n} -> {"gen", "total", "off", "nodes": [{"t", "d", "n"?, "a"? or "b"?, "k"?}, ...]}
- * "a": literal arg; "b": blackboard entry the arg is bound to; "k": key / out / resource entry
+ * Read: {"off": n} -> {"gen", "total", "off", "nodes": [{"t", "d", "n"?, "a"? or "b"?, "k"?, "l"}, ...]}
+ * "a": literal arg; "b": blackboard entry the arg is bound to; "k": key / out / resource entry;
+ * "l": the node as `bt tree` shows it, e.g. "check {button0} == true"
  */
 static int orchard_mgmt_tree(struct smp_streamer *ctxt)
 {

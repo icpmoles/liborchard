@@ -55,7 +55,7 @@ CMD ["scripts/run-tests.sh", "fuzz"]
 FROM gtest AS zephyr
 
 # Keep in step with the Zephyr the application is built with
-ARG ZEPHYR_VERSION=v4.5.0-rc2
+ARG ZEPHYR_VERSION=v4.5.0
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \

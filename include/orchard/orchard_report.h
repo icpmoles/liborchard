@@ -68,6 +68,15 @@ const char *orchard_check_op_name(const struct orchard_node *node);
 bool orchard_node_has_arg(const struct orchard_node *node);
 
 /**
+ * @brief The node as orchard_print() shows it, without status and indent:
+ * "wait 100ms", "action led_on 1", "check {temp} > 40", "threaded fade 4 -> {level}".
+ *
+ * @return Length written, truncated to fit `cap` (always NUL-terminated if cap > 0).
+ */
+size_t orchard_node_label(const struct orchard_tree *tree, const struct orchard_node *node,
+			  char *buf, size_t cap);
+
+/**
  * @brief Receives one line of orchard_print() output, without the trailing newline.
  */
 typedef void (*orchard_print_fn)(void *ctx, const char *line);
