@@ -24,7 +24,7 @@ public:
 };
 
 constexpr orchard_leaf_def leaves[] = {
-	{"count", orchard::member_leaf<Counter, &Counter::count>},
+	{"count", orchard::member_leaf<Counter, &Counter::count>, nullptr, nullptr},
 };
 
 constexpr auto plan = orchard::compile(

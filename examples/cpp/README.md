@@ -48,8 +48,8 @@ methods `button()`, `led_on()`, `led_off()` and `led_toggle()` are the leaves.
 
 ```cpp
 constexpr orchard_leaf_def leaves[] = {
-	{"button", orchard::member_leaf<Board, &Board::button>},
-	{"led_on", orchard::member_leaf<Board, &Board::led_on>},
+	{"button", orchard::member_leaf<Board, &Board::button>, nullptr, nullptr},
+	{"led_on", orchard::member_leaf<Board, &Board::led_on>, nullptr, nullptr},
 	...
 };
 

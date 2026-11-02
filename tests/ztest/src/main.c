@@ -36,8 +36,8 @@ static enum orchard_status leaf_ok(void *user, int32_t arg, uint32_t *state)
 }
 
 static const struct orchard_leaf_def leaves[] = {
-	{"button", leaf_ok}, {"led_on", leaf_ok},       {"led_off", leaf_ok},
-	{"led_toggle", leaf_ok}, {"count", leaf_ok},
+	ORCHARD_LEAF("button", leaf_ok), ORCHARD_LEAF("led_on", leaf_ok),       ORCHARD_LEAF("led_off", leaf_ok),
+	ORCHARD_LEAF("led_toggle", leaf_ok), ORCHARD_LEAF("count", leaf_ok),
 };
 
 static struct orchard_node pool[32];

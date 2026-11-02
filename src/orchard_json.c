@@ -3,11 +3,54 @@
  *
  * Recursive descent JSON reader that builds orchard nodes directly, without
  * an intermediate DOM.
+ *
+ * The document is read in two passes. The first checks the syntax and notes
+ * where "root", "main" and each subtree definition in "trees" start. The
+ * second builds the nodes from there, expanding each "subtree" node by
+ * parsing its definition again with the instance's port bindings in scope.
+ * Every "{name}" is resolved to a literal or a blackboard slot on the way, so
+ * nothing is looked up by name while ticking. All state is on the C stack.
  */
 
 #include <string.h>
 
+#include <orchard/orchard_blackboard.h>
 #include <orchard/orchard_json.h>
+
+#include "node_types.h"
+
+/* A string token, pointing into the input buffer (quotes excluded) */
+struct str {
+	const char *s;
+	size_t len;
+};
+
+enum port_dir {
+	PORT_IN,
+	PORT_OUT,
+	PORT_INOUT,
+};
+
+/* A port of a subtree instance, bound to a literal or a blackboard slot */
+struct port {
+	struct str name;
+	int32_t value;    /* literal, or slot */
+	uint8_t type;     /* ORCHARD_BB_TYPE_INT, _FLOAT or _BOOL */
+	uint8_t dir;      /* enum port_dir */
+	bool literal;     /* `value` is a literal, else a slot */
+	bool bound;       /* given by the instance, or a default */
+};
+
+struct scope {
+	struct port ports[ORCHARD_JSON_MAX_PORTS];
+	size_t n;
+};
+
+/* A definition in "trees": its name and the position of its object */
+struct tree_def {
+	struct str name;
+	const char *at;
+};
 
 struct parser {
 	struct orchard_tree *tree;
@@ -17,27 +60,11 @@ struct parser {
 	const char *err;
 	const char *err_at;
 	int depth;
-};
-
-/* A string token, pointing into the input buffer (quotes excluded) */
-struct str {
-	const char *s;
-	size_t len;
-};
-
-static const struct {
-	const char *name;
-	enum orchard_node_type type;
-} node_types[] = {
-	{"sequence", ORCHARD_SEQUENCE},
-	{"fallback", ORCHARD_FALLBACK},
-	{"reactive_sequence", ORCHARD_REACTIVE_SEQUENCE},
-	{"reactive_fallback", ORCHARD_REACTIVE_FALLBACK},
-	{"invert", ORCHARD_INVERT},
-	{"wait", ORCHARD_WAIT},
-	{"action", ORCHARD_LEAF},
-	/* Same node type, the flag only changes how it is reported */
-	{"condition", ORCHARD_LEAF},
+	int subtree_depth;
+	const struct scope *scope; /* ports of the subtree being expanded, NULL at top level */
+	uint32_t expanding;        /* bit i: trees[i] is being expanded */
+	struct tree_def defs[ORCHARD_JSON_MAX_TREES];
+	size_t num_defs;
 };
 
 static bool fail(struct parser *ps, const char *msg)
@@ -223,58 +250,338 @@ static bool parse_children(struct parser *ps, struct orchard_node *node)
 	return true;
 }
 
-static bool resolve_leaf(struct parser *ps, struct orchard_node *node, struct str name)
-{
-	const struct orchard_tree *tree = ps->tree;
+/* A reference: a literal (through a port) or a blackboard slot */
+struct ref {
+	int32_t value;
+	bool literal;
+	bool input; /* resolved through an input port */
+};
 
-	if (name.s == NULL) {
-		return fail(ps, "leaf needs a \"name\"");
+enum ref_use {
+	USE_READ,     /* "arg", "value", check / switch "key" */
+	USE_WRITE,    /* "out" */
+	USE_RESOURCE, /* "resource": a demand */
+};
+
+static const struct port *find_port(const struct scope *sc, struct str name)
+{
+	for (size_t i = 0; sc != NULL && i < sc->n; i++) {
+		if (sc->ports[i].name.len == name.len &&
+		    memcmp(sc->ports[i].name.s, name.s, name.len) == 0) {
+			return &sc->ports[i];
+		}
 	}
-	for (size_t i = 0; i < tree->num_leaves; i++) {
-		if (str_eq(name, tree->leaves[i].name)) {
-			node->leaf = &tree->leaves[i];
+	return NULL;
+}
+
+/*
+ * "{name}": a port of the subtree being expanded if it has one by that name,
+ * else a blackboard entry. Errors point at the name.
+ */
+static bool parse_ref(struct parser *ps, enum ref_use use, struct ref *r)
+{
+	const struct orchard_blackboard *bb = ps->tree->bb;
+	const struct port *port;
+	struct str s;
+
+	if (!parse_string(ps, &s)) {
+		return false;
+	}
+	ps->p = s.s;
+	if (s.len < 3 || s.s[0] != '{' || s.s[s.len - 1] != '}') {
+		return fail(ps, "expected \"{name}\" of a blackboard entry");
+	}
+	s.s++;
+	s.len -= 2;
+	ps->p = s.s;
+	r->input = false;
+
+	port = find_port(ps->scope, s);
+	if (port != NULL) {
+		if (use == USE_RESOURCE) {
+			return fail(ps, "a port cannot be a resource");
+		}
+		if (use == USE_WRITE && port->dir == PORT_IN) {
+			return fail(ps, "input port is written");
+		}
+		r->value = port->value;
+		r->literal = port->literal;
+		r->input = (port->dir == PORT_IN);
+		ps->p = s.s + s.len + 2;
+		return true;
+	}
+
+	if (bb == NULL) {
+		return fail(ps, "no blackboard");
+	}
+	for (size_t i = 0; i < bb->num_entries; i++) {
+		if (str_eq(s, bb->entries[i].name)) {
+			uint8_t type = bb->entries[i].type;
+
+			if (use == USE_RESOURCE && type != ORCHARD_BB_TYPE_DEMAND) {
+				return fail(ps, "blackboard entry is not a demand");
+			}
+			if (use != USE_RESOURCE && ORCHARD_BB_IS_HANDLE(type)) {
+				return fail(ps, "blackboard entry holds a pointer");
+			}
+			r->value = (int32_t)i;
+			r->literal = false;
+			ps->p = s.s + s.len + 2;
 			return true;
 		}
 	}
+	return fail(ps, "unknown blackboard entry");
+}
+
+/* A reference that must end at a blackboard entry ("key", "out", "resource"): its slot */
+static bool parse_slot_ref(struct parser *ps, enum ref_use use, struct ref *r)
+{
+	const char *at;
+
+	skip_ws(ps);
+	at = ps->p;
+	if (!parse_ref(ps, use, r)) {
+		return false;
+	}
+	if (r->literal) {
+		ps->p = at + 2;
+		return fail(ps, "port is bound to a value, not a blackboard entry");
+	}
+	return true;
+}
+
+/* An integer or true / false */
+static bool parse_literal(struct parser *ps, int32_t *out)
+{
+	skip_ws(ps);
+	if ((size_t)(ps->end - ps->p) >= 4 && memcmp(ps->p, "true", 4) == 0) {
+		ps->p += 4;
+		*out = 1;
+		return true;
+	}
+	if ((size_t)(ps->end - ps->p) >= 5 && memcmp(ps->p, "false", 5) == 0) {
+		ps->p += 5;
+		*out = 0;
+		return true;
+	}
+	return parse_int(ps, out);
+}
+
+/* "arg", "ms", "n", "value": a literal, or "{name}" */
+static bool parse_value(struct parser *ps, struct orchard_node *node)
+{
+	struct ref r;
+
+	skip_ws(ps);
+	node->flags &= (uint8_t)~ORCHARD_FLAG_ARG_BB;
+	if (ps->p < ps->end && *ps->p == '"') {
+		/* Plain strings are a type error, "{...}" a reference */
+		if (ps->p + 1 >= ps->end || ps->p[1] != '{') {
+			return fail(ps, "expected integer");
+		}
+		if (!parse_ref(ps, USE_READ, &r)) {
+			return false;
+		}
+		node->arg = r.value;
+		if (!r.literal) {
+			node->flags |= ORCHARD_FLAG_ARG_BB;
+		}
+		return true;
+	}
+	return parse_literal(ps, &node->arg);
+}
+
+static const char *const op_names[] = {"==", "!=", "<", "<=", ">", ">="};
+
+static bool parse_op(struct parser *ps, struct orchard_node *node)
+{
+	struct str s;
+
+	if (!parse_string(ps, &s)) {
+		return false;
+	}
+	for (size_t i = 0; i < sizeof(op_names) / sizeof(op_names[0]); i++) {
+		if (str_eq(s, op_names[i])) {
+			node->flags = (uint8_t)((node->flags & ~ORCHARD_FLAG_OP_MASK) |
+						(i << ORCHARD_FLAG_OP_SHIFT));
+			return true;
+		}
+	}
+	ps->p = s.s;
+	return fail(ps, "unknown op");
+}
+
+static bool parse_int16(struct parser *ps, int16_t *out)
+{
+	int32_t v;
+	const char *at;
+
+	skip_ws(ps);
+	at = ps->p;
+	if (!parse_int(ps, &v)) {
+		return false;
+	}
+	if (v < INT16_MIN || v > INT16_MAX) {
+		ps->p = at;
+		return fail(ps, "integer out of range");
+	}
+	*out = (int16_t)v;
+	return true;
+}
+
+static bool resolve_leaf(struct parser *ps, struct orchard_node *node, struct str name)
+{
+	const struct orchard_tree *tree = ps->tree;
+	bool threaded = (node->type == ORCHARD_THREADED);
+	bool other = false;
+
+	for (size_t i = 0; i < tree->num_leaves; i++) {
+		if (str_eq(name, tree->leaves[i].name)) {
+			if (!threaded) {
+				node->leaf = &tree->leaves[i];
+				return true;
+			}
+			other = true;
+		}
+	}
+	for (size_t i = 0; i < tree->num_threaded; i++) {
+		if (str_eq(name, tree->threaded[i].leaf.name)) {
+			if (threaded) {
+				node->leaf = &tree->threaded[i].leaf;
+				return true;
+			}
+			other = true;
+		}
+	}
 	ps->p = name.s;
+	if (other) {
+		return fail(ps, threaded ? "leaf is not threaded" : "leaf is threaded");
+	}
 	return fail(ps, "unknown leaf name");
 }
 
-static bool check_node(struct parser *ps, struct orchard_node *node, bool has_type,
-		       struct str name)
+/* Keys seen in a node object, checked against its type at the end */
+struct node_keys {
+	const struct orchard_type_desc *desc; /* NULL: no "type", or a subtree */
+	bool subtree;
+	uint8_t seen;     /* KEY_* */
+	bool key_input;   /* "key" came through an input port */
+	bool has_success;
+	bool has_failure;
+	int16_t success;
+	int16_t failure;
+	struct str name;
+	struct str id;           /* subtree: the definition */
+	const char *ports_at;    /* subtree: the "ports" object */
+};
+
+static bool check_node(struct parser *ps, struct orchard_node *node, const struct node_keys *k)
 {
+	const struct orchard_type_desc *d = k->desc;
+	uint8_t extra;
 	size_t n = 0;
 
 	for (struct orchard_node *c = node->child; c != NULL; c = c->next) {
 		n++;
 	}
 
-	if (!has_type) {
+	if (d == NULL) {
 		return fail(ps, "node needs a \"type\"");
+	}
+	if (n < d->min_children || (d->max_children != ANY_CHILDREN && n > d->max_children)) {
+		return fail(ps, d->children_msg);
+	}
+	/* "name" is allowed anywhere, as a label */
+	extra = (uint8_t)(k->seen & ~(d->keys | KEY_NAME));
+	if (extra & KEY_VALUE) {
+		return fail(ps, "this node takes no \"arg\", \"ms\", \"n\" or \"value\"");
+	}
+	if (extra & KEY_KEY) {
+		return fail(ps, "this node takes no \"key\"");
+	}
+	if (extra & KEY_OUT) {
+		return fail(ps, "only leaves have an \"out\"");
+	}
+	if (extra & KEY_OP) {
+		return fail(ps, "only check has an \"op\"");
+	}
+	if (extra & KEY_RESOURCE) {
+		return fail(ps, "only scope and renew have a \"resource\"");
+	}
+	if (extra & KEY_THRESH) {
+		return fail(ps, "only parallel has \"success\" and \"failure\"");
+	}
+	if ((d->required & ~k->seen) != 0U) {
+		return fail(ps, d->missing_msg);
 	}
 
 	switch (node->type) {
-	case ORCHARD_INVERT:
-		return n == 1 || fail(ps, "invert needs exactly one child");
 	case ORCHARD_WAIT:
-		return node->arg >= 0 || fail(ps, "wait needs \"ms\" >= 0");
+	case ORCHARD_TIMEOUT:
+	case ORCHARD_DELAY:
+		/* A bound duration is checked when it is read */
+		if (node->arg < 0 && (node->flags & ORCHARD_FLAG_ARG_BB) == 0U) {
+			return fail(ps, node->type == ORCHARD_WAIT ? "wait needs \"ms\" >= 0"
+								   : "\"ms\" must be >= 0");
+		}
+		return true;
+	case ORCHARD_SET:
+		return !k->key_input || fail(ps, "input port is written");
+	case ORCHARD_PARALLEL:
+		/* Defaults: all must succeed, one failure fails */
+		node->arg = (int32_t)(((uint32_t)(uint16_t)(k->has_failure ? k->failure : 1) << 16) |
+				      (uint16_t)(k->has_success ? k->success : -1));
+		return true;
 	case ORCHARD_LEAF:
-		return resolve_leaf(ps, node, name);
+	case ORCHARD_THREADED:
+		return resolve_leaf(ps, node, k->name);
 	default:
-		return n > 0 || fail(ps, "composite node needs children");
+		return true;
 	}
 }
+
+static bool parse_type(struct parser *ps, struct orchard_node *node, struct node_keys *k)
+{
+	struct str t;
+
+	if (!parse_string(ps, &t)) {
+		return false;
+	}
+	if (str_eq(t, "subtree")) {
+		k->subtree = true;
+		k->desc = NULL;
+		return true;
+	}
+	for (size_t i = 0; i < orchard_num_type_descs; i++) {
+		if (str_eq(t, orchard_type_descs[i].name)) {
+			k->desc = &orchard_type_descs[i];
+			k->subtree = false;
+			node->type = k->desc->type;
+			if (str_eq(t, "condition")) {
+				node->flags |= ORCHARD_FLAG_CONDITION;
+			}
+			return true;
+		}
+	}
+	ps->p = t.s;
+	return fail(ps, "unknown node type");
+}
+
+static bool expand_subtree(struct parser *ps, const struct node_keys *k, const char *node_at,
+			   struct orchard_node **out);
 
 static bool parse_node(struct parser *ps, struct orchard_node **out)
 {
 	struct orchard_node *node = new_node(ps);
-	struct str key, name = {NULL, 0};
-	bool has_type = false;
+	struct str key;
+	struct node_keys k;
+	struct ref r;
 	const char *obj_start;
 
 	if (node == NULL) {
 		return false;
 	}
+	memset(&k, 0, sizeof(k));
 	skip_ws(ps);
 	obj_start = ps->p;
 	if (!expect(ps, '{', "expected node object") || !enter(ps)) {
@@ -288,36 +595,63 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 			}
 
 			if (str_eq(key, "type")) {
-				struct str t;
-				size_t i;
-
-				if (!parse_string(ps, &t)) {
+				if (!parse_type(ps, node, &k)) {
 					return false;
 				}
-				for (i = 0; i < sizeof(node_types) / sizeof(node_types[0]); i++) {
-					if (str_eq(t, node_types[i].name)) {
-						break;
-					}
-				}
-				if (i == sizeof(node_types) / sizeof(node_types[0])) {
-					ps->p = t.s;
-					return fail(ps, "unknown node type");
-				}
-				node->type = (uint8_t)node_types[i].type;
-				if (str_eq(t, "condition")) {
-					node->flags |= ORCHARD_FLAG_CONDITION;
-				}
-				has_type = true;
 			} else if (str_eq(key, "children")) {
 				if (!parse_children(ps, node)) {
 					return false;
 				}
 			} else if (str_eq(key, "name")) {
-				if (!parse_string(ps, &name)) {
+				if (!parse_string(ps, &k.name)) {
 					return false;
 				}
-			} else if (str_eq(key, "arg") || str_eq(key, "ms")) {
-				if (!parse_int(ps, &node->arg)) {
+				k.seen |= KEY_NAME;
+			} else if (str_eq(key, "arg") || str_eq(key, "ms") || str_eq(key, "n") ||
+				   str_eq(key, "value")) {
+				if (!parse_value(ps, node)) {
+					return false;
+				}
+				k.seen |= KEY_VALUE;
+			} else if (str_eq(key, "key") || str_eq(key, "out") ||
+				   str_eq(key, "resource")) {
+				bool is_key = str_eq(key, "key");
+				bool is_out = str_eq(key, "out");
+
+				if (!parse_slot_ref(ps,
+						    is_out ? USE_WRITE
+						    : is_key ? USE_READ
+							     : USE_RESOURCE,
+						    &r)) {
+					return false;
+				}
+				node->slot = (uint8_t)(r.value + 1);
+				k.seen |= is_key ? KEY_KEY : is_out ? KEY_OUT : KEY_RESOURCE;
+				if (is_key) {
+					k.key_input = r.input;
+				}
+			} else if (str_eq(key, "op")) {
+				if (!parse_op(ps, node)) {
+					return false;
+				}
+				k.seen |= KEY_OP;
+			} else if (str_eq(key, "success") || str_eq(key, "failure")) {
+				bool success = str_eq(key, "success");
+
+				if (!parse_int16(ps, success ? &k.success : &k.failure)) {
+					return false;
+				}
+				*(success ? &k.has_success : &k.has_failure) = true;
+				k.seen |= KEY_THRESH;
+			} else if (str_eq(key, "id")) {
+				if (!parse_string(ps, &k.id)) {
+					return false;
+				}
+			} else if (str_eq(key, "ports")) {
+				/* Bound once the definition is known, in expand_subtree() */
+				skip_ws(ps);
+				k.ports_at = ps->p;
+				if (!skip_value(ps)) {
 					return false;
 				}
 			} else if (!skip_value(ps)) {
@@ -331,12 +665,16 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 	}
 	ps->depth--;
 
+	if (k.subtree) {
+		return expand_subtree(ps, &k, obj_start, out);
+	}
+
 	/* Errors about the node as a whole point at its opening brace */
 	{
 		const char *after = ps->p;
 
 		ps->p = obj_start;
-		if (!check_node(ps, node, has_type, name)) {
+		if (!check_node(ps, node, &k)) {
 			return false;
 		}
 		ps->p = after;
@@ -346,10 +684,356 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 	return true;
 }
 
+/* "int", "float", "bool", optionally after "in ", "out " or "inout " */
+static bool parse_port_type(struct parser *ps, struct str s, struct port *port)
+{
+	static const struct {
+		const char *name;
+		uint8_t dir;
+	} dirs[] = {{"in ", PORT_IN}, {"out ", PORT_OUT}, {"inout ", PORT_INOUT}};
+	static const struct {
+		const char *name;
+		uint8_t type;
+	} types[] = {{"int", ORCHARD_BB_TYPE_INT},
+		     {"float", ORCHARD_BB_TYPE_FLOAT},
+		     {"bool", ORCHARD_BB_TYPE_BOOL}};
+
+	for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+		size_t len = strlen(dirs[i].name);
+
+		if (s.len > len && memcmp(s.s, dirs[i].name, len) == 0) {
+			port->dir = dirs[i].dir;
+			s.s += len;
+			s.len -= len;
+			break;
+		}
+	}
+	for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); i++) {
+		if (str_eq(s, types[i].name)) {
+			port->type = types[i].type;
+			return true;
+		}
+	}
+	ps->p = s.s;
+	return fail(ps, "unknown port type");
+}
+
+/*
+ * A definition's "ports": {"led": "int", "done": "out bool",
+ * "period": {"type": "int", "default": 500}, "level": {"type": "float", "dir": "inout"}}
+ */
+static bool parse_port_decls(struct parser *ps, struct scope *sc)
+{
+	struct str name, key, s;
+
+	if (!expect(ps, '{', "expected '{' for ports") || !enter(ps)) {
+		return false;
+	}
+	if (!accept(ps, '}')) {
+		do {
+			struct port *port;
+
+			if (!parse_string(ps, &name) || !expect(ps, ':', "expected ':'")) {
+				return false;
+			}
+			if (find_port(sc, name) != NULL) {
+				ps->p = name.s;
+				return fail(ps, "duplicate port");
+			}
+			if (sc->n == ORCHARD_JSON_MAX_PORTS) {
+				ps->p = name.s;
+				return fail(ps, "too many ports");
+			}
+			port = &sc->ports[sc->n++];
+			memset(port, 0, sizeof(*port));
+			port->name = name;
+			port->type = 0xFF;
+
+			skip_ws(ps);
+			if (ps->p < ps->end && *ps->p == '"') {
+				if (!parse_string(ps, &s) || !parse_port_type(ps, s, port)) {
+					return false;
+				}
+				continue;
+			}
+			if (!expect(ps, '{', "expected port type") || !enter(ps)) {
+				return false;
+			}
+			do {
+				if (!parse_string(ps, &key) || !expect(ps, ':', "expected ':'")) {
+					return false;
+				}
+				if (str_eq(key, "type")) {
+					if (!parse_string(ps, &s) || !parse_port_type(ps, s, port)) {
+						return false;
+					}
+				} else if (str_eq(key, "dir")) {
+					if (!parse_string(ps, &s)) {
+						return false;
+					}
+					if (str_eq(s, "in") || str_eq(s, "out") || str_eq(s, "inout")) {
+						port->dir = str_eq(s, "in")    ? PORT_IN
+							    : str_eq(s, "out") ? PORT_OUT
+									       : PORT_INOUT;
+					} else {
+						ps->p = s.s;
+						return fail(ps, "unknown port direction");
+					}
+				} else if (str_eq(key, "default")) {
+					if (!parse_literal(ps, &port->value)) {
+						return false;
+					}
+					port->literal = true;
+					port->bound = true;
+				} else if (!skip_value(ps)) {
+					return false;
+				}
+			} while (accept(ps, ','));
+			if (!expect(ps, '}', "expected ',' or '}'")) {
+				return false;
+			}
+			ps->depth--;
+			if (port->type == 0xFF) {
+				ps->p = name.s;
+				return fail(ps, "port needs a \"type\"");
+			}
+			if (port->bound && port->dir != PORT_IN) {
+				ps->p = name.s;
+				return fail(ps, "output port cannot have a default");
+			}
+		} while (accept(ps, ','));
+		if (!expect(ps, '}', "expected ',' or '}'")) {
+			return false;
+		}
+	}
+	ps->depth--;
+	return true;
+}
+
+/*
+ * An instance's "ports": {"led": 1, "done": "{done}"}, resolved in the scope
+ * around the instance (ps->scope) and stored in the definition's scope `sc`.
+ */
+static bool parse_port_bindings(struct parser *ps, struct scope *sc)
+{
+	const struct orchard_blackboard *bb = ps->tree->bb;
+	struct str name;
+
+	if (!expect(ps, '{', "expected '{' for ports") || !enter(ps)) {
+		return false;
+	}
+	if (!accept(ps, '}')) {
+		do {
+			struct port *port;
+			const char *at;
+
+			if (!parse_string(ps, &name) || !expect(ps, ':', "expected ':'")) {
+				return false;
+			}
+			port = (struct port *)find_port(sc, name);
+			if (port == NULL) {
+				ps->p = name.s;
+				return fail(ps, "unknown port");
+			}
+			skip_ws(ps);
+			at = ps->p;
+			if (ps->p < ps->end && *ps->p == '"') {
+				struct ref r;
+
+				if (!parse_ref(ps, port->dir == PORT_IN ? USE_READ : USE_WRITE, &r)) {
+					return false;
+				}
+				port->value = r.value;
+				port->literal = r.literal;
+				if (!r.literal && bb->entries[r.value].type != port->type) {
+					ps->p = at + 2;
+					return fail(ps, "port type does not match the blackboard entry");
+				}
+			} else {
+				if (!parse_literal(ps, &port->value)) {
+					return false;
+				}
+				port->literal = true;
+			}
+			if (port->literal && port->dir != PORT_IN) {
+				ps->p = at;
+				return fail(ps, "output port needs a blackboard entry");
+			}
+			port->bound = true;
+		} while (accept(ps, ','));
+		if (!expect(ps, '}', "expected ',' or '}'")) {
+			return false;
+		}
+	}
+	ps->depth--;
+	return true;
+}
+
+static const struct tree_def *find_def(const struct parser *ps, struct str name)
+{
+	for (size_t i = 0; i < ps->num_defs; i++) {
+		if (ps->defs[i].name.len == name.len &&
+		    memcmp(ps->defs[i].name.s, name.s, name.len) == 0) {
+			return &ps->defs[i];
+		}
+	}
+	return NULL;
+}
+
+/*
+ * Build trees[id] in place of a "subtree" node, or as the main tree
+ * (k->ports_at NULL, node_at NULL). The subtree node itself is the last node
+ * allocated, so it is handed back to the pool and the definition's root
+ * takes its place.
+ */
+static bool expand_subtree(struct parser *ps, const struct node_keys *k, const char *node_at,
+			   struct orchard_node **out)
+{
+	struct orchard_tree *tree = ps->tree;
+	const struct scope *outer = ps->scope;
+	const struct tree_def *def;
+	const char *after = ps->p;
+	const char *root_at = NULL;
+	struct scope sc;
+	struct str key;
+	uint32_t bit;
+	bool ok;
+
+	if (node_at != NULL) {
+		struct orchard_node *node = &tree->pool[tree->used - 1];
+
+		if (node->child != NULL) {
+			ps->p = node_at;
+			return fail(ps, "subtree has no children");
+		}
+		tree->used--;
+	}
+	if (k->id.s == NULL) {
+		ps->p = node_at;
+		return fail(ps, "subtree needs an \"id\"");
+	}
+	def = find_def(ps, k->id);
+	if (def == NULL) {
+		ps->p = k->id.s;
+		return fail(ps, "unknown subtree");
+	}
+	bit = 1UL << (def - ps->defs);
+	if ((ps->expanding & bit) != 0U) {
+		ps->p = k->id.s;
+		return fail(ps, "subtree includes itself");
+	}
+	if (ps->subtree_depth >= ORCHARD_JSON_MAX_SUBTREE_DEPTH) {
+		ps->p = (node_at != NULL) ? node_at : k->id.s;
+		return fail(ps, "subtrees nested too deep");
+	}
+
+	/* The definition: its port declarations, and where its root is */
+	sc.n = 0;
+	ps->p = def->at;
+	if (!expect(ps, '{', "expected tree definition object") || !enter(ps)) {
+		return false;
+	}
+	if (!accept(ps, '}')) {
+		do {
+			if (!parse_string(ps, &key) || !expect(ps, ':', "expected ':'")) {
+				return false;
+			}
+			if (str_eq(key, "ports")) {
+				if (!parse_port_decls(ps, &sc)) {
+					return false;
+				}
+			} else if (str_eq(key, "root")) {
+				skip_ws(ps);
+				root_at = ps->p;
+				if (!skip_value(ps)) {
+					return false;
+				}
+			} else if (!skip_value(ps)) {
+				return false;
+			}
+		} while (accept(ps, ','));
+		if (!expect(ps, '}', "expected ',' or '}'")) {
+			return false;
+		}
+	}
+	ps->depth--;
+	if (root_at == NULL) {
+		ps->p = def->at;
+		return fail(ps, "tree definition needs a \"root\"");
+	}
+
+	/* The instance's bindings, resolved where the instance is */
+	if (k->ports_at != NULL) {
+		ps->p = k->ports_at;
+		if (!parse_port_bindings(ps, &sc)) {
+			return false;
+		}
+	}
+	for (size_t i = 0; i < sc.n; i++) {
+		if (!sc.ports[i].bound) {
+			ps->p = (node_at != NULL) ? node_at : sc.ports[i].name.s;
+			return fail(ps, "subtree port not bound");
+		}
+	}
+
+	ps->scope = &sc;
+	ps->expanding |= bit;
+	ps->subtree_depth++;
+	ps->p = root_at;
+	ok = parse_node(ps, out);
+	ps->subtree_depth--;
+	ps->expanding &= ~bit;
+	ps->scope = outer;
+	if (ok) {
+		ps->p = after;
+	}
+	return ok;
+}
+
+/* "trees": {"name": {definition}, ...}, only noted in the first pass */
+static bool parse_defs(struct parser *ps)
+{
+	struct str name;
+
+	if (!expect(ps, '{', "expected '{' for trees") || !enter(ps)) {
+		return false;
+	}
+	if (!accept(ps, '}')) {
+		do {
+			if (!parse_string(ps, &name) || !expect(ps, ':', "expected ':'")) {
+				return false;
+			}
+			if (find_def(ps, name) != NULL) {
+				ps->p = name.s;
+				return fail(ps, "duplicate tree");
+			}
+			if (ps->num_defs == ORCHARD_JSON_MAX_TREES) {
+				ps->p = name.s;
+				return fail(ps, "too many trees");
+			}
+			skip_ws(ps);
+			ps->defs[ps->num_defs].name = name;
+			ps->defs[ps->num_defs].at = ps->p;
+			ps->num_defs++;
+			if (!skip_value(ps)) {
+				return false;
+			}
+		} while (accept(ps, ','));
+		if (!expect(ps, '}', "expected ',' or '}'")) {
+			return false;
+		}
+	}
+	ps->depth--;
+	return true;
+}
+
 static bool parse_document(struct parser *ps)
 {
+	const char *root_at = NULL;
+	struct node_keys main_tree;
 	struct str key;
 
+	memset(&main_tree, 0, sizeof(main_tree));
 	if (!expect(ps, '{', "expected '{'") || !enter(ps)) {
 		return false;
 	}
@@ -359,10 +1043,23 @@ static bool parse_document(struct parser *ps)
 				return false;
 			}
 			if (str_eq(key, "root")) {
-				if (ps->tree->root != NULL) {
+				if (root_at != NULL) {
 					return fail(ps, "duplicate \"root\"");
 				}
-				if (!parse_node(ps, &ps->tree->root)) {
+				skip_ws(ps);
+				root_at = ps->p;
+				if (!skip_value(ps)) {
+					return false;
+				}
+			} else if (str_eq(key, "main")) {
+				if (!parse_string(ps, &main_tree.id)) {
+					return false;
+				}
+			} else if (str_eq(key, "trees")) {
+				if (ps->num_defs != 0U) {
+					return fail(ps, "duplicate \"trees\"");
+				}
+				if (!parse_defs(ps)) {
 					return false;
 				}
 			} else if (!skip_value(ps)) {
@@ -377,22 +1074,35 @@ static bool parse_document(struct parser *ps)
 	if (ps->p != ps->end && *ps->p != '\0') {
 		return fail(ps, "trailing data after document");
 	}
-	if (ps->tree->root == NULL) {
-		ps->p = ps->start;
-		return fail(ps, "missing \"root\"");
+
+	/* Second pass, still one level deep in the document object */
+	if (root_at != NULL && main_tree.id.s != NULL) {
+		ps->p = main_tree.id.s;
+		return fail(ps, "both \"root\" and \"main\"");
 	}
-	return true;
+	if (root_at != NULL) {
+		ps->p = root_at;
+		return parse_node(ps, &ps->tree->root);
+	}
+	if (main_tree.id.s != NULL) {
+		return expand_subtree(ps, &main_tree, NULL, &ps->tree->root);
+	}
+	ps->p = ps->start;
+	return fail(ps, "missing \"root\"");
 }
 
 int orchard_load_json(struct orchard_tree *tree, const char *json, size_t len,
 		      struct orchard_json_error *err)
 {
-	struct parser ps = {
-		.tree = tree,
-		.p = json,
-		.end = json + len,
-		.start = json,
-	};
+	/* Static would save stack, but loading several trees at once must work */
+	struct parser ps;
+
+	memset(&ps, 0, sizeof(ps));
+	ps.tree = tree;
+	ps.p = json;
+	ps.end = json + len;
+	ps.start = json;
+	const char *init_name = NULL;
 	bool ok;
 
 	orchard_clear(tree);
@@ -412,6 +1122,16 @@ int orchard_load_json(struct orchard_tree *tree, const char *json, size_t len,
 				}
 			}
 		}
+	}
+
+	if (ok && orchard_init_nodes(tree, &init_name) != 0) {
+		/* The tree is valid, a leaf's init hook refused it */
+		if (err != NULL) {
+			err->msg = "leaf init failed";
+			err->line = 0;
+			err->col = 0;
+		}
+		ok = false;
 	}
 
 	if (!ok) {

@@ -23,8 +23,8 @@
 /* Status byte: bits 0-1 enum orchard_status, bit 2 ticked during the last tick */
 #define STATUS_TICKED 0x04U
 
-/* Keys per node map: t, d, n, a */
-#define NODE_KEYS 4
+/* Keys per node map, at most: t, d, n, a or b, k */
+#define NODE_KEYS 5
 
 #define LOCK_TIMEOUT K_MSEC(100)
 
@@ -67,19 +67,35 @@ static void encode_node(void *ctx, const struct orchard_node *node, size_t index
 	}
 
 	tc->ok = zcbor_map_start_encode(zse, NODE_KEYS) &&
-		 zcbor_tstr_put_lit(zse, "t") && zcbor_tstr_encode_ptr(zse, type, strlen(type)) &&
-		 zcbor_tstr_put_lit(zse, "d") && zcbor_uint32_put(zse, depth);
+		 zcbor_tstr_put_lit(zse, "t") && 
+		 zcbor_tstr_encode_ptr(zse, type, strlen(type)) &&
+		 zcbor_tstr_put_lit(zse, "d") && 
+		 zcbor_uint32_put(zse, depth);
+		 
 	if (tc->ok && leaf != NULL) {
 		tc->ok = zcbor_tstr_put_lit(zse, "n") &&
 			 zcbor_tstr_encode_ptr(zse, leaf, strlen(leaf));
 	}
 	if (tc->ok && orchard_node_has_arg(node)) {
-		tc->ok = zcbor_tstr_put_lit(zse, "a") && zcbor_int32_put(zse, node->arg);
+		const char *ref = orchard_node_arg_ref(mgmt_tree, node);
+
+		/* A bound arg is the entry's name, not its slot */
+		tc->ok = (ref != NULL) ? zcbor_tstr_put_lit(zse, "b") &&
+						 zcbor_tstr_encode_ptr(zse, ref, strlen(ref))
+				       : zcbor_tstr_put_lit(zse, "a") && zcbor_int32_put(zse, node->arg);
+	}
+	if (tc->ok && orchard_node_slot_ref(mgmt_tree, node) != NULL) {
+		const char *slot = orchard_node_slot_ref(mgmt_tree, node);
+
+		tc->ok = zcbor_tstr_put_lit(zse, "k") && zcbor_tstr_encode_ptr(zse, slot, strlen(slot));
 	}
 	tc->ok = tc->ok && zcbor_map_end_encode(zse, NODE_KEYS);
 }
 
-/* Read: {"off": n} -> {"gen", "total", "off", "nodes": [{"t", "d", "n"?, "a"?}, ...]} */
+/*
+ * Read: {"off": n} -> {"gen", "total", "off", "nodes": [{"t", "d", "n"?, "a"? or "b"?, "k"?}, ...]}
+ * "a": literal arg; "b": blackboard entry the arg is bound to; "k": key / out / resource entry
+ */
 static int orchard_mgmt_tree(struct smp_streamer *ctxt)
 {
 	zcbor_state_t *zse = ctxt->writer->zs;
@@ -106,7 +122,8 @@ static int orchard_mgmt_tree(struct smp_streamer *ctxt)
 	tc.off = MIN(off, total);
 	tc.end = MIN(tc.off + CONFIG_ORCHARD_MCUMGR_TREE_CHUNK, total);
 
-	tc.ok = zcbor_tstr_put_lit(zse, "gen") && zcbor_uint32_put(zse, mgmt_tree->gen) &&
+	tc.ok = 
+		zcbor_tstr_put_lit(zse, "gen") && zcbor_uint32_put(zse, mgmt_tree->gen) &&
 		zcbor_tstr_put_lit(zse, "total") && zcbor_uint32_put(zse, total) &&
 		zcbor_tstr_put_lit(zse, "off") && zcbor_uint32_put(zse, tc.off) &&
 		zcbor_tstr_put_lit(zse, "nodes") &&

@@ -57,7 +57,9 @@ void orchard_build_begin(struct orchard_builder *b, struct orchard_tree *tree);
  * @brief Finish building and make `root` the root of the tree.
  *
  * Fails if an earlier call failed, if `root` is NULL or a child of another
- * node, or if a node was created but not added to the tree.
+ * node, if a node was created but not added to the tree, or if a leaf's init
+ * hook fails ("leaf init failed", `b->err_name` is the leaf). Runs the
+ * leaves' init hooks.
  *
  * @return 0 on success. -1 on error: `b->err` says why, and the tree is empty.
  */
@@ -76,8 +78,10 @@ int orchard_build_end(struct orchard_builder *b, struct orchard_node *root);
  * #ORCHARD_END.
  *
  * @param b    Builder.
- * @param type ORCHARD_SEQUENCE, ORCHARD_FALLBACK, ORCHARD_REACTIVE_SEQUENCE or
- *             ORCHARD_REACTIVE_FALLBACK.
+ * @param type ORCHARD_SEQUENCE, ORCHARD_FALLBACK, ORCHARD_REACTIVE_SEQUENCE,
+ *             ORCHARD_REACTIVE_FALLBACK, ORCHARD_PARALLEL (see
+ *             orchard_with_thresholds()), ORCHARD_IF_THEN_ELSE,
+ *             ORCHARD_WHILE_DO_ELSE or ORCHARD_SWITCH (see orchard_with_key()).
  * @return The node, or NULL on error.
  */
 struct orchard_node *orchard_new_composite(struct orchard_builder *b, int type, ...);
@@ -94,6 +98,55 @@ struct orchard_node *orchard_new_composite(struct orchard_builder *b, int type, 
 /** @brief `reactive_fallback` node with the given children. */
 #define orchard_new_reactive_fallback(b, ...)                                              \
 	orchard_new_composite((b), ORCHARD_REACTIVE_FALLBACK, __VA_ARGS__, ORCHARD_END)
+
+/** @brief `parallel` node with the given children, all must succeed by default. */
+#define orchard_new_parallel(b, ...)                                                       \
+	orchard_new_composite((b), ORCHARD_PARALLEL, __VA_ARGS__, ORCHARD_END)
+/** @brief `if_then_else` node: condition, then, optional else. */
+#define orchard_new_if_then_else(b, ...)                                                   \
+	orchard_new_composite((b), ORCHARD_IF_THEN_ELSE, __VA_ARGS__, ORCHARD_END)
+/** @brief `while_do_else` node: condition, do, optional else. */
+#define orchard_new_while_do_else(b, ...)                                                  \
+	orchard_new_composite((b), ORCHARD_WHILE_DO_ELSE, __VA_ARGS__, ORCHARD_END)
+/** @brief `switch` node on the integer entry `key`. */
+#define orchard_new_switch(b, key, ...)                                                    \
+	orchard_with_key((b), orchard_new_composite((b), ORCHARD_SWITCH, __VA_ARGS__, ORCHARD_END), \
+			 (key))
+
+/**
+ * @brief Decorator around `child`.
+ *
+ * @param type  ORCHARD_INVERT, ORCHARD_FORCE_SUCCESS, ORCHARD_FORCE_FAILURE,
+ *              ORCHARD_KEEP_RUNNING, ORCHARD_RUN_ONCE, ORCHARD_REPEAT and
+ *              ORCHARD_RETRY ("n" in `value`), ORCHARD_TIMEOUT and
+ *              ORCHARD_DELAY ("ms" in `value`).
+ * @param value "n" or "ms", else unused. Bind it with orchard_bind().
+ * @return The node, or NULL on error.
+ */
+struct orchard_node *orchard_new_decorator(struct orchard_builder *b, int type, int32_t value,
+					   struct orchard_node *child);
+
+/** @brief The blackboard entry a switch node selects with. @return `node`, or NULL. */
+struct orchard_node *orchard_with_key(struct orchard_builder *b, struct orchard_node *node,
+				      const char *key);
+
+/**
+ * @brief Thresholds of a parallel node: SUCCESS once `success` children
+ * succeeded, FAILURE once `failure` failed. Negative counts from the number
+ * of children: -1 is "all". @return `node`, or NULL.
+ */
+struct orchard_node *orchard_with_thresholds(struct orchard_builder *b, struct orchard_node *node,
+					     int16_t success, int16_t failure);
+
+/** @brief `scope` node holding the demand entry `resource` while `child` runs. */
+struct orchard_node *orchard_new_scope(struct orchard_builder *b, const char *resource,
+				       struct orchard_node *child);
+
+/** @brief `renew` node for the demand entry `resource`. */
+struct orchard_node *orchard_new_renew(struct orchard_builder *b, const char *resource);
+
+/** @brief `always_success` or `always_failure` node. */
+struct orchard_node *orchard_new_always(struct orchard_builder *b, bool success);
 
 /** @brief `invert` node around `child`. @return The node, or NULL on error. */
 struct orchard_node *orchard_new_invert(struct orchard_builder *b, struct orchard_node *child);
@@ -115,6 +168,43 @@ struct orchard_node *orchard_new_action(struct orchard_builder *b, const char *n
 /** @brief `condition` node, like orchard_new_action(). @return The node, or NULL. */
 struct orchard_node *orchard_new_condition(struct orchard_builder *b, const char *name,
 					   int32_t arg);
+
+/**
+ * @brief `threaded` node running the threaded leaf registered as `name`.
+ *
+ * The name is looked up in the table given to orchard_init_leaves(), which
+ * must have been called before.
+ *
+ * @return The node, or NULL on error ("unknown leaf name", "leaf is not threaded").
+ */
+struct orchard_node *orchard_new_threaded(struct orchard_builder *b, const char *name,
+					  int32_t arg);
+
+/**
+ * @name Blackboard (orchard_blackboard.h)
+ * Entries are looked up in the tree's blackboard (orchard_set_blackboard())
+ * now, by name.
+ * @{
+ */
+
+/** @brief `set` node: writes `value` to the entry `key`. */
+struct orchard_node *orchard_new_set(struct orchard_builder *b, const char *key, int32_t value);
+
+/** @brief `check` node: SUCCESS if `key` `op` `value` holds. */
+struct orchard_node *orchard_new_check(struct orchard_builder *b, const char *key,
+				       enum orchard_check_op op, int32_t value);
+
+/**
+ * @brief Take the node's arg (wait: ms; set, check: value) from the entry
+ * `name`, like `"arg": "{name}"`. @return `node`, or NULL on error.
+ */
+struct orchard_node *orchard_bind(struct orchard_builder *b, struct orchard_node *node,
+				  const char *name);
+
+/** @brief Bind a leaf's "out" to the entry `name`. @return `node`, or NULL on error. */
+struct orchard_node *orchard_bind_out(struct orchard_builder *b, struct orchard_node *node,
+				      const char *name);
+/** @} */
 
 #ifdef __cplusplus
 }

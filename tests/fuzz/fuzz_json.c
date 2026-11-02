@@ -30,8 +30,8 @@ static enum orchard_status leaf(void *user, int32_t arg, uint32_t *state)
 
 /* The names in the example trees, so seeds load and mutations keep them */
 static const struct orchard_leaf_def leaves[] = {
-	{"button", leaf}, {"click", leaf}, {"hold", leaf},  {"led_on", leaf},
-	{"led_off", leaf}, {"led_toggle", leaf}, {"count", leaf}, {"steps", leaf},
+	ORCHARD_LEAF("button", leaf), ORCHARD_LEAF("click", leaf), ORCHARD_LEAF("hold", leaf),  ORCHARD_LEAF("led_on", leaf),
+	ORCHARD_LEAF("led_off", leaf), ORCHARD_LEAF("led_toggle", leaf), ORCHARD_LEAF("count", leaf), ORCHARD_LEAF("steps", leaf),
 };
 
 static struct orchard_node pool[64];

@@ -60,12 +60,12 @@ orchard_time_t fake_now;
 orchard_time_t fake_clock() { return fake_now; }
 
 constexpr orchard_leaf_def leaves[] = {
-	{"button", orchard::member_leaf<Board, &Board::button>},
-	{"led_on", orchard::member_leaf<Board, &Board::led_on>},
-	{"led_off", orchard::member_leaf<Board, &Board::led_off>},
+	{"button", orchard::member_leaf<Board, &Board::button>, nullptr, nullptr},
+	{"led_on", orchard::member_leaf<Board, &Board::led_on>, nullptr, nullptr},
+	{"led_off", orchard::member_leaf<Board, &Board::led_off>, nullptr, nullptr},
 	/* C++17 shorthand */
-	{"led_toggle", orchard::leaf<&Board::led_toggle>},
-	{"explode", orchard::leaf<&Board::explode>},
+	{"led_toggle", orchard::leaf<&Board::led_toggle>, nullptr, nullptr},
+	{"explode", orchard::leaf<&Board::explode>, nullptr, nullptr},
 };
 
 using namespace orchard;

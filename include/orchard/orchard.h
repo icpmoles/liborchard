@@ -85,6 +85,54 @@ enum orchard_node_type {
 	ORCHARD_WAIT,
 	/** User callback (action or condition), resolved by name at load time */
 	ORCHARD_LEAF,
+	/** User callback run in its own thread, see orchard_worker.h */
+	ORCHARD_THREADED,
+	/** Writes "value" to the blackboard entry "key", then SUCCESS */
+	ORCHARD_SET,
+	/** Compares the blackboard entry "key" with "value": SUCCESS or FAILURE */
+	ORCHARD_CHECK,
+	/** Ticks all children every tick; "success" / "failure" thresholds decide */
+	ORCHARD_PARALLEL,
+	/** Child 1 decides once, then runs child 2 (SUCCESS) or child 3 (FAILURE) */
+	ORCHARD_IF_THEN_ELSE,
+	/** Like IF_THEN_ELSE, but re-checks child 1 every tick and switches branch */
+	ORCHARD_WHILE_DO_ELSE,
+	/** Runs the child picked by the integer entry "key": 0, 1, ..., else the last */
+	ORCHARD_SWITCH,
+	/** RUNNING passes through, otherwise SUCCESS */
+	ORCHARD_FORCE_SUCCESS,
+	/** RUNNING passes through, otherwise FAILURE */
+	ORCHARD_FORCE_FAILURE,
+	/** Runs the child "n" times while it succeeds (-1: forever) */
+	ORCHARD_REPEAT,
+	/** Runs the child up to "n" times until it succeeds (-1: no limit) */
+	ORCHARD_RETRY,
+	/** Turns the child's SUCCESS into RUNNING, until it fails */
+	ORCHARD_KEEP_RUNNING,
+	/** Halts the child and fails after "ms" milliseconds */
+	ORCHARD_TIMEOUT,
+	/** RUNNING for "ms" milliseconds, then runs the child */
+	ORCHARD_DELAY,
+	/** Runs the child to completion once, then repeats its result without ticking it */
+	ORCHARD_RUN_ONCE,
+	/** Holds the demand "resource" while the child runs, see orchard_demand.h */
+	ORCHARD_SCOPE,
+	/** Renews the lease of the demand "resource", then SUCCESS */
+	ORCHARD_RENEW,
+	/** SUCCESS */
+	ORCHARD_ALWAYS_SUCCESS,
+	/** FAILURE */
+	ORCHARD_ALWAYS_FAILURE,
+};
+
+/** @brief Comparison of a `check` node, its JSON "op". */
+enum orchard_check_op {
+	ORCHARD_OP_EQ, /**< "==" (the default) */
+	ORCHARD_OP_NE, /**< "!=" */
+	ORCHARD_OP_LT, /**< "<" */
+	ORCHARD_OP_LE, /**< "<=" */
+	ORCHARD_OP_GT, /**< ">" */
+	ORCHARD_OP_GE, /**< ">=" */
 };
 
 /**
@@ -100,10 +148,99 @@ enum orchard_node_type {
  */
 typedef enum orchard_status (*orchard_leaf_fn)(void *user, int32_t arg, uint32_t *state);
 
-/** @brief Entry of the table that maps leaf names in the tree file to callbacks. */
+/**
+ * @brief Per-node init hook, run for every node of the leaf when a tree is loaded.
+ *
+ * Runs in the loading thread, before the first tick, so it may block (open a
+ * device, run a handshake). `*ctx` starts NULL; whatever the hook stores there
+ * is the node's context, for the leaf (orchard_leaf_ctx()), the run function
+ * of a threaded leaf (orchard_worker_ctx()) and the deinit hook.
+ *
+ * Parameters: `user` as for leaves, `arg` the node's arg (an entry's current
+ * value if bound), `ctx` the node's context.
+ *
+ * @return 0, or a negative value: the load fails ("leaf init failed"), and the
+ *         nodes initialized so far are deinitialized.
+ */
+typedef int (*orchard_node_init_fn)(void *user, int32_t arg, void **ctx);
+
+/** @brief Per-node deinit hook, run when the tree is replaced or cleared. */
+typedef void (*orchard_node_deinit_fn)(void *user, void *ctx);
+
+/**
+ * @brief Entry of the table that maps leaf names in the tree file to callbacks.
+ *
+ * Write entries with ORCHARD_LEAF() or ORCHARD_LEAF_HOOKS().
+ */
 struct orchard_leaf_def {
-	const char *name;   /**< Name used in the tree file's "name" key */
-	orchard_leaf_fn fn; /**< Callback run when the leaf is ticked */
+	const char *name;              /**< Name used in the tree file's "name" key */
+	orchard_leaf_fn fn;            /**< Callback run when the leaf is ticked */
+	orchard_node_init_fn init;     /**< Per node, at load; may be NULL */
+	orchard_node_deinit_fn deinit; /**< Per node, at clear; may be NULL */
+};
+
+/** @brief Table entry for a leaf without hooks. */
+#define ORCHARD_LEAF(name, fn) {(name), (fn), NULL, NULL}
+/** @brief Table entry for a leaf with per-node init and deinit hooks (may be NULL). */
+#define ORCHARD_LEAF_HOOKS(name, fn, init, deinit) {(name), (fn), (init), (deinit)}
+
+struct orchard_node;
+struct orchard_tree;
+struct orchard_worker;
+struct orchard_blackboard;
+
+/**
+ * @brief Body of a threaded leaf, run in the leaf's worker thread.
+ *
+ * Parameters:
+ * - `user`: the `user` pointer given to orchard_init().
+ * - `arg`: the node's "arg" value from the tree file.
+ * - `worker`: the thread running it, for orchard_worker_stopping() and
+ *   orchard_worker_sleep().
+ *
+ * Returns ORCHARD_SUCCESS or ORCHARD_FAILURE when the work is done; the node
+ * reports ORCHARD_RUNNING until then. When the node is halted, the function
+ * is asked to stop (orchard_worker_stopping() turns true) and what it
+ * returns is discarded.
+ */
+typedef enum orchard_status (*orchard_thread_fn)(void *user, int32_t arg,
+						 struct orchard_worker *worker);
+
+/**
+ * @brief Init callback of a threaded leaf, run once by orchard_init_leaves().
+ *
+ * Once per leaf, unlike the per-node hooks in its `leaf` entry.
+ *
+ * @return 0 on success, a negative value on error: the leaf then fails when ticked.
+ */
+typedef int (*orchard_init_fn)(void *user);
+
+/**
+ * @brief Entry of the table of threaded leaves, given to orchard_init_leaves().
+ *
+ * @code{.c}
+ * ORCHARD_WORKER_DEFINE(fade_worker, 1024, 7);
+ *
+ * static const struct orchard_thread_def threaded[] = {
+ *	{ORCHARD_LEAF("fade", NULL), fade_run, fade_init, &fade_worker},
+ * };
+ * @endcode
+ */
+struct orchard_thread_def {
+	/** `name` is used in the tree file's "name" key, `fn` is unused (NULL), per-node hooks apply */
+	struct orchard_leaf_def leaf;
+	orchard_thread_fn run; /**< Runs in `worker`'s thread when the node starts */
+	orchard_init_fn init;  /**< Run once by orchard_init_leaves(), may be NULL */
+	struct orchard_worker *worker; /**< Thread of this leaf, ORCHARD_WORKER_DEFINE() */
+};
+
+/** @brief Hooks of the threaded leaves, set by orchard_init_leaves(). Internal. */
+struct orchard_thread_ops {
+	/** Tick a threaded node, `arg` is its argument for this tick */
+	enum orchard_status (*tick)(struct orchard_tree *tree, struct orchard_node *node,
+				    int32_t arg);
+	/** Ask the worker of a RUNNING threaded node to stop */
+	void (*halt)(struct orchard_node *node);
 };
 
 /**
@@ -113,6 +250,13 @@ struct orchard_leaf_def {
  */
 #define ORCHARD_FLAG_TICKED 0x01U    /**< ticked during the last orchard_tick() */
 #define ORCHARD_FLAG_CONDITION 0x02U /**< leaf written as "condition" (else "action") */
+/** `arg` is a blackboard slot: the node uses the entry's value, see orchard_blackboard.h */
+#define ORCHARD_FLAG_ARG_BB 0x04U
+#define ORCHARD_FLAG_INIT 0x08U      /**< the leaf's init hook ran for this node */
+#define ORCHARD_FLAG_OP_SHIFT 4U    /**< check nodes: enum orchard_check_op in bits 4..6 */
+#define ORCHARD_FLAG_OP_MASK 0x70U  /**< check nodes: bits of the op */
+#define ORCHARD_FLAG_DONE 0x10U     /**< run_once: the child finished */
+#define ORCHARD_FLAG_PASSED 0x20U   /**< run_once: ... with SUCCESS */
 /** @} */
 
 /** @brief One node of a loaded tree, allocated from the tree's pool. */
@@ -120,15 +264,32 @@ struct orchard_node {
 	struct orchard_node *child; /**< first child */
 	struct orchard_node *next;  /**< next sibling */
 	struct orchard_node *cur;   /**< composites: child that returned RUNNING */
-	const struct orchard_leaf_def *leaf; /**< leaves: resolved callback */
-	int32_t arg;    /**< leaf argument, or wait duration in ms */
-	uint32_t state; /**< leaf scratch, or wait start time (its low 32 bits) */
+	/** leaves: resolved callback; threaded: the orchard_thread_def's `leaf` */
+	const struct orchard_leaf_def *leaf;
+	void *ctx;      /**< leaves: per-node context, set by the leaf's init hook */
+	/**
+	 * Leaf argument, wait / timeout / delay ms, repeat / retry count, set /
+	 * check value, or a blackboard slot with ORCHARD_FLAG_ARG_BB; parallel:
+	 * success threshold (low 16 bits) and failure threshold (high 16 bits)
+	 */
+	int32_t arg;
+	/**
+	 * Leaf scratch, start time (low 32 bits) of wait / timeout / delay, threaded
+	 * job number, repeat / retry count, parallel: children done (bit mask)
+	 */
+	uint32_t state;
 #if ORCHARD_TIME_64BIT
 	uint32_t state_hi; /**< wait start time, high 32 bits */
 #endif
 	uint8_t type;   /**< enum orchard_node_type */
 	uint8_t status; /**< enum orchard_status of the last tick, ORCHARD_IDLE if none */
 	uint8_t flags;  /**< ORCHARD_FLAG_* */
+	/**
+	 * Blackboard slot + 1, 0 for none: the "key" of set, check and switch,
+	 * the "out" entry of leaves, the "resource" of scope and renew. Fits in
+	 * padding.
+	 */
+	uint8_t slot;
 };
 
 /** @brief A behavior tree and the resources it uses. Set up with orchard_init(). */
@@ -143,6 +304,10 @@ struct orchard_tree {
 	orchard_time_t (*now_ms)(void); /**< monotonic clock used by wait nodes */
 	uint32_t ticks; /**< orchard_tick() calls since the tree was loaded */
 	uint32_t gen;   /**< incremented whenever the tree is replaced or cleared */
+	const struct orchard_thread_def *threaded; /**< set by orchard_init_leaves() */
+	size_t num_threaded;                       /**< entries in `threaded` */
+	const struct orchard_thread_ops *threads;  /**< set by orchard_init_leaves() */
+	struct orchard_blackboard *bb; /**< set by orchard_set_blackboard(), may be NULL */
 };
 
 /**
@@ -162,7 +327,11 @@ void orchard_init(struct orchard_tree *tree, struct orchard_node *pool, size_t p
 		  const struct orchard_leaf_def *leaves, size_t num_leaves, void *user,
 		  orchard_time_t (*now_ms)(void));
 
-/** @brief Drop the current tree, returning all nodes to the pool. */
+/**
+ * @brief Drop the current tree, returning all nodes to the pool.
+ *
+ * Halts the tree first, so running threaded leaves are asked to stop.
+ */
 void orchard_clear(struct orchard_tree *tree);
 
 /**
@@ -172,8 +341,33 @@ void orchard_clear(struct orchard_tree *tree);
  */
 enum orchard_status orchard_tick(struct orchard_tree *tree);
 
-/** @brief Stop a running tree: every node starts over on the next tick. */
+/**
+ * @brief Stop a running tree: every node starts over on the next tick.
+ *
+ * Running threaded leaves are asked to stop; this does not wait for them.
+ */
 void orchard_halt(struct orchard_tree *tree);
+
+/**
+ * @brief Run the per-node init hooks of the loaded tree's leaves.
+ *
+ * The loaders call this after building a tree; call it only when filling the
+ * pool by hand. On failure the nodes initialized so far are deinitialized.
+ *
+ * @return 0, or the failing hook's value; `*err_name` (may be NULL) is the leaf's name.
+ */
+int orchard_init_nodes(struct orchard_tree *tree, const char **err_name);
+
+/**
+ * @brief Per-node context of the leaf being ticked, from its `state` argument.
+ *
+ * `state` points into the node, so it identifies it.
+ */
+static inline void *orchard_leaf_ctx(uint32_t *state)
+{
+	return ((struct orchard_node *)(void *)((char *)state -
+						offsetof(struct orchard_node, state)))->ctx;
+}
 
 /** @brief Number of nodes in use. */
 static inline size_t orchard_node_count(const struct orchard_tree *tree)

@@ -27,13 +27,20 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 add_library(orchard STATIC
   src/orchard.c
+  src/orchard_blackboard.c
   src/orchard_build.c
+  src/orchard_demand.c
   src/orchard_json.c
   src/orchard_report.c
+  src/orchard_worker.c
+  src/node_types.c
   src/port_common.c
   src/port_posix.c
 )
 target_include_directories(orchard PUBLIC include)
+# Threaded leaves (orchard_worker.h) use pthreads
+find_package(Threads REQUIRED)
+target_link_libraries(orchard PUBLIC Threads::Threads)
 target_compile_options(orchard PRIVATE -Wall -Wextra -Wpedantic)
 
 # Width of orchard_time_t, as CONFIG_ORCHARD_TIME_64BIT on Zephyr: 64-bit by

@@ -87,9 +87,17 @@ void collect(void *ctx, const orchard_node *node, size_t, unsigned int)
 } // namespace
 
 const orchard_leaf_def leaves[] = {
-	{"button", button}, {"click", click},   {"hold", hold},       {"led_on", led_on},
-	{"led_off", led_off}, {"led_toggle", led_toggle}, {"count", count}, {"fail", fail},
-	{"running", running}, {"steps", steps}, {"bogus", bogus},
+	{"button", button, nullptr, nullptr},
+	{"click", click, nullptr, nullptr},
+	{"hold", hold, nullptr, nullptr},
+	{"led_on", led_on, nullptr, nullptr},
+	{"led_off", led_off, nullptr, nullptr},
+	{"led_toggle", led_toggle, nullptr, nullptr},
+	{"count", count, nullptr, nullptr},
+	{"fail", fail, nullptr, nullptr},
+	{"running", running, nullptr, nullptr},
+	{"steps", steps, nullptr, nullptr},
+	{"bogus", bogus, nullptr, nullptr},
 };
 const size_t num_leaves = sizeof(leaves) / sizeof(leaves[0]);
 

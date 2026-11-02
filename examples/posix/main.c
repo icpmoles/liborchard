@@ -76,10 +76,10 @@ static enum orchard_status led_toggle(void *user, int32_t arg, uint32_t *state)
 }
 
 static const struct orchard_leaf_def leaves[] = {
-	{"button", button},
-	{"led_on", led_on},
-	{"led_off", led_off},
-	{"led_toggle", led_toggle},
+	ORCHARD_LEAF("button", button),
+	ORCHARD_LEAF("led_on", led_on),
+	ORCHARD_LEAF("led_off", led_off),
+	ORCHARD_LEAF("led_toggle", led_toggle),
 };
 
 static struct orchard_node pool[64];

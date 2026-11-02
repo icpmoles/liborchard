@@ -42,14 +42,29 @@ const char *orchard_status_name(enum orchard_status status);
 
 /**
  * @brief Node type as written in the tree file: "sequence", ..., "wait",
- * "action" or "condition".
+ * "action", "condition" or "threaded".
  */
 const char *orchard_node_type_name(const struct orchard_node *node);
 
-/** @brief Leaf name for actions and conditions, NULL for other nodes. */
+/** @brief Leaf name for actions, conditions and threaded leaves, NULL for other nodes. */
 const char *orchard_node_leaf_name(const struct orchard_node *node);
 
-/** @brief Whether "arg" means something for this node (leaves, and "ms" of a wait). */
+/**
+ * @brief Name of the blackboard entry the node's arg is bound to ("{name}"),
+ * NULL if the arg is a literal.
+ */
+const char *orchard_node_arg_ref(const struct orchard_tree *tree, const struct orchard_node *node);
+
+/**
+ * @brief Name of the entry in the node's "key" (set, check) or "out"
+ * (leaves), NULL if none.
+ */
+const char *orchard_node_slot_ref(const struct orchard_tree *tree, const struct orchard_node *node);
+
+/** @brief "==", "!=", ... of a check node. */
+const char *orchard_check_op_name(const struct orchard_node *node);
+
+/** @brief Whether "arg" means something for this node (leaves, "ms" of a wait, "value"). */
 bool orchard_node_has_arg(const struct orchard_node *node);
 
 /**

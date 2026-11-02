@@ -4,7 +4,10 @@
 
 #include <stdio.h>
 
+#include <orchard/orchard_blackboard.h>
 #include <orchard/orchard_report.h>
+
+#include "node_types.h"
 
 /* Deepest indent orchard_print() draws, deeper nodes line up at this level */
 #define PRINT_MAX_INDENT 16
@@ -43,40 +46,68 @@ const char *orchard_status_name(enum orchard_status status)
 
 const char *orchard_node_type_name(const struct orchard_node *node)
 {
-	switch (node->type) {
-	case ORCHARD_SEQUENCE:
-		return "sequence";
-	case ORCHARD_FALLBACK:
-		return "fallback";
-	case ORCHARD_REACTIVE_SEQUENCE:
-		return "reactive_sequence";
-	case ORCHARD_REACTIVE_FALLBACK:
-		return "reactive_fallback";
-	case ORCHARD_INVERT:
-		return "invert";
-	case ORCHARD_WAIT:
-		return "wait";
-	case ORCHARD_LEAF:
+	const struct orchard_type_desc *d;
+
+	if (node->type == ORCHARD_LEAF) {
 		return (node->flags & ORCHARD_FLAG_CONDITION) ? "condition" : "action";
-	default:
-		return "?";
 	}
+	d = orchard_type_desc(node->type);
+	return (d != NULL) ? d->name : "?";
 }
 
 const char *orchard_node_leaf_name(const struct orchard_node *node)
 {
-	return (node->type == ORCHARD_LEAF && node->leaf != NULL) ? node->leaf->name : NULL;
+	bool leaf = (node->type == ORCHARD_LEAF || node->type == ORCHARD_THREADED);
+
+	return (leaf && node->leaf != NULL) ? node->leaf->name : NULL;
 }
 
 bool orchard_node_has_arg(const struct orchard_node *node)
 {
-	return node->type == ORCHARD_LEAF || node->type == ORCHARD_WAIT;
+	const struct orchard_type_desc *d = orchard_type_desc(node->type);
+
+	return d != NULL && (d->keys & KEY_VALUE) != 0U;
+}
+
+const char *orchard_node_arg_ref(const struct orchard_tree *tree, const struct orchard_node *node)
+{
+	if ((node->flags & ORCHARD_FLAG_ARG_BB) == 0U || tree->bb == NULL) {
+		return NULL;
+	}
+	return tree->bb->entries[node->arg].name;
+}
+
+const char *orchard_node_slot_ref(const struct orchard_tree *tree, const struct orchard_node *node)
+{
+	if (node->slot == 0U || tree->bb == NULL) {
+		return NULL;
+	}
+	return tree->bb->entries[node->slot - 1U].name;
+}
+
+const char *orchard_check_op_name(const struct orchard_node *node)
+{
+	static const char *const names[] = {"==", "!=", "<", "<=", ">", ">="};
+	unsigned int op = (node->flags & ORCHARD_FLAG_OP_MASK) >> ORCHARD_FLAG_OP_SHIFT;
+
+	return (op < sizeof(names) / sizeof(names[0])) ? names[op] : "?";
 }
 
 struct print_ctx {
+	const struct orchard_tree *tree;
 	orchard_print_fn out;
 	void *ctx;
 };
+
+/* " 42" or " {name}" */
+static int print_arg(char *buf, size_t cap, const struct orchard_tree *tree,
+		     const struct orchard_node *node, const char *suffix)
+{
+	const char *ref = orchard_node_arg_ref(tree, node);
+
+	return ref != NULL ? snprintf(buf, cap, " {%s}%s", ref, suffix)
+			   : snprintf(buf, cap, " %ld%s", (long)node->arg, suffix);
+}
 
 static void print_node(void *ctx, const struct orchard_node *node, size_t index,
 		       unsigned int depth)
@@ -93,10 +124,36 @@ static void print_node(void *ctx, const struct orchard_node *node, size_t index,
 		     orchard_node_type_name(node));
 
 	if (n > 0 && (size_t)n < sizeof(line)) {
-		if (node->type == ORCHARD_WAIT) {
-			snprintf(line + n, sizeof(line) - (size_t)n, " %ldms", (long)node->arg);
+		const char *slot = orchard_node_slot_ref(pc->tree, node);
+		char *p = line + n;
+		size_t cap = sizeof(line) - (size_t)n;
+		int m = 0;
+
+		if (node->type == ORCHARD_WAIT || node->type == ORCHARD_TIMEOUT ||
+		    node->type == ORCHARD_DELAY) {
+			m = print_arg(p, cap, pc->tree, node, "ms");
+		} else if (node->type == ORCHARD_REPEAT || node->type == ORCHARD_RETRY) {
+			m = print_arg(p, cap, pc->tree, node, "x");
+		} else if (node->type == ORCHARD_PARALLEL) {
+			snprintf(p, cap, " %d/%d", (int)(int16_t)(node->arg & 0xFFFF),
+				 (int)(int16_t)((uint32_t)node->arg >> 16));
+		} else if (node->type == ORCHARD_SWITCH || node->type == ORCHARD_SCOPE ||
+			   node->type == ORCHARD_RENEW) {
+			snprintf(p, cap, " {%s}", slot != NULL ? slot : "?");
 		} else if (leaf != NULL) {
-			snprintf(line + n, sizeof(line) - (size_t)n, " %s %ld", leaf, (long)node->arg);
+			m = snprintf(p, cap, " %s", leaf);
+			if (m > 0 && (size_t)m < cap) {
+				m += print_arg(p + m, cap - (size_t)m, pc->tree, node, "");
+			}
+			if (slot != NULL && m > 0 && (size_t)m < cap) {
+				snprintf(p + m, cap - (size_t)m, " -> {%s}", slot);
+			}
+		} else if (node->type == ORCHARD_SET || node->type == ORCHARD_CHECK) {
+			m = snprintf(p, cap, " {%s} %s", slot != NULL ? slot : "?",
+				     node->type == ORCHARD_SET ? "=" : orchard_check_op_name(node));
+			if (m > 0 && (size_t)m < cap) {
+				print_arg(p + m, cap - (size_t)m, pc->tree, node, "");
+			}
 		}
 	}
 	pc->out(pc->ctx, line);
@@ -104,7 +161,7 @@ static void print_node(void *ctx, const struct orchard_node *node, size_t index,
 
 void orchard_print(const struct orchard_tree *tree, orchard_print_fn out, void *ctx)
 {
-	struct print_ctx pc = {.out = out, .ctx = ctx};
+	struct print_ctx pc = {.tree = tree, .out = out, .ctx = ctx};
 
 	orchard_visit(tree, print_node, &pc);
 }

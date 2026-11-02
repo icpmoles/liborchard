@@ -24,8 +24,42 @@
  *   }
  * @endcode
  *
- * Node types: sequence, fallback, reactive_sequence, reactive_fallback,
- * invert (one child), wait ("ms"), action / condition ("name", "arg").
+ * Node types:
+ * - composites: sequence, fallback, reactive_sequence, reactive_fallback,
+ *   parallel ("success", "failure"), if_then_else, while_do_else, switch ("key")
+ * - decorators (one child): invert, force_success, force_failure, repeat ("n"),
+ *   retry ("n"), keep_running_until_failure, timeout ("ms"), delay ("ms"),
+ *   run_once, scope ("resource", see orchard_demand.h)
+ * - leaves: action / condition / threaded ("name", "arg", "out"), wait ("ms"),
+ *   set / check ("key", "op", "value", see orchard_blackboard.h), renew
+ *   ("resource"), always_success, always_failure
+ * - subtree ("id", "ports"): a copy of a tree defined in "trees"
+ *
+ * Subtrees:
+ *
+ * @code{.json}
+ *   {
+ *     "main": "patrol",
+ *     "trees": {
+ *       "blink": {
+ *         "ports": { "led": "int", "period": { "type": "int", "default": 100 } },
+ *         "root": { "type": "sequence", "children": [
+ *           { "type": "action", "name": "led_toggle", "arg": "{led}" },
+ *           { "type": "wait", "ms": "{period}" } ] }
+ *       },
+ *       "patrol": { "root": { "type": "subtree", "id": "blink", "ports": { "led": 1 } } }
+ *     }
+ *   }
+ * @endcode
+ *
+ * The main tree is "root", or the definition named by "main". A port is
+ * "int", "float" or "bool", optionally "in " (the default), "out " or
+ * "inout ". Instances bind ports to literals (inputs only) or to "{entries}"
+ * of the same type; ports with a "default" may be left out. Inside a
+ * definition "{name}" is a port if it has one by that name, else a
+ * blackboard entry. Subtrees are expanded when the tree is loaded: each
+ * instance takes its own nodes.
+ *
  * Unknown keys are ignored, so "comment" can be used for notes.
  *
  * The parser works in place on the caller's buffer, stores no strings and
@@ -44,6 +78,21 @@ extern "C" {
 /** Maximum nesting of JSON objects/arrays, bounds the parser's stack use */
 #ifndef ORCHARD_JSON_MAX_DEPTH
 #define ORCHARD_JSON_MAX_DEPTH 24
+#endif
+
+/** Most definitions in "trees" (at most 32) */
+#ifndef ORCHARD_JSON_MAX_TREES
+#define ORCHARD_JSON_MAX_TREES 16
+#endif
+
+/** Most ports of one subtree definition; each nesting level keeps them on the stack */
+#ifndef ORCHARD_JSON_MAX_PORTS
+#define ORCHARD_JSON_MAX_PORTS 8
+#endif
+
+/** Most subtrees inside subtrees, bounds the parser's stack use */
+#ifndef ORCHARD_JSON_MAX_SUBTREE_DEPTH
+#define ORCHARD_JSON_MAX_SUBTREE_DEPTH 4
 #endif
 
 /** @brief Where and why loading a tree failed. */
