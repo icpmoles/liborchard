@@ -108,10 +108,12 @@ struct orchard_node *orchard_new_composite(struct orchard_builder *b, int type, 
 /** @brief `while_do_else` node: condition, do, optional else. */
 #define orchard_new_while_do_else(b, ...)                                                  \
 	orchard_new_composite((b), ORCHARD_WHILE_DO_ELSE, __VA_ARGS__, ORCHARD_END)
+#if ORCHARD_BLACKBOARD
 /** @brief `switch` node on the integer entry `key`. */
 #define orchard_new_switch(b, key, ...)                                                    \
 	orchard_with_key((b), orchard_new_composite((b), ORCHARD_SWITCH, __VA_ARGS__, ORCHARD_END), \
 			 (key))
+#endif
 
 /**
  * @brief Decorator around `child`.
@@ -126,9 +128,11 @@ struct orchard_node *orchard_new_composite(struct orchard_builder *b, int type, 
 struct orchard_node *orchard_new_decorator(struct orchard_builder *b, int type, int32_t value,
 					   struct orchard_node *child);
 
+#if ORCHARD_BLACKBOARD
 /** @brief The blackboard entry a switch node selects with. @return `node`, or NULL. */
 struct orchard_node *orchard_with_key(struct orchard_builder *b, struct orchard_node *node,
 				      const char *key);
+#endif
 
 /**
  * @brief Thresholds of a parallel node: SUCCESS once `success` children
@@ -138,12 +142,14 @@ struct orchard_node *orchard_with_key(struct orchard_builder *b, struct orchard_
 struct orchard_node *orchard_with_thresholds(struct orchard_builder *b, struct orchard_node *node,
 					     int16_t success, int16_t failure);
 
+#if ORCHARD_DEMAND
 /** @brief `scope` node holding the demand entry `resource` while `child` runs. */
 struct orchard_node *orchard_new_scope(struct orchard_builder *b, const char *resource,
 				       struct orchard_node *child);
 
 /** @brief `renew` node for the demand entry `resource`. */
 struct orchard_node *orchard_new_renew(struct orchard_builder *b, const char *resource);
+#endif
 
 /** @brief `always_success` or `always_failure` node. */
 struct orchard_node *orchard_new_always(struct orchard_builder *b, bool success);
@@ -180,6 +186,7 @@ struct orchard_node *orchard_new_condition(struct orchard_builder *b, const char
 struct orchard_node *orchard_new_threaded(struct orchard_builder *b, const char *name,
 					  int32_t arg);
 
+#if ORCHARD_BLACKBOARD
 /**
  * @name Blackboard (orchard_blackboard.h)
  * Entries are looked up in the tree's blackboard (orchard_set_blackboard())
@@ -205,6 +212,7 @@ struct orchard_node *orchard_bind(struct orchard_builder *b, struct orchard_node
 struct orchard_node *orchard_bind_out(struct orchard_builder *b, struct orchard_node *node,
 				      const char *name);
 /** @} */
+#endif
 
 #ifdef __cplusplus
 }

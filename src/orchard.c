@@ -74,12 +74,14 @@ void orchard_clear(struct orchard_tree *tree)
 	tree->gen++;
 }
 
+#if ORCHARD_DEMAND
 /* The demand in a scope or renew node's "resource" entry */
 static struct orchard_demand *demand_of(const struct orchard_tree *tree,
 					const struct orchard_node *node)
 {
 	return (struct orchard_demand *)orchard_bb_load(tree->bb, orchard_node_slot(node)).v.p;
 }
+#endif
 
 /* Reset a node that was RUNNING and is not going to be ticked to completion */
 static void halt_node(const struct orchard_tree *tree, struct orchard_node *node)
@@ -93,9 +95,11 @@ static void halt_node(const struct orchard_tree *tree, struct orchard_node *node
 	if (node->type == ORCHARD_THREADED && tree->threads != NULL) {
 		tree->threads->halt(node);
 	}
+#if ORCHARD_DEMAND
 	if (node->type == ORCHARD_SCOPE) {
 		orchard_demand_release(demand_of(tree, node));
 	}
+#endif
 	node->status = ORCHARD_IDLE;
 	node->cur = NULL;
 	node->state = 0;
@@ -134,6 +138,7 @@ static bool time_is_up(const struct orchard_tree *tree, struct orchard_node *nod
 	       (orchard_time_t)(tree->now_ms() - wait_start(node)) >= (orchard_time_t)ms;
 }
 
+#if ORCHARD_BLACKBOARD
 /* The typed value of a set or check node's "value": literal int, or its entry */
 static struct orchard_bb_typed node_value(const struct orchard_tree *tree,
 					  const struct orchard_node *node)
@@ -208,6 +213,7 @@ static enum orchard_status tick_check(const struct orchard_tree *tree,
 	}
 	return ok ? ORCHARD_SUCCESS : ORCHARD_FAILURE;
 }
+#endif /* ORCHARD_BLACKBOARD */
 
 /*
  * Sequence and fallback differ only in which child status ends the loop:
@@ -332,6 +338,7 @@ static enum orchard_status tick_while_do_else(struct orchard_tree *tree, struct 
 	return (target != NULL) ? tick_node(tree, target) : ORCHARD_FAILURE;
 }
 
+#if ORCHARD_BLACKBOARD
 /* Child number "key", the last one if out of range; switching halts the old one */
 static enum orchard_status tick_switch(struct orchard_tree *tree, struct orchard_node *node)
 {
@@ -354,6 +361,7 @@ static enum orchard_status tick_switch(struct orchard_tree *tree, struct orchard
 	node->cur = (s == ORCHARD_RUNNING) ? target : NULL;
 	return s;
 }
+#endif
 
 /*
  * repeat: run again after SUCCESS, "n" times in all; FAILURE ends it.
@@ -404,14 +412,18 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 		s = time_is_up(tree, node) ? ORCHARD_SUCCESS : ORCHARD_RUNNING;
 		break;
 	case ORCHARD_LEAF:
+#if ORCHARD_BLACKBOARD
 		/* The leaf's "out" entry, for orchard_bb_out_int() during the call */
 		if (tree->bb != NULL) {
 			tree->bb->out = node->slot;
 		}
+#endif
 		s = node->leaf->fn(tree->user, orchard_node_arg(tree, node), &node->state);
+#if ORCHARD_BLACKBOARD
 		if (tree->bb != NULL) {
 			tree->bb->out = 0;
 		}
+#endif
 		if (s > ORCHARD_RUNNING) {
 			s = ORCHARD_FAILURE;
 		}
@@ -422,12 +434,14 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 			    ? tree->threads->tick(tree, node, orchard_node_arg(tree, node))
 			    : ORCHARD_FAILURE;
 		break;
+#if ORCHARD_BLACKBOARD
 	case ORCHARD_SET:
 		s = tick_set(tree, node);
 		break;
 	case ORCHARD_CHECK:
 		s = tick_check(tree, node);
 		break;
+#endif
 	case ORCHARD_PARALLEL:
 		s = tick_parallel(tree, node);
 		break;
@@ -437,9 +451,11 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 	case ORCHARD_WHILE_DO_ELSE:
 		s = tick_while_do_else(tree, node);
 		break;
+#if ORCHARD_BLACKBOARD
 	case ORCHARD_SWITCH:
 		s = tick_switch(tree, node);
 		break;
+#endif
 	case ORCHARD_FORCE_SUCCESS:
 	case ORCHARD_FORCE_FAILURE:
 		s = tick_node(tree, node->child);
@@ -480,6 +496,7 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 			}
 		}
 		break;
+#if ORCHARD_DEMAND
 	case ORCHARD_SCOPE:
 		/* Held from the first tick until the child finishes or is halted */
 		if (node->status != ORCHARD_RUNNING) {
@@ -494,6 +511,7 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 		orchard_demand_renew(demand_of(tree, node));
 		s = ORCHARD_SUCCESS;
 		break;
+#endif
 	case ORCHARD_ALWAYS_SUCCESS:
 		s = ORCHARD_SUCCESS;
 		break;

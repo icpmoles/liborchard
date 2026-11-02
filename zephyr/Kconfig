@@ -35,6 +35,34 @@ config ORCHARD_TIME_64BIT
 
 endchoice
 
+config ORCHARD_BLACKBOARD
+	bool "Blackboard"
+	depends on ORCHARD
+	default y
+	help
+	  Blackboard entries shared by the tree and the application
+	  (orchard_blackboard.h): set, check and switch nodes, "{name}"
+	  values and leaf "out". Turn it off to leave them out of the image
+	  when no tree uses them; trees that do then fail to load.
+
+config ORCHARD_DEMAND
+	bool "Demands (scope and renew nodes)"
+	depends on ORCHARD_BLACKBOARD
+	default y
+	help
+	  Shared resources held by scope nodes and kept alive by renew nodes
+	  (orchard_demand.h). They take a kernel mutex and condition
+	  variable, which are not linked in without them.
+
+config ORCHARD_JSON_SUBTREES
+	bool "Subtrees in tree files"
+	depends on ORCHARD
+	default y
+	help
+	  "trees", "main", "subtree" nodes and their ports in JSON tree
+	  files. Without them a tree file has a "root" only, and the loader
+	  is nearly half the size.
+
 config ORCHARD_MCUMGR
 	bool "MCUmgr (SMP) group for tree status"
 	depends on ORCHARD && MCUMGR

@@ -38,6 +38,7 @@ WARN_AS_ERROR          = NO
 INPUT                  = docs/00_intro.md \
                          docs \
                          examples/zephyr/README.md \
+                         examples/blink_naive/README.md \
                          examples/posix/README.md \
                          examples/cpp/README.md \
                          examples/common/README.md \

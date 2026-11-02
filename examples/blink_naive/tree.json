@@ -1,0 +1,12 @@
+{
+  "comment": "led0 on for 500 ms, off for 500 ms. The sequence succeeds after the second wait, and the next tick starts it over.",
+  "root": {
+    "type": "sequence",
+    "children": [
+      { "type": "action", "name": "led_on" },
+      { "type": "wait", "ms": 500 },
+      { "type": "action", "name": "led_off" },
+      { "type": "wait", "ms": 500 }
+    ]
+  }
+}

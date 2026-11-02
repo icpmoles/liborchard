@@ -219,6 +219,27 @@ const ErrorCase error_cases[] = {
 	{"ErrorOnALaterLine", "{\n  \"root\": {\n    \"type\": \"sequence\",\n"
 	 "    \"children\": [{\"type\": \"blink\"}]\n  }\n}",
 	 "unknown node type", "blink", 0},
+#if !ORCHARD_BLACKBOARD
+	/* Built without the blackboard (scripts/run-tests.sh: build/tests-minimal) */
+	{"SetWithoutBlackboard", R"({"root": {"type": "set", "key": "{x}", "value": 1}})",
+	 "unknown node type", "set", 0},
+	{"OutWithoutBlackboard",
+	 R"({"root": {"type": "action", "name": "count", "out": "{x}"}})", "no blackboard",
+	 "\"{x}\"", 0},
+	{"EntryWithoutBlackboard", R"({"root": {"type": "wait", "ms": "{period}"}})",
+	 "no blackboard", "period", 0},
+#endif
+#if !ORCHARD_DEMAND
+	{"ScopeWithoutDemands", R"({"root": {"type": "scope", "resource": "{x}"}})",
+	 "unknown node type", "scope", 0},
+#endif
+#if !ORCHARD_JSON_SUBTREES
+	/* Built without subtrees: "trees" and "main" are unknown keys, so no "root" */
+	{"SubtreeWithoutSubtrees", R"({"root": {"type": "subtree", "id": "x"}})",
+	 "unknown node type", "subtree", 0},
+	{"MainWithoutSubtrees", R"({"main": "x", "trees": {"x": {"root": {"type": "wait"}}}})",
+	 "missing \"root\"", "{", 0},
+#endif
 };
 
 INSTANTIATE_TEST_SUITE_P(Errors, JsonErrorTest, ::testing::ValuesIn(error_cases),

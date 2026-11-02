@@ -52,8 +52,11 @@ the Pico, between the pin and GND. Each LED goes from its pin to GND through a r
 - The overlay disables adc1 (PA0), usart2 (PA2, PA3) and spi1 (PA4-PA7), which the board
   assigns to the LED pins.
 - [boards/stm32_min_dev_stm32f103x8_blue.conf](boards/stm32_min_dev_stm32f103x8_blue.conf)
-  builds with `-Oz` (`CONFIG_SIZE_OPTIMIZATIONS_AGGRESSIVE`). The image takes about
-  52 KB of flash (80%) and 10 KB of RAM.
+  builds with `-Oz` (`CONFIG_SIZE_OPTIMIZATIONS_AGGRESSIVE`), leaves the blackboard and
+  subtrees out of the library, which tree.json does not use (see
+  [Leaving out features](../../docs/60_porting.md#leaving-out-features)), and turns off
+  the shell commands the example does not need (`devmem`, `kernel`, wildcards,
+  `resize`). The image takes about 46 KB of flash (70%) and 10 KB of RAM.
 
 ## Other boards
 

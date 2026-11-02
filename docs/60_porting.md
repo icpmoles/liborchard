@@ -101,6 +101,33 @@ Use `gcc_ntox86_64` for an x86-64 target. Tested with QNX SDP 8.0.
 Zephyr's own POSIX layer (`CONFIG_POSIX_API`) is not a supported target for
 `port_posix.c`. Use `port_zephyr.c` on Zephyr.
 
+## Leaving out features
+
+Three parts of the library can be left out at build time. Each is on by default:
+
+| Feature | Zephyr | CMake | What goes |
+|---|---|---|---|
+| Blackboard | `CONFIG_ORCHARD_BLACKBOARD=n` | `-DORCHARD_BLACKBOARD=OFF` | `set`, `check` and `switch` nodes, `"{name}"` values, leaf `"out"`, `orchard_blackboard.h` |
+| Demands | `CONFIG_ORCHARD_DEMAND=n` | `-DORCHARD_DEMAND=OFF` | `scope` and `renew` nodes, `orchard_demand.h` |
+| Subtrees | `CONFIG_ORCHARD_JSON_SUBTREES=n` | `-DORCHARD_JSON_SUBTREES=OFF` | `"trees"`, `"main"`, `subtree` nodes and ports in tree files |
+
+Demands live in the blackboard, so turning the blackboard off turns them off too. The
+functions of a feature that is left out, such as `orchard_new_set()` in
+`orchard_build.h`, are not declared, and trees that use it fail to load:
+`unknown node type` for its nodes, `no blackboard` for an `"out"` or a `"{name}"`
+value, and `missing "root"` for a file that has only `"main"` and `"trees"`.
+
+On a Cortex-M3 with `-Oz`, the [Zephyr example](../examples/zephyr/README.md) is about
+4 KB smaller without the blackboard (no float arithmetic, and no kernel mutex for the
+demands) and 3 KB smaller without subtrees. Its blue pill configuration leaves out both,
+as its tree uses neither. [examples/blink_naive](../examples/blink_naive/README.md) is
+built the same way.
+
+The macros behind these options (`ORCHARD_BLACKBOARD`, `ORCHARD_DEMAND` and
+`ORCHARD_JSON_SUBTREES`, 0 or 1) change what the headers declare. Like
+`ORCHARD_TIME_64BIT`, they must be the same for the library and the application, which
+Kconfig and the CMake options see to.
+
 ## Adding a port
 
 Create `src/port_<os>.c` with:

@@ -16,7 +16,7 @@
 # Long runs, for the weekly CI build:
 #
 #   scripts/run-tests.sh fuzz       # libFuzzer on the JSON loader, FUZZ_SECONDS (600)
-#   scripts/run-tests.sh boards     # examples/zephyr and tests/ztest built for boards
+#   scripts/run-tests.sh boards     # the Zephyr examples and tests/ztest built for boards
 #
 # gtest needs CMake, Ninja, a C++ compiler and GoogleTest (libgtest-dev); clang
 # needs Clang; m32 needs gcc-multilib/g++-multilib and the GoogleTest sources
@@ -27,8 +27,9 @@
 # ztest needs ZEPHYR_BASE pointing to a Zephyr tree and its Python requirements;
 # it builds with the host compiler, so no Zephyr SDK is needed. The container in
 # docker/tests/Dockerfile has everything. Output goes to build/tests (and
-# build/tests-time32, the same suite with a 32-bit clock), build/tests-<suite>
-# and build/twister; each ctest build directory has a JUnit report, junit.xml.
+# build/tests-time32, the same suite with a 32-bit clock, and build/tests-minimal,
+# without the optional features), build/tests-<suite> and build/twister; each
+# ctest build directory has a JUnit report, junit.xml.
 
 set -eu
 
@@ -43,10 +44,13 @@ gtest_build() {
 	ctest --test-dir "$dir" --output-on-failure --output-junit junit.xml
 }
 
-# Both clock widths: the host's default (64-bit on 64-bit hosts), then 32-bit
+# Both clock widths: the host's default (64-bit on 64-bit hosts), then 32-bit.
+# Then without the optional features: trees that use them must fail to load.
 run_gtest() {
 	gtest_build build/tests
 	gtest_build build/tests-time32 -DORCHARD_TIME_64BIT=OFF
+	gtest_build build/tests-minimal -DORCHARD_BLACKBOARD=OFF -DORCHARD_DEMAND=OFF \
+		-DORCHARD_JSON_SUBTREES=OFF
 }
 
 # Stop at the first finding instead of printing it and going on
@@ -107,10 +111,10 @@ board_build() {
 	cmake --build "$dir"
 }
 
-# Built, not run. rpi_pico (Cortex-M0+): the example with both clock widths and
-# the Ztest app. stm32_min_dev@blue (STM32F103C8, Cortex-M3, 64 KB flash, 20 KB
-# RAM): the example and the Ztest app, which their boards/*.conf build with -Oz,
-# to see that they fit a small part.
+# Built, not run. rpi_pico (Cortex-M0+): the example with both clock widths,
+# blink_naive and the Ztest app. stm32_min_dev@blue (STM32F103C8, Cortex-M3, 64 KB
+# flash, 20 KB RAM): the example and the Ztest app, which their boards/*.conf
+# build with -Oz, and blink_naive, to see that they fit a small part.
 run_boards() {
 	: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr tree}"
 	: "${ZEPHYR_MODULES:?set ZEPHYR_MODULES to the cmsis_6, hal_rpi_pico and hal_stm32 modules}"
@@ -118,8 +122,10 @@ run_boards() {
 		-DCONFIG_ORCHARD_TIME_32BIT=y
 	board_build build/boards/example-time64 rpi_pico examples/zephyr \
 		-DCONFIG_ORCHARD_TIME_64BIT=y
+	board_build build/boards/blink_naive rpi_pico examples/blink_naive
 	board_build build/boards/ztest rpi_pico tests/ztest
 	board_build build/boards/example-stm32_min_dev stm32_min_dev@blue examples/zephyr
+	board_build build/boards/blink_naive-stm32_min_dev stm32_min_dev@blue examples/blink_naive
 	board_build build/boards/ztest-stm32_min_dev stm32_min_dev@blue tests/ztest
 }
 

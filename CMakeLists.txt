@@ -13,6 +13,8 @@
 #   ctest --test-dir build --output-on-failure
 #
 # Clock width: -DORCHARD_TIME_64BIT=ON/OFF (default: ON on 64-bit targets).
+# Optional features, all ON by default: -DORCHARD_BLACKBOARD=OFF,
+# -DORCHARD_DEMAND=OFF, -DORCHARD_JSON_SUBTREES=OFF (see orchard.h).
 #
 # QNX: configure with the SDP toolchain, e.g.
 #   cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \
@@ -27,9 +29,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 add_library(orchard STATIC
   src/orchard.c
-  src/orchard_blackboard.c
   src/orchard_build.c
-  src/orchard_demand.c
   src/orchard_json.c
   src/orchard_report.c
   src/orchard_worker.c
@@ -56,6 +56,28 @@ if(ORCHARD_TIME_64BIT)
   target_compile_definitions(orchard PUBLIC ORCHARD_TIME_64BIT=1)
 else()
   target_compile_definitions(orchard PUBLIC ORCHARD_TIME_64BIT=0)
+endif()
+
+# Optional features, as CONFIG_ORCHARD_BLACKBOARD and the others on Zephyr.
+# PUBLIC, as they change what the headers declare.
+option(ORCHARD_BLACKBOARD "Blackboard: set, check and switch nodes, \"{name}\" values, leaf \"out\"" ON)
+option(ORCHARD_DEMAND "Demands: scope and renew nodes (needs ORCHARD_BLACKBOARD)" ON)
+option(ORCHARD_JSON_SUBTREES "Subtrees in JSON tree files" ON)
+if(ORCHARD_DEMAND AND NOT ORCHARD_BLACKBOARD)
+  message(FATAL_ERROR "ORCHARD_DEMAND needs ORCHARD_BLACKBOARD")
+endif()
+foreach(feature ORCHARD_BLACKBOARD ORCHARD_DEMAND ORCHARD_JSON_SUBTREES)
+  if(${feature})
+    target_compile_definitions(orchard PUBLIC ${feature}=1)
+  else()
+    target_compile_definitions(orchard PUBLIC ${feature}=0)
+  endif()
+endforeach()
+if(ORCHARD_BLACKBOARD)
+  target_sources(orchard PRIVATE src/orchard_blackboard.c)
+endif()
+if(ORCHARD_DEMAND)
+  target_sources(orchard PRIVATE src/orchard_demand.c)
 endif()
 
 option(ORCHARD_BUILD_EXAMPLES "Build the POSIX demo" ON)

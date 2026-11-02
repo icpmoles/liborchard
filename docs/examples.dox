@@ -48,7 +48,8 @@
 
 /**
  * @example zephyr/boards/stm32_min_dev_stm32f103x8_blue.conf
- * Blue pill Kconfig settings of the Zephyr example: -Oz, for 64 KB of flash.
+ * Blue pill Kconfig settings of the Zephyr example, for 64 KB of flash: -Oz, the
+ * library without the blackboard and subtrees, and fewer shell commands.
  */
 
 /**
@@ -60,6 +61,23 @@
 /**
  * @example zephyr/Kconfig
  * The example's own option, CONFIG_EXAMPLE_TREE_CODE.
+ */
+
+/**
+ * @example blink_naive/src/main.c
+ * Zephyr blink example: two leaves switch led0, wait nodes do the timing. See the
+ * blink example README.
+ */
+
+/**
+ * @example blink_naive/tree.json
+ * The tree compiled into the blink example image.
+ */
+
+/**
+ * @example blink_naive/prj.conf
+ * Kconfig settings of the blink example: the library without the blackboard and
+ * subtrees, and no shell.
  */
 
 /**

@@ -118,10 +118,12 @@ struct orchard_node *orchard_new_composite(struct orchard_builder *b, int type, 
 	const struct orchard_type_desc *d = orchard_type_desc((uint8_t)type);
 	size_t n = 0;
 
-	if (type != ORCHARD_SEQUENCE && type != ORCHARD_FALLBACK &&
-	    type != ORCHARD_REACTIVE_SEQUENCE && type != ORCHARD_REACTIVE_FALLBACK &&
-	    type != ORCHARD_PARALLEL && type != ORCHARD_IF_THEN_ELSE &&
-	    type != ORCHARD_WHILE_DO_ELSE && type != ORCHARD_SWITCH) {
+	/* No description: a type that is not built in (switch without the blackboard) */
+	if (d == NULL ||
+	    (type != ORCHARD_SEQUENCE && type != ORCHARD_FALLBACK &&
+	     type != ORCHARD_REACTIVE_SEQUENCE && type != ORCHARD_REACTIVE_FALLBACK &&
+	     type != ORCHARD_PARALLEL && type != ORCHARD_IF_THEN_ELSE &&
+	     type != ORCHARD_WHILE_DO_ELSE && type != ORCHARD_SWITCH)) {
 		return fail(b, "not a composite node type");
 	}
 	node = new_node(b, type);
@@ -239,6 +241,7 @@ struct orchard_node *orchard_new_threaded(struct orchard_builder *b, const char 
 	return new_leaf(b, name, arg, ORCHARD_THREADED, 0);
 }
 
+#if ORCHARD_BLACKBOARD
 /* Slot of the blackboard entry `name` that tree files may use, or -1 with the error set */
 static int find_entry(struct orchard_builder *b, const char *name)
 {
@@ -333,6 +336,7 @@ struct orchard_node *orchard_bind_out(struct orchard_builder *b, struct orchard_
 	node->slot = (uint8_t)(slot + 1);
 	return node;
 }
+#endif /* ORCHARD_BLACKBOARD */
 
 struct orchard_node *orchard_new_decorator(struct orchard_builder *b, int type, int32_t value,
 					   struct orchard_node *child)
@@ -369,6 +373,7 @@ struct orchard_node *orchard_new_decorator(struct orchard_builder *b, int type, 
 	return node;
 }
 
+#if ORCHARD_BLACKBOARD
 struct orchard_node *orchard_with_key(struct orchard_builder *b, struct orchard_node *node,
 				      const char *key)
 {
@@ -387,6 +392,7 @@ struct orchard_node *orchard_with_key(struct orchard_builder *b, struct orchard_
 	node->slot = (uint8_t)(slot + 1);
 	return node;
 }
+#endif
 
 struct orchard_node *orchard_with_thresholds(struct orchard_builder *b, struct orchard_node *node,
 					     int16_t success, int16_t failure)
@@ -401,6 +407,7 @@ struct orchard_node *orchard_with_thresholds(struct orchard_builder *b, struct o
 	return node;
 }
 
+#if ORCHARD_DEMAND
 /* Slot of the demand entry `name`, or -1 with the error set */
 static int find_demand(struct orchard_builder *b, const char *name)
 {
@@ -446,6 +453,7 @@ struct orchard_node *orchard_new_renew(struct orchard_builder *b, const char *re
 	}
 	return node;
 }
+#endif /* ORCHARD_DEMAND */
 
 struct orchard_node *orchard_new_always(struct orchard_builder *b, bool success)
 {

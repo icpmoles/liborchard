@@ -42,6 +42,15 @@ API or the tree format.
 
   It needs only `<cstddef>` and `<cstdint>`, so it works with Zephyr's minimal C++
   library, and builds without exceptions and RTTI.
+- Optional features, on by default: `CONFIG_ORCHARD_BLACKBOARD`, `CONFIG_ORCHARD_DEMAND`
+  and `CONFIG_ORCHARD_JSON_SUBTREES` on Zephyr, `-DORCHARD_BLACKBOARD`,
+  `-DORCHARD_DEMAND` and `-DORCHARD_JSON_SUBTREES` with CMake. Left out, they take
+  their nodes, keys and functions out of the build; trees that use them fail to load.
+  The GoogleTest suite also runs without them (`build/tests-minimal`), and the Ztest
+  suite as `orchard.ztest.minimal`.
+- `examples/blink_naive`: the smallest Zephyr example, `led0` blinking from a
+  four-node tree, with the optional features left out and no shell. The board builds
+  include it on the Pico and the blue pill.
 
 ### Changed
 
@@ -53,7 +62,9 @@ API or the tree format.
 
 - `examples/zephyr` runs on the STM32 blue pill (`stm32_min_dev@blue`): buttons on
   PB3-PB5, LEDs on PA0-PA4, built with `-Oz`. LEDs can be GPIOs (alias `ledN`) where a
-  board has no PWM channel for them (alias `pwm-ledN`).
+  board has no PWM channel for them (alias `pwm-ledN`). On the blue pill it leaves out
+  the blackboard, subtrees and the shell commands it does not use: 46 KB of flash (70%)
+  instead of 62 KB (95%).
 
 - `orchard_port_now_ms()` and the `now_ms` clock passed to `orchard_init()` and
   `orchard::Tree` return `orchard_time_t` instead of `uint32_t`. With the 32-bit clock

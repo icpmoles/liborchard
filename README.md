@@ -61,6 +61,7 @@ device behaves differently, without rebuilding the firmware.
   and the SMP group. An HTML and PDF version with the API reference is built with
   Doxygen, see [Building the documentation](docs/99_index.md#building-the-documentation).
 - Examples: [examples/zephyr](examples/zephyr) (Raspberry Pi Pico and STM32 blue pill, buttons and LEDs),
+  [examples/blink_naive](examples/blink_naive) (the smallest: one LED blinks),
   [examples/posix](examples/posix) (the same tree in a terminal) and
   [examples/cpp](examples/cpp) (the same tree from C++)
 

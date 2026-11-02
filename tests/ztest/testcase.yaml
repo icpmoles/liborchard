@@ -14,3 +14,8 @@ tests:
       - CONFIG_ORCHARD_TIME_32BIT=y
     extra_args:
       - EXTRA_CFLAGS=-DORCHARD_TEST_TIME_FORCED
+  # Without the optional features, as a small part would build it
+  orchard.ztest.minimal:
+    extra_configs:
+      - CONFIG_ORCHARD_BLACKBOARD=n
+      - CONFIG_ORCHARD_JSON_SUBTREES=n

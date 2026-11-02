@@ -32,6 +32,7 @@ LINKS_NAVBAR1 = [
     (None, "md_docs_250__tree__format", []),
     ('<a href="md_examples_2zephyr_2README.html">Examples</a>', [
         (None, "md_examples_2zephyr_2README"),
+        (None, "md_examples_2blink__naive_2README"),
         (None, "md_examples_2posix_2README"),
         (None, "md_examples_2cpp_2README"),
         (None, "md_examples_2common_2README"),

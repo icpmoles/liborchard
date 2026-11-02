@@ -250,7 +250,12 @@ static int worker_out(struct orchard_worker *w, struct orchard_bb_typed t)
 		/* A halted run must not overwrite what the tree did since */
 		rc = -ECANCELED;
 	} else {
+#if ORCHARD_BLACKBOARD
 		orchard_bb_store(w->bb, (int)w->out - 1, t);
+#else
+		/* Without the blackboard no node has an "out" */
+		(void)t;
+#endif
 	}
 	orchard_port_sync_unlock(&w->sync);
 	return rc;

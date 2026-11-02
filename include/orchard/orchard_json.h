@@ -75,6 +75,22 @@
 extern "C" {
 #endif
 
+/**
+ * @def ORCHARD_JSON_SUBTREES
+ * @brief 1 to read subtrees ("trees", "main", "subtree" and ports), 0 to leave
+ * them out of the loader.
+ *
+ * Without them a document has a "root" only, and the loader is nearly half the
+ * size. Defined like ORCHARD_BLACKBOARD, from CONFIG_ORCHARD_JSON_SUBTREES.
+ */
+#ifndef ORCHARD_JSON_SUBTREES
+#if defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_JSON_SUBTREES)
+#define ORCHARD_JSON_SUBTREES 0
+#else
+#define ORCHARD_JSON_SUBTREES 1
+#endif
+#endif
+
 /** Maximum nesting of JSON objects/arrays, bounds the parser's stack use */
 #ifndef ORCHARD_JSON_MAX_DEPTH
 #define ORCHARD_JSON_MAX_DEPTH 24

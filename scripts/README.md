@@ -29,7 +29,9 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
   `ctest` also compiles the trees in [tests/compile_fail](../tests/compile_fail), which
   must fail with a given error. The suite runs twice, once per
   [clock width](../docs/10_api.md#clock-width): with the host's default in `build/tests`,
-  then 32-bit in `build/tests-time32`.
+  then 32-bit in `build/tests-time32`. A third run, in `build/tests-minimal`, leaves out
+  the [optional features](../docs/60_porting.md#leaving-out-features) and checks that
+  trees using them fail to load.
 - **sanitize**, **clang** and **m32** run the same GoogleTest suite in other builds, only
   when named: GCC with AddressSanitizer and UBSan (`build/tests-sanitize`), Clang with
   warnings as errors (`build/tests-clang`), and 32-bit x86 with both clock widths
@@ -39,9 +41,10 @@ scripts/run-tests.sh ztest      # Ztest suite on native_sim
   JSON loader for `FUZZ_SECONDS` (600). It starts from every tree file in the repository
   and [tests/fuzz/json.dict](../tests/fuzz/json.dict); inputs that crash land in
   `build/fuzz/crashes`. Valid trees are also ticked, halted and printed.
-- **boards** builds, without running them, `examples/zephyr` (both clock widths) and
-  `tests/ztest` for `rpi_pico`, and both for `stm32_min_dev@blue`, an STM32F103C8 with
-  64 KB of flash and 20 KB of RAM, where their `boards/*.conf` select `-Oz`. Warnings are errors; the builds are in `build/boards`. It needs
+- **boards** builds, without running them, `examples/zephyr` (both clock widths),
+  `examples/blink_naive` and `tests/ztest` for `rpi_pico`, and all three for
+  `stm32_min_dev@blue`, an STM32F103C8 with 64 KB of flash and 20 KB of RAM, where the
+  `boards/*.conf` of the example and the Ztest app select `-Oz`. Warnings are errors; the builds are in `build/boards`. It needs
   the Zephyr SDK's ARM toolchain and `ZEPHYR_MODULES` naming `cmsis_6`, `hal_rpi_pico`
   and `hal_stm32`: the `boards` stage of [docker/tests](../docker/tests/README.md#stages)
   has them.

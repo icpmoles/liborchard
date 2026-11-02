@@ -16,8 +16,9 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests scripts/run-
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" orchard-tests scripts/run-tests.sh ztest
 ```
 
-Results are in the working tree: the CMake builds and `ctest` logs in `build/tests` and
-`build/tests-time32` (the same suite with a 32-bit clock), and
+Results are in the working tree: the CMake builds and `ctest` logs in `build/tests`,
+`build/tests-time32` (the same suite with a 32-bit clock) and `build/tests-minimal`
+(without the optional features), and
 twister's logs and reports (`twister.json`, JUnit XML) in `build/twister`. The tests
 themselves are described in [scripts](../../scripts/README.md#run-testssh) and
 [Running the tests](../../docs/99_index.md#running-the-tests).

@@ -44,6 +44,45 @@ extern "C" {
 #endif
 
 /**
+ * @def ORCHARD_BLACKBOARD
+ * @brief 1 to build in the blackboard (orchard_blackboard.h), 0 to leave it out.
+ *
+ * Without it there are no set, check and switch nodes, no "{name}" entries
+ * and no leaf "out", and orchard_blackboard.c is not built: a tree that does
+ * not use them is smaller, the float conversions included. On Zephyr it
+ * follows CONFIG_ORCHARD_BLACKBOARD, elsewhere it is 1 unless defined (the
+ * CMake option of the same name defines it), the same for the library and
+ * the application.
+ */
+#ifndef ORCHARD_BLACKBOARD
+#if defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_BLACKBOARD)
+#define ORCHARD_BLACKBOARD 0
+#else
+#define ORCHARD_BLACKBOARD 1
+#endif
+#endif
+
+/**
+ * @def ORCHARD_DEMAND
+ * @brief 1 to build in demands (orchard_demand.h), 0 to leave them out.
+ *
+ * Without them there are no scope and renew nodes, and orchard_demand.c is
+ * not built, so the tick needs no mutex. Needs ORCHARD_BLACKBOARD, which holds
+ * the demands. Defined like ORCHARD_BLACKBOARD, from CONFIG_ORCHARD_DEMAND.
+ */
+#ifndef ORCHARD_DEMAND
+#if (defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_DEMAND)) || !ORCHARD_BLACKBOARD
+#define ORCHARD_DEMAND 0
+#else
+#define ORCHARD_DEMAND 1
+#endif
+#endif
+
+#if ORCHARD_DEMAND && !ORCHARD_BLACKBOARD
+#error "ORCHARD_DEMAND needs ORCHARD_BLACKBOARD"
+#endif
+
+/**
  * @brief Milliseconds of the clock passed to orchard_init().
  *
  * 32-bit: wraps around to 0 every 49.7 days (2^32 ms). Wait nodes compute

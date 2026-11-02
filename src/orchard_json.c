@@ -25,6 +25,7 @@ struct str {
 	size_t len;
 };
 
+#if ORCHARD_JSON_SUBTREES
 enum port_dir {
 	PORT_IN,
 	PORT_OUT,
@@ -51,6 +52,7 @@ struct tree_def {
 	struct str name;
 	const char *at;
 };
+#endif
 
 struct parser {
 	struct orchard_tree *tree;
@@ -60,11 +62,13 @@ struct parser {
 	const char *err;
 	const char *err_at;
 	int depth;
+#if ORCHARD_JSON_SUBTREES
 	int subtree_depth;
 	const struct scope *scope; /* ports of the subtree being expanded, NULL at top level */
 	uint32_t expanding;        /* bit i: trees[i] is being expanded */
 	struct tree_def defs[ORCHARD_JSON_MAX_TREES];
 	size_t num_defs;
+#endif
 };
 
 static bool fail(struct parser *ps, const char *msg)
@@ -263,6 +267,7 @@ enum ref_use {
 	USE_RESOURCE, /* "resource": a demand */
 };
 
+#if ORCHARD_JSON_SUBTREES
 static const struct port *find_port(const struct scope *sc, struct str name)
 {
 	for (size_t i = 0; sc != NULL && i < sc->n; i++) {
@@ -273,6 +278,7 @@ static const struct port *find_port(const struct scope *sc, struct str name)
 	}
 	return NULL;
 }
+#endif
 
 /*
  * "{name}": a port of the subtree being expanded if it has one by that name,
@@ -280,8 +286,12 @@ static const struct port *find_port(const struct scope *sc, struct str name)
  */
 static bool parse_ref(struct parser *ps, enum ref_use use, struct ref *r)
 {
+#if ORCHARD_BLACKBOARD
 	const struct orchard_blackboard *bb = ps->tree->bb;
+#endif
+#if ORCHARD_JSON_SUBTREES
 	const struct port *port;
+#endif
 	struct str s;
 
 	if (!parse_string(ps, &s)) {
@@ -296,6 +306,7 @@ static bool parse_ref(struct parser *ps, enum ref_use use, struct ref *r)
 	ps->p = s.s;
 	r->input = false;
 
+#if ORCHARD_JSON_SUBTREES
 	port = find_port(ps->scope, s);
 	if (port != NULL) {
 		if (use == USE_RESOURCE) {
@@ -310,7 +321,9 @@ static bool parse_ref(struct parser *ps, enum ref_use use, struct ref *r)
 		ps->p = s.s + s.len + 2;
 		return true;
 	}
+#endif
 
+#if ORCHARD_BLACKBOARD
 	if (bb == NULL) {
 		return fail(ps, "no blackboard");
 	}
@@ -331,8 +344,13 @@ static bool parse_ref(struct parser *ps, enum ref_use use, struct ref *r)
 		}
 	}
 	return fail(ps, "unknown blackboard entry");
+#else
+	(void)use;
+	return fail(ps, "no blackboard");
+#endif
 }
 
+#if ORCHARD_BLACKBOARD
 /* A reference that must end at a blackboard entry ("key", "out", "resource"): its slot */
 static bool parse_slot_ref(struct parser *ps, enum ref_use use, struct ref *r)
 {
@@ -349,6 +367,7 @@ static bool parse_slot_ref(struct parser *ps, enum ref_use use, struct ref *r)
 	}
 	return true;
 }
+#endif
 
 /* An integer or true / false */
 static bool parse_literal(struct parser *ps, int32_t *out)
@@ -391,6 +410,7 @@ static bool parse_value(struct parser *ps, struct orchard_node *node)
 	return parse_literal(ps, &node->arg);
 }
 
+#if ORCHARD_BLACKBOARD
 static const char *const op_names[] = {"==", "!=", "<", "<=", ">", ">="};
 
 static bool parse_op(struct parser *ps, struct orchard_node *node)
@@ -410,6 +430,7 @@ static bool parse_op(struct parser *ps, struct orchard_node *node)
 	ps->p = s.s;
 	return fail(ps, "unknown op");
 }
+#endif
 
 static bool parse_int16(struct parser *ps, int16_t *out)
 {
@@ -463,7 +484,9 @@ static bool resolve_leaf(struct parser *ps, struct orchard_node *node, struct st
 /* Keys seen in a node object, checked against its type at the end */
 struct node_keys {
 	const struct orchard_type_desc *desc; /* NULL: no "type", or a subtree */
+#if ORCHARD_JSON_SUBTREES
 	bool subtree;
+#endif
 	uint8_t seen;     /* KEY_* */
 	bool key_input;   /* "key" came through an input port */
 	bool has_success;
@@ -471,8 +494,10 @@ struct node_keys {
 	int16_t success;
 	int16_t failure;
 	struct str name;
+#if ORCHARD_JSON_SUBTREES
 	struct str id;           /* subtree: the definition */
 	const char *ports_at;    /* subtree: the "ports" object */
+#endif
 };
 
 static bool check_node(struct parser *ps, struct orchard_node *node, const struct node_keys *k)
@@ -496,6 +521,7 @@ static bool check_node(struct parser *ps, struct orchard_node *node, const struc
 	if (extra & KEY_VALUE) {
 		return fail(ps, "this node takes no \"arg\", \"ms\", \"n\" or \"value\"");
 	}
+#if ORCHARD_BLACKBOARD
 	if (extra & KEY_KEY) {
 		return fail(ps, "this node takes no \"key\"");
 	}
@@ -508,6 +534,7 @@ static bool check_node(struct parser *ps, struct orchard_node *node, const struc
 	if (extra & KEY_RESOURCE) {
 		return fail(ps, "only scope and renew have a \"resource\"");
 	}
+#endif
 	if (extra & KEY_THRESH) {
 		return fail(ps, "only parallel has \"success\" and \"failure\"");
 	}
@@ -525,8 +552,10 @@ static bool check_node(struct parser *ps, struct orchard_node *node, const struc
 								   : "\"ms\" must be >= 0");
 		}
 		return true;
+#if ORCHARD_BLACKBOARD
 	case ORCHARD_SET:
 		return !k->key_input || fail(ps, "input port is written");
+#endif
 	case ORCHARD_PARALLEL:
 		/* Defaults: all must succeed, one failure fails */
 		node->arg = (int32_t)(((uint32_t)(uint16_t)(k->has_failure ? k->failure : 1) << 16) |
@@ -547,15 +576,19 @@ static bool parse_type(struct parser *ps, struct orchard_node *node, struct node
 	if (!parse_string(ps, &t)) {
 		return false;
 	}
+#if ORCHARD_JSON_SUBTREES
 	if (str_eq(t, "subtree")) {
 		k->subtree = true;
 		k->desc = NULL;
 		return true;
 	}
+#endif
 	for (size_t i = 0; i < orchard_num_type_descs; i++) {
 		if (str_eq(t, orchard_type_descs[i].name)) {
 			k->desc = &orchard_type_descs[i];
+#if ORCHARD_JSON_SUBTREES
 			k->subtree = false;
+#endif
 			node->type = k->desc->type;
 			if (str_eq(t, "condition")) {
 				node->flags |= ORCHARD_FLAG_CONDITION;
@@ -567,15 +600,19 @@ static bool parse_type(struct parser *ps, struct orchard_node *node, struct node
 	return fail(ps, "unknown node type");
 }
 
+#if ORCHARD_JSON_SUBTREES
 static bool expand_subtree(struct parser *ps, const struct node_keys *k, const char *node_at,
 			   struct orchard_node **out);
+#endif
 
 static bool parse_node(struct parser *ps, struct orchard_node **out)
 {
 	struct orchard_node *node = new_node(ps);
 	struct str key;
 	struct node_keys k;
+#if ORCHARD_BLACKBOARD
 	struct ref r;
+#endif
 	const char *obj_start;
 
 	if (node == NULL) {
@@ -615,6 +652,7 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 				k.seen |= KEY_VALUE;
 			} else if (str_eq(key, "key") || str_eq(key, "out") ||
 				   str_eq(key, "resource")) {
+#if ORCHARD_BLACKBOARD
 				bool is_key = str_eq(key, "key");
 				bool is_out = str_eq(key, "out");
 
@@ -630,11 +668,17 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 				if (is_key) {
 					k.key_input = r.input;
 				}
+#else
+				skip_ws(ps);
+				return fail(ps, "no blackboard");
+#endif
+#if ORCHARD_BLACKBOARD
 			} else if (str_eq(key, "op")) {
 				if (!parse_op(ps, node)) {
 					return false;
 				}
 				k.seen |= KEY_OP;
+#endif
 			} else if (str_eq(key, "success") || str_eq(key, "failure")) {
 				bool success = str_eq(key, "success");
 
@@ -643,6 +687,7 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 				}
 				*(success ? &k.has_success : &k.has_failure) = true;
 				k.seen |= KEY_THRESH;
+#if ORCHARD_JSON_SUBTREES
 			} else if (str_eq(key, "id")) {
 				if (!parse_string(ps, &k.id)) {
 					return false;
@@ -654,6 +699,7 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 				if (!skip_value(ps)) {
 					return false;
 				}
+#endif
 			} else if (!skip_value(ps)) {
 				return false;
 			}
@@ -665,9 +711,11 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 	}
 	ps->depth--;
 
+#if ORCHARD_JSON_SUBTREES
 	if (k.subtree) {
 		return expand_subtree(ps, &k, obj_start, out);
 	}
+#endif
 
 	/* Errors about the node as a whole point at its opening brace */
 	{
@@ -684,6 +732,7 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 	return true;
 }
 
+#if ORCHARD_JSON_SUBTREES
 /* "int", "float", "bool", optionally after "in ", "out " or "inout " */
 static bool parse_port_type(struct parser *ps, struct str s, struct port *port)
 {
@@ -816,7 +865,9 @@ static bool parse_port_decls(struct parser *ps, struct scope *sc)
  */
 static bool parse_port_bindings(struct parser *ps, struct scope *sc)
 {
+#if ORCHARD_BLACKBOARD
 	const struct orchard_blackboard *bb = ps->tree->bb;
+#endif
 	struct str name;
 
 	if (!expect(ps, '{', "expected '{' for ports") || !enter(ps)) {
@@ -845,10 +896,12 @@ static bool parse_port_bindings(struct parser *ps, struct scope *sc)
 				}
 				port->value = r.value;
 				port->literal = r.literal;
+#if ORCHARD_BLACKBOARD
 				if (!r.literal && bb->entries[r.value].type != port->type) {
 					ps->p = at + 2;
 					return fail(ps, "port type does not match the blackboard entry");
 				}
+#endif
 			} else {
 				if (!parse_literal(ps, &port->value)) {
 					return false;
@@ -1026,14 +1079,19 @@ static bool parse_defs(struct parser *ps)
 	ps->depth--;
 	return true;
 }
+#endif /* ORCHARD_JSON_SUBTREES */
 
 static bool parse_document(struct parser *ps)
 {
 	const char *root_at = NULL;
+#if ORCHARD_JSON_SUBTREES
 	struct node_keys main_tree;
+#endif
 	struct str key;
 
+#if ORCHARD_JSON_SUBTREES
 	memset(&main_tree, 0, sizeof(main_tree));
+#endif
 	if (!expect(ps, '{', "expected '{'") || !enter(ps)) {
 		return false;
 	}
@@ -1051,6 +1109,7 @@ static bool parse_document(struct parser *ps)
 				if (!skip_value(ps)) {
 					return false;
 				}
+#if ORCHARD_JSON_SUBTREES
 			} else if (str_eq(key, "main")) {
 				if (!parse_string(ps, &main_tree.id)) {
 					return false;
@@ -1062,6 +1121,7 @@ static bool parse_document(struct parser *ps)
 				if (!parse_defs(ps)) {
 					return false;
 				}
+#endif
 			} else if (!skip_value(ps)) {
 				return false;
 			}
@@ -1076,17 +1136,21 @@ static bool parse_document(struct parser *ps)
 	}
 
 	/* Second pass, still one level deep in the document object */
+#if ORCHARD_JSON_SUBTREES
 	if (root_at != NULL && main_tree.id.s != NULL) {
 		ps->p = main_tree.id.s;
 		return fail(ps, "both \"root\" and \"main\"");
 	}
+#endif
 	if (root_at != NULL) {
 		ps->p = root_at;
 		return parse_node(ps, &ps->tree->root);
 	}
+#if ORCHARD_JSON_SUBTREES
 	if (main_tree.id.s != NULL) {
 		return expand_subtree(ps, &main_tree, NULL, &ps->tree->root);
 	}
+#endif
 	ps->p = ps->start;
 	return fail(ps, "missing \"root\"");
 }
