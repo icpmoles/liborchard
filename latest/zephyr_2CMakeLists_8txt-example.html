@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -71,9 +72,13 @@
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_build.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_json.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_report.c</span>
+<span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_worker.c</span>
+<span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/node_types.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/port_common.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/port_zephyr.c</span>
 <span class="w">  </span><span class="p">)</span>
+<span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_BLACKBOARD</span><span class="w"> </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_blackboard.c</span><span class="p">)</span>
+<span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_DEMAND</span><span class="w"> </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_demand.c</span><span class="p">)</span>
 <span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_MCUMGR</span><span class="w"> </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_mgmt.c</span><span class="p">)</span>
 <span class="nb">endif</span><span class="p">()</span></pre>
       </div>
@@ -120,7 +125,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

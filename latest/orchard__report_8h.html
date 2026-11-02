@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -102,15 +103,36 @@
             <dt id="a7c8951f0dbe1696878e7926b89232586">
               <span class="m-doc-wrap-bumper">auto <a href="#a7c8951f0dbe1696878e7926b89232586" class="m-doc-self">orchard_node_type_name</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node) -&gt; const char*</span>
             </dt>
-            <dd>Node type as written in the tree file: &quot;sequence&quot;, ..., &quot;wait&quot;, &quot;action&quot; or &quot;condition&quot;.</dd>
+            <dd>Node type as written in the tree file: &quot;sequence&quot;, ..., &quot;wait&quot;, &quot;action&quot;, &quot;condition&quot; or &quot;threaded&quot;.</dd>
             <dt id="a7b2d2fde4c19b0d4a92728c323e7efa8">
               <span class="m-doc-wrap-bumper">auto <a href="#a7b2d2fde4c19b0d4a92728c323e7efa8" class="m-doc-self">orchard_node_leaf_name</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node) -&gt; const char*</span>
             </dt>
-            <dd>Leaf name for actions and conditions, NULL for other nodes.</dd>
+            <dd>Leaf name for actions, conditions and threaded leaves, NULL for other nodes.</dd>
+            <dt id="a2e37b74021428e2812e4d2219545ebb1">
+              <span class="m-doc-wrap-bumper">auto <a href="#a2e37b74021428e2812e4d2219545ebb1" class="m-doc-self">orchard_node_arg_ref</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node) -&gt; const char*</span>
+            </dt>
+            <dd>Name of the blackboard entry the node&#x27;s arg is bound to (&quot;{name}&quot;), NULL if the arg is a literal.</dd>
+            <dt id="a95c9ea05b2d3431a45ae29a04df8653d">
+              <span class="m-doc-wrap-bumper">auto <a href="#a95c9ea05b2d3431a45ae29a04df8653d" class="m-doc-self">orchard_node_slot_ref</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node) -&gt; const char*</span>
+            </dt>
+            <dd>Name of the entry in the node&#x27;s &quot;key&quot; (set, check) or &quot;out&quot; (leaves), NULL if none.</dd>
+            <dt id="a161a4273f045129337d9332f360a77d5">
+              <span class="m-doc-wrap-bumper">auto <a href="#a161a4273f045129337d9332f360a77d5" class="m-doc-self">orchard_check_op_name</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node) -&gt; const char*</span>
+            </dt>
+            <dd>&quot;==&quot;, &quot;!=&quot;, ... of a check node.</dd>
             <dt id="a88f956975e133ba06960dcf2eb8391d0">
               <span class="m-doc-wrap-bumper">auto <a href="#a88f956975e133ba06960dcf2eb8391d0" class="m-doc-self">orchard_node_has_arg</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node) -&gt; bool</span>
             </dt>
-            <dd>Whether &quot;arg&quot; means something for this node (leaves, and &quot;ms&quot; of a wait).</dd>
+            <dd>Whether &quot;arg&quot; means something for this node (leaves, &quot;ms&quot; of a wait, &quot;value&quot;).</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#aab5e5b9ad41138c0781d7bc4998023e1" class="m-doc">orchard_node_label</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              char* buf,
+              size_t cap) -&gt; size_t</span>
+            </dt>
+            <dd>The node as <a href="#a47be8041f752256c77aaefc4b9579364" class="m-doc">orchard_<wbr />print()</a> shows it, without status and indent: &quot;wait 100ms&quot;, &quot;action led_on 1&quot;, &quot;check {temp} &gt; 40&quot;, &quot;threaded fade 4 -&gt; {level}&quot;.</dd>
             <dt>
               <span class="m-doc-wrap-bumper">void <a href="#a47be8041f752256c77aaefc4b9579364" class="m-doc">orchard_print</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
               <a href="#aea70f1129c03c2b53fa024a671fba81e" class="m-doc">orchard_<wbr />print_<wbr />fn</a> out,
@@ -131,6 +153,23 @@
         </section>
         <section>
           <h2>Function documentation</h2>
+          <section class="m-doc-details" id="aab5e5b9ad41138c0781d7bc4998023e1"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">size_t </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#aab5e5b9ad41138c0781d7bc4998023e1" class="m-doc-self">orchard_node_label</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              char* buf,
+              size_t cap)</span></span>
+            </h3>
+            <p>The node as <a href="#a47be8041f752256c77aaefc4b9579364" class="m-doc">orchard_<wbr />print()</a> shows it, without status and indent: &quot;wait 100ms&quot;, &quot;action led_on 1&quot;, &quot;check {temp} &gt; 40&quot;, &quot;threaded fade 4 -&gt; {level}&quot;.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>Length written, truncated to fit <code>cap</code> (always NUL-terminated if cap &gt; 0).</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
           <section class="m-doc-details" id="a47be8041f752256c77aaefc4b9579364"><div>
             <h3>
               <span class="m-doc-wrap-bumper">void </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a47be8041f752256c77aaefc4b9579364" class="m-doc-self">orchard_print</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
@@ -188,7 +227,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

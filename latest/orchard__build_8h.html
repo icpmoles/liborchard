@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -114,6 +115,25 @@
             </dt>
             <dd>Composite node with children, in tick order.</dd>
             <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a35c2b0e032743df566e43c921bbe4e0c" class="m-doc">orchard_new_decorator</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              int type,
+              int32_t value,
+              struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* child) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
+            </dt>
+            <dd>Decorator around <code>child</code>.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#ad13196935156007ee0507a5f805cc18f" class="m-doc">orchard_with_thresholds</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              int16_t success,
+              int16_t failure) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
+            </dt>
+            <dd>Thresholds of a parallel node: SUCCESS once <code>success</code> children succeeded, FAILURE once <code>failure</code> failed. Negative counts from the number of children: -1 is &quot;all&quot;.</dd>
+            <dt id="adf96049c9157aad0eebb14904bfd25d4">
+              <span class="m-doc-wrap-bumper">auto <a href="#adf96049c9157aad0eebb14904bfd25d4" class="m-doc-self">orchard_new_always</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              bool success) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
+            </dt>
+            <dd><code>always_success</code> or <code>always_failure</code> node.</dd>
+            <dt>
               <span class="m-doc-wrap-bumper">auto <a href="#a024496156a4adc387020694d58573c15" class="m-doc">orchard_new_invert</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
               struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* child) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
             </dt>
@@ -135,6 +155,12 @@
               int32_t arg) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
             </dt>
             <dd><code>condition</code> node, like <a href="#af9fd281545d0947993129554517ec60c" class="m-doc">orchard_<wbr />new_<wbr />action()</a>.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#af8b65229534f07cce58af55a04190019" class="m-doc">orchard_new_threaded</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              const char* name,
+              int32_t arg) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
+            </dt>
+            <dd><code>threaded</code> node running the threaded leaf registered as <code>name</code>.</dd>
           </dl>
         </section>
         <section id="define-members">
@@ -164,6 +190,21 @@
               ...)</span>
             </dt>
             <dd><code>reactive_fallback</code> node with the given children.</dd>
+            <dt id="a3b052a7573bed9ca85fcb09bcce52d55">
+              <span class="m-doc-wrap-bumper">#define <a href="#a3b052a7573bed9ca85fcb09bcce52d55" class="m-doc-self">orchard_new_parallel</a>(</span><span class="m-doc-wrap">b,
+              ...)</span>
+            </dt>
+            <dd><code>parallel</code> node with the given children, all must succeed by default.</dd>
+            <dt id="a54639044cb3d0ccd20242cb1910c2cac">
+              <span class="m-doc-wrap-bumper">#define <a href="#a54639044cb3d0ccd20242cb1910c2cac" class="m-doc-self">orchard_new_if_then_else</a>(</span><span class="m-doc-wrap">b,
+              ...)</span>
+            </dt>
+            <dd><code>if_then_else</code> node: condition, then, optional else.</dd>
+            <dt id="ad17895bc35ff92a7b922119f1d2229ad">
+              <span class="m-doc-wrap-bumper">#define <a href="#ad17895bc35ff92a7b922119f1d2229ad" class="m-doc-self">orchard_new_while_do_else</a>(</span><span class="m-doc-wrap">b,
+              ...)</span>
+            </dt>
+            <dd><code>while_do_else</code> node: condition, do, optional else.</dd>
           </dl>
         </section>
         <section>
@@ -204,7 +245,7 @@
                 </tr>
               </tfoot>
             </table>
-<p>Fails if an earlier call failed, if <code>root</code> is NULL or a child of another node, or if a node was created but not added to the tree.</p>
+<p>Fails if an earlier call failed, if <code>root</code> is NULL or a child of another node, if a node was created but not added to the tree, or if a leaf&#x27;s init hook fails (&quot;leaf init failed&quot;, <code>b-&gt;err_name</code> is the leaf). Runs the leaves&#x27; init hooks.</p>
           </div></section>
           <section class="m-doc-details" id="afba4e9f7ddcd8be1f47e62c7f0044658"><div>
             <h3>
@@ -224,7 +265,7 @@
                 </tr>
                 <tr>
                   <td>type</td>
-                  <td>ORCHARD_SEQUENCE, ORCHARD_FALLBACK, ORCHARD_REACTIVE_SEQUENCE or ORCHARD_REACTIVE_FALLBACK.</td>
+                  <td>ORCHARD_SEQUENCE, ORCHARD_FALLBACK, ORCHARD_REACTIVE_SEQUENCE, ORCHARD_REACTIVE_FALLBACK, ORCHARD_PARALLEL (see <a href="#ad13196935156007ee0507a5f805cc18f" class="m-doc">orchard_<wbr />with_<wbr />thresholds()</a>), ORCHARD_IF_THEN_ELSE, ORCHARD_WHILE_DO_ELSE or ORCHARD_SWITCH (see orchard_with_key()).</td>
                 </tr>
               </tbody>
               <tfoot>
@@ -235,6 +276,61 @@
               </tfoot>
             </table>
 <p>Usually called through <a href="#ab14c207488e579b1f5a29a6d922700d1" class="m-doc">orchard_<wbr />new_<wbr />sequence()</a> and the other macros below, which add the terminating <a href="#a02d176798b8d65a55907493540bd7745" class="m-doc">ORCHARD_<wbr />END</a>.</p><p>After <code>type</code> come the children: one or more <code>struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a> *</code>, then <a href="#a02d176798b8d65a55907493540bd7745" class="m-doc">ORCHARD_<wbr />END</a>.</p>
+          </div></section>
+          <section class="m-doc-details" id="a35c2b0e032743df566e43c921bbe4e0c"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a35c2b0e032743df566e43c921bbe4e0c" class="m-doc-self">orchard_new_decorator</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              int type,
+              int32_t value,
+              struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* child)</span></span>
+            </h3>
+            <p>Decorator around <code>child</code>.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">b</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>type</td>
+                  <td>ORCHARD_INVERT, ORCHARD_FORCE_SUCCESS, ORCHARD_FORCE_FAILURE, ORCHARD_KEEP_RUNNING, ORCHARD_RUN_ONCE, ORCHARD_REPEAT and ORCHARD_RETRY (&quot;n&quot; in <code>value</code>), ORCHARD_TIMEOUT and ORCHARD_DELAY (&quot;ms&quot; in <code>value</code>).</td>
+                </tr>
+                <tr>
+                  <td>value</td>
+                  <td>&quot;n&quot; or &quot;ms&quot;, else unused. Bind it with orchard_bind().</td>
+                </tr>
+                <tr>
+                  <td>child</td>
+                  <td></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>The node, or NULL on error.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="ad13196935156007ee0507a5f805cc18f"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ad13196935156007ee0507a5f805cc18f" class="m-doc-self">orchard_with_thresholds</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              int16_t success,
+              int16_t failure)</span></span>
+            </h3>
+            <p>Thresholds of a parallel node: SUCCESS once <code>success</code> children succeeded, FAILURE once <code>failure</code> failed. Negative counts from the number of children: -1 is &quot;all&quot;.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td><code>node</code>, or NULL.</td>
+                </tr>
+              </tfoot>
+            </table>
           </div></section>
           <section class="m-doc-details" id="a024496156a4adc387020694d58573c15"><div>
             <h3>
@@ -299,6 +395,23 @@
               </tfoot>
             </table>
           </div></section>
+          <section class="m-doc-details" id="af8b65229534f07cce58af55a04190019"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#af8b65229534f07cce58af55a04190019" class="m-doc-self">orchard_new_threaded</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              const char* name,
+              int32_t arg)</span></span>
+            </h3>
+            <p><code>threaded</code> node running the threaded leaf registered as <code>name</code>.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>The node, or NULL on error (&quot;unknown leaf name&quot;, &quot;leaf is not threaded&quot;).</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>The name is looked up in the table given to <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a>, which must have been called before.</p>
+          </div></section>
         </section>
       </div>
     </div>
@@ -344,7 +457,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

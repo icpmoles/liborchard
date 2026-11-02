@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -66,11 +67,15 @@
                 <ul class="m-doc">
                   <li>file <a href="orchard_8h.html" class="m-doc">orchard.h</a> <span class="m-doc">Orchard core: tree, nodes, tick and halt.</span></li>
                   <li>file <a href="orchard_8hpp.html" class="m-doc">orchard.hpp</a> <span class="m-doc">C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions as leaves.</span></li>
+                  <li>file <a href="orchard__blackboard_8h.html" class="m-doc">orchard_blackboard.h</a> <span class="m-doc">Blackboard: typed values shared by the tree, its leaves and the application.</span></li>
                   <li>file <a href="orchard__build_8h.html" class="m-doc">orchard_build.h</a> <span class="m-doc">Build a tree in C instead of loading it from JSON.</span></li>
+                  <li>file <a href="orchard__demand_8h.html" class="m-doc">orchard_demand.h</a> <span class="m-doc">Demands: cooperative parking of driver threads, driven by the tree.</span></li>
                   <li>file <a href="orchard__json_8h.html" class="m-doc">orchard_json.h</a> <span class="m-doc">Load a tree from JSON.</span></li>
                   <li>file <a href="orchard__mgmt_8h.html" class="m-doc">orchard_mgmt.h</a> <span class="m-doc">MCUmgr (SMP) group for the tree status (Zephyr only).</span></li>
                   <li>file <a href="orchard__port_8h.html" class="m-doc">orchard_port.h</a> <span class="m-doc">OS services: monotonic clock and file loading.</span></li>
                   <li>file <a href="orchard__report_8h.html" class="m-doc">orchard_report.h</a> <span class="m-doc">Inspect a loaded tree: walk its nodes, name them, print the last tick.</span></li>
+                  <li>file <a href="orchard__sync_8h.html" class="m-doc">orchard_sync.h</a> <span class="m-doc">Lock and condition variable of the port, embedded in workers and demands.</span></li>
+                  <li>file <a href="orchard__worker_8h.html" class="m-doc">orchard_worker.h</a> <span class="m-doc">Threaded leaves: leaves whose work runs in a thread of their own.</span></li>
                 </ul>
               </li>
             </ul>
@@ -136,7 +141,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

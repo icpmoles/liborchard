@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -95,6 +96,34 @@
 <span class="w">      </span>more<span class="w"> </span>bytes<span class="w"> </span>and<span class="w"> </span>wait<span class="w"> </span>nodes<span class="w"> </span>use<span class="w"> </span><span class="mi">64</span>-bit<span class="w"> </span>arithmetic.
 
 <span class="k">endchoice</span>
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_BLACKBOARD
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;Blackboard&quot;</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>y
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Blackboard<span class="w"> </span>entries<span class="w"> </span>shared<span class="w"> </span>by<span class="w"> </span>the<span class="w"> </span>tree<span class="w"> </span>and<span class="w"> </span>the<span class="w"> </span>application
+<span class="w">      </span><span class="p">(</span>orchard_blackboard.h):<span class="w"> </span>set,<span class="w"> </span>check<span class="w"> </span>and<span class="w"> </span>switch<span class="w"> </span>nodes,<span class="w"> </span><span class="s2">&quot;{name}&quot;</span>
+<span class="w">      </span>values<span class="w"> </span>and<span class="w"> </span>leaf<span class="w"> </span><span class="s2">&quot;out&quot;</span>.<span class="w"> </span>Turn<span class="w"> </span>it<span class="w"> </span>off<span class="w"> </span>to<span class="w"> </span>leave<span class="w"> </span>them<span class="w"> </span>out<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>image
+<span class="w">      </span>when<span class="w"> </span>no<span class="w"> </span>tree<span class="w"> </span>uses<span class="w"> </span>them;<span class="w"> </span>trees<span class="w"> </span>that<span class="w"> </span>do<span class="w"> </span>then<span class="w"> </span>fail<span class="w"> </span>to<span class="w"> </span>load.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_DEMAND
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;Demands (scope and renew nodes)&quot;</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD_BLACKBOARD
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>y
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Shared<span class="w"> </span>resources<span class="w"> </span>held<span class="w"> </span>by<span class="w"> </span>scope<span class="w"> </span>nodes<span class="w"> </span>and<span class="w"> </span>kept<span class="w"> </span>alive<span class="w"> </span>by<span class="w"> </span>renew<span class="w"> </span>nodes
+<span class="w">      </span><span class="p">(</span>orchard_demand.h).<span class="w"> </span>They<span class="w"> </span>take<span class="w"> </span>a<span class="w"> </span>kernel<span class="w"> </span>mutex<span class="w"> </span>and<span class="w"> </span>condition
+<span class="w">      </span>variable,<span class="w"> </span>which<span class="w"> </span>are<span class="w"> </span>not<span class="w"> </span>linked<span class="w"> </span>in<span class="w"> </span>without<span class="w"> </span>them.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_JSON_SUBTREES
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;Subtrees in tree files&quot;</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>y
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span><span class="s2">&quot;trees&quot;</span>,<span class="w"> </span><span class="s2">&quot;main&quot;</span>,<span class="w"> </span><span class="s2">&quot;subtree&quot;</span><span class="w"> </span>nodes<span class="w"> </span>and<span class="w"> </span>their<span class="w"> </span>ports<span class="w"> </span>in<span class="w"> </span>JSON<span class="w"> </span>tree
+<span class="w">      </span>files.<span class="w"> </span>Without<span class="w"> </span>them<span class="w"> </span>a<span class="w"> </span>tree<span class="w"> </span>file<span class="w"> </span>has<span class="w"> </span>a<span class="w"> </span><span class="s2">&quot;root&quot;</span><span class="w"> </span>only,<span class="w"> </span>and<span class="w"> </span>the<span class="w"> </span>loader
+<span class="w">      </span>is<span class="w"> </span>nearly<span class="w"> </span>half<span class="w"> </span>the<span class="w"> </span>size.
 
 <span class="k">config</span><span class="w"> </span>ORCHARD_MCUMGR
 <span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;MCUmgr (SMP) group for tree status&quot;</span>
@@ -174,7 +203,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -72,6 +73,7 @@
             </li>
           </ul>
         </nav>
+<p>Write entries with <a href="orchard_8h.html#a6daab552bbb666eb731739c28e94bfbc" class="m-doc">ORCHARD_<wbr />LEAF()</a> or <a href="orchard_8h.html#ab609670f5e537998382480b60d041d12" class="m-doc">ORCHARD_<wbr />LEAF_<wbr />HOOKS()</a>.</p>
         <section id="pub-attribs">
           <h2><a href="#pub-attribs">Public variables</a></h2>
           <dl class="m-doc">
@@ -81,6 +83,14 @@
             <dd></dd>
             <dt>
               <a href="orchard_8h.html#ad82bceba539080a456cbc92394201073" class="m-doc">orchard_<wbr />leaf_<wbr />fn</a> <a href="#a23af3e661db3a87bf8ca7b5f1f617ace" class="m-doc">fn</a>
+            </dt>
+            <dd></dd>
+            <dt>
+              <a href="orchard_8h.html#a8d825b5178af0d20bc88fdb0502678ed" class="m-doc">orchard_<wbr />node_<wbr />init_<wbr />fn</a> <a href="#ac46be5154f88e42e6ae4352d4117e377" class="m-doc">init</a>
+            </dt>
+            <dd></dd>
+            <dt>
+              <a href="orchard_8h.html#a1f1f9ceec84f9de6d9b26ff97872cc40" class="m-doc">orchard_<wbr />node_<wbr />deinit_<wbr />fn</a> <a href="#a71aad91944af8e9dfabe3e499f8ac988" class="m-doc">deinit</a>
             </dt>
             <dd></dd>
           </dl>
@@ -98,6 +108,18 @@
               <a href="orchard_8h.html#ad82bceba539080a456cbc92394201073" class="m-doc">orchard_<wbr />leaf_<wbr />fn</a> orchard_<wbr />leaf_<wbr />def::<wbr /><a href="#a23af3e661db3a87bf8ca7b5f1f617ace" class="m-doc-self">fn</a>
             </h3>
 <p>Callback run when the leaf is ticked</p>
+          </div></section>
+          <section class="m-doc-details" id="ac46be5154f88e42e6ae4352d4117e377"><div>
+            <h3>
+              <a href="orchard_8h.html#a8d825b5178af0d20bc88fdb0502678ed" class="m-doc">orchard_<wbr />node_<wbr />init_<wbr />fn</a> orchard_<wbr />leaf_<wbr />def::<wbr /><a href="#ac46be5154f88e42e6ae4352d4117e377" class="m-doc-self">init</a>
+            </h3>
+<p>Per node, at load; may be NULL</p>
+          </div></section>
+          <section class="m-doc-details" id="a71aad91944af8e9dfabe3e499f8ac988"><div>
+            <h3>
+              <a href="orchard_8h.html#a1f1f9ceec84f9de6d9b26ff97872cc40" class="m-doc">orchard_<wbr />node_<wbr />deinit_<wbr />fn</a> orchard_<wbr />leaf_<wbr />def::<wbr /><a href="#a71aad91944af8e9dfabe3e499f8ac988" class="m-doc-self">deinit</a>
+            </h3>
+<p>Per node, at clear; may be NULL</p>
           </div></section>
         </section>
       </div>
@@ -144,7 +166,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

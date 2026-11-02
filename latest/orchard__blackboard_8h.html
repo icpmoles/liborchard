@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>include/orchard/orchard_blackboard.h file | liborchard Small behavior tree runtime for Zephyr and POSIX</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="m-dark+documentation.compiled.css" />
+  <link rel="stylesheet" href="mcss-figures.css" />
+  <link rel="icon" href="favicon.ico" type="image/vnd.microsoft.icon" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#22272e" />
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="index.html" id="m-navbar-brand" class="m-col-t-8 m-col-m-none m-left-m"><img src="orchard_hero.png" alt="" />liborchard <span class="m-thin">Small behavior tree runtime for Zephyr and POSIX</span></a>
+      <div class="m-col-t-4 m-hide-m m-text-right m-nopadr">
+        <a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+          <path id="m-doc-search-icon-path" d="m6 0c-3.31 0-6 2.69-6 6 0 3.31 2.69 6 6 6 1.49 0 2.85-0.541 3.89-1.44-0.0164 0.338 0.147 0.759 0.5 1.15l3.22 3.79c0.552 0.614 1.45 0.665 2 0.115 0.55-0.55 0.499-1.45-0.115-2l-3.79-3.22c-0.392-0.353-0.812-0.515-1.15-0.5 0.895-1.05 1.44-2.41 1.44-3.89 0-3.31-2.69-6-6-6zm0 1.56a4.44 4.44 0 0 1 4.44 4.44 4.44 4.44 0 0 1-4.44 4.44 4.44 4.44 0 0 1-4.44-4.44 4.44 4.44 0 0 1 4.44-4.44z"/>
+        </svg></a>
+        <a id="m-navbar-show" href="#navigation" title="Show navigation"></a>
+        <a id="m-navbar-hide" href="#" title="Hide navigation"></a>
+      </div>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
+            <li>
+              <a href="md_examples_2zephyr_2README.html">Examples</a>
+              <ol>
+                <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
+                <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
+                <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
+                <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
+              </ol>
+            </li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="5">
+            <li><a href="pages.html">Pages</a></li>
+            <li><a href="files.html">Files</a></li>
+            <li><a href="annotated.html">Classes</a></li>
+            <li><a href="orchard.pdf">PDF</a></li>
+            <li class="m-show-m"><a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+              <use href="#m-doc-search-icon-path" />
+            </svg></a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main><article>
+  <div class="m-container m-container-inflatable">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <h1>
+          <span class="m-breadcrumb"><a href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a>/</span><span class="m-breadcrumb"><a href="dir_2483cdfc56be78aad704012058275f58.html">orchard</a>/</span>orchard_blackboard.h <span class="m-thin">file</span>
+        </h1>
+        <p>Blackboard: typed values shared by the tree, its leaves and the application.</p>
+        <nav class="m-block m-default">
+          <h3>Contents</h3>
+          <ul>
+            <li>
+              Reference
+              <ul>
+                <li><a href="#nested-classes">Classes</a></li>
+                <li><a href="#enum-members">Enums</a></li>
+                <li><a href="#func-members">Functions</a></li>
+                <li><a href="#define-members">Defines</a></li>
+                <li><a href="#table-entries-c-designated-initializers">Table entries (C, designated initializers)</a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+<p>The application declares the entries in a table it owns, with a name, a type and an initial value. Nothing is allocated. Tree files refer to entries as <code>&quot;{name}&quot;</code>, and the loader resolves each reference to a slot index, so ticking never looks up a name:</p><ul><li><code>&quot;arg&quot;: &quot;{speed}&quot;</code>, <code>&quot;ms&quot;: &quot;{period}&quot;</code>: the node uses the entry&#x27;s current value, read on every tick. Leaves see it as their usual <code>arg</code>, so any leaf can take its argument from the blackboard without changes. Two nodes of the same leaf can use different entries.</li><li><code>&quot;out&quot;: &quot;{result}&quot;</code> on an action, condition or threaded leaf: the entry the leaf writes with orchard_bb_out_int() (or orchard_worker_out_int()).</li><li><code>set</code> node: <code>{&quot;type&quot;: &quot;set&quot;, &quot;key&quot;: &quot;{mode}&quot;, &quot;value&quot;: 2}</code> writes the value, or another entry&#x27;s (<code>&quot;value&quot;: &quot;{other}&quot;</code>), and succeeds.</li><li><code>check</code> node: <code>{&quot;type&quot;: &quot;check&quot;, &quot;key&quot;: &quot;{temp}&quot;, &quot;op&quot;: &quot;&gt;&quot;, &quot;value&quot;: 40}</code> succeeds if the comparison holds. Ops: == (default), !=, &lt;, &lt;=, &gt;, &gt;=.</li></ul><p>Literal values in tree files are integers or true/false. Entries are converted between int, float and bool on access; pointer entries hold handles for the application and cannot be used in tree files.</p><p>Every access takes the blackboard&#x27;s lock, so driver threads, threaded leaves and (on Zephyr, which uses a spinlock) interrupt handlers may read and write entries while the tree runs. Each access is atomic on its own; reading two entries is not.</p><pre class="m-code"><span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_bb_entry</span><span class="w"> </span><span class="n">bb_entries</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w"> </span><span class="n">ORCHARD_BB_INT</span><span class="p">(</span><span class="s">&quot;mode&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w"> </span><span class="n">ORCHARD_BB_FLOAT</span><span class="p">(</span><span class="s">&quot;temp&quot;</span><span class="p">,</span><span class="w"> </span><span class="mf">20.0f</span><span class="p">),</span>
+<span class="w"> </span><span class="n">ORCHARD_BB_BOOL</span><span class="p">(</span><span class="s">&quot;door_open&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">),</span>
+<span class="p">};</span>
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_blackboard</span><span class="w"> </span><span class="n">bb</span><span class="p">;</span>
+
+<span class="n">orchard_bb_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bb</span><span class="p">,</span><span class="w"> </span><span class="n">bb_entries</span><span class="p">,</span><span class="w"> </span><span class="n">ARRAY_SIZE</span><span class="p">(</span><span class="n">bb_entries</span><span class="p">));</span>
+<span class="n">orchard_set_blackboard</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tree</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">bb</span><span class="p">);</span><span class="w">     </span><span class="c1">// before loading trees that use it</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="n">temp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orchard_bb_find</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bb</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;temp&quot;</span><span class="p">);</span><span class="w">  </span><span class="c1">// resolve once ...</span>
+<span class="n">orchard_bb_set_float</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bb</span><span class="p">,</span><span class="w"> </span><span class="n">temp</span><span class="p">,</span><span class="w"> </span><span class="mf">41.5f</span><span class="p">);</span><span class="w">   </span><span class="c1">// ... then write by slot</span></pre>
+        <section id="nested-classes">
+          <h2><a href="#nested-classes">Classes</a></h2>
+          <dl class="m-doc">
+            <dt>
+              union <a href="unionorchard__bb__value.html" class="m-doc">orchard_bb_value</a>
+            </dt>
+            <dd>Value of a blackboard entry, the member given by its type.</dd>
+            <dt>
+              struct <a href="structorchard__bb__entry.html" class="m-doc">orchard_bb_entry</a>
+            </dt>
+            <dd>One entry of the application&#x27;s blackboard table.</dd>
+            <dt>
+              struct <a href="structorchard__blackboard.html" class="m-doc">orchard_blackboard</a>
+            </dt>
+            <dd>A blackboard. Set up with <a href="orchard__blackboard_8h.html#ab3d135f04f9e6259a358de395f3fe0d4" class="m-doc">orchard_<wbr />bb_<wbr />init()</a>.</dd>
+          </dl>
+        </section>
+        <section id="enum-members">
+          <h2><a href="#enum-members">Enums</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">enum <a href="#a1f9c5a1b597632520fa9d8c290c04b62" class="m-doc">orchard_bb_type</a> { </span><span class="m-doc-wrap"><a href="#a1f9c5a1b597632520fa9d8c290c04b62abc74aa0cccee08e8e0a241b4f534743a" class="m-doc">ORCHARD_BB_TYPE_INT</a>,
+              <a href="#a1f9c5a1b597632520fa9d8c290c04b62ad0a93a34e2a9fe0f7f3a91619e3f13b1" class="m-doc">ORCHARD_BB_TYPE_FLOAT</a>,
+              <a href="#a1f9c5a1b597632520fa9d8c290c04b62a755ea1f7e70e88489d2450a2bb9739eb" class="m-doc">ORCHARD_BB_TYPE_BOOL</a>,
+              <a href="#a1f9c5a1b597632520fa9d8c290c04b62a6e4a807237812d49f33d1ecee87e28d0" class="m-doc">ORCHARD_BB_TYPE_PTR</a>,
+              <a href="#a1f9c5a1b597632520fa9d8c290c04b62a7f5fa4ed4825ae8e073653fa41d98e61" class="m-doc">ORCHARD_BB_TYPE_DEMAND</a> }</span>
+            </dt>
+            <dd>Type of a blackboard entry.</dd>
+          </dl>
+        </section>
+        <section id="func-members">
+          <h2><a href="#func-members">Functions</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#ab3d135f04f9e6259a358de395f3fe0d4" class="m-doc">orchard_bb_init</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* bb,
+              struct <a href="structorchard__bb__entry.html" class="m-doc">orchard_<wbr />bb_<wbr />entry</a>* entries,
+              size_t num_entries) -&gt; int</span>
+            </dt>
+            <dd>Set up a blackboard over the application&#x27;s table.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">void <a href="#a98fcde3d82fc2550d8e424d4b4bee9c5" class="m-doc">orchard_set_blackboard</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* bb)</span>
+            </dt>
+            <dd>Give the tree a blackboard, used by the trees loaded afterwards.</dd>
+            <dt id="a9a77760413ec8803bc37d5957d0f85e4">
+              <span class="m-doc-wrap-bumper">auto <a href="#a9a77760413ec8803bc37d5957d0f85e4" class="m-doc-self">orchard_bb_find</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* bb,
+              const char* name) -&gt; int</span>
+            </dt>
+            <dd>Slot of the entry called <code>name</code>, or -ENOENT.</dd>
+            <dt id="aa2ac421ccc71ec0f21bf241b82709bfa">
+              <span class="m-doc-wrap-bumper">static auto <a href="#aa2ac421ccc71ec0f21bf241b82709bfa" class="m-doc-self">orchard_bb_name</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* bb,
+              int slot) -&gt; const char*</span>
+            </dt>
+            <dd>Name of the entry in <code>slot</code>.</dd>
+          </dl>
+        </section>
+        <section id="define-members">
+          <h2><a href="#define-members">Defines</a></h2>
+          <dl class="m-doc">
+            <dt id="a95568365d1346465f7ba4e048c9fe121">
+              <span class="m-doc-wrap-bumper">#define <a href="#a95568365d1346465f7ba4e048c9fe121" class="m-doc-self">ORCHARD_BB_MAX_ENTRIES</a></span>
+            </dt>
+            <dd>Most entries a blackboard can have (slots are stored in 8 bits).</dd>
+            <dt id="a022142c81bd05551aa372dd496408d7c">
+              <span class="m-doc-wrap-bumper">#define <a href="#a022142c81bd05551aa372dd496408d7c" class="m-doc-self">ORCHARD_BB_IS_HANDLE</a>(</span><span class="m-doc-wrap">type)</span>
+            </dt>
+            <dd>Whether entries of this type hold a pointer (PTR, DEMAND) rather than a number.</dd>
+          </dl>
+        </section>
+        <section id="table-entries-c-designated-initializers">
+          <h2><a href="#table-entries-c-designated-initializers">Table entries (C, designated initializers)</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#afba7a36cc057d690aaee1e878d70f671" class="m-doc">ORCHARD_BB_DEMAND</a>(</span><span class="m-doc-wrap">name,
+              d)</span>
+            </dt>
+            <dd></dd>
+          </dl>
+        </section>
+        <section>
+          <h2>Enum documentation</h2>
+          <section class="m-doc-details" id="a1f9c5a1b597632520fa9d8c290c04b62"><div>
+            <h3>
+              enum <a href="#a1f9c5a1b597632520fa9d8c290c04b62" class="m-doc-self">orchard_bb_type</a>
+            </h3>
+            <p>Type of a blackboard entry.</p>
+            <table class="m-table m-fullwidth m-flat m-doc">
+              <thead><tr><th style="width: 1%">Enumerators</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><a href="#a1f9c5a1b597632520fa9d8c290c04b62abc74aa0cccee08e8e0a241b4f534743a" class="m-doc-self" id="a1f9c5a1b597632520fa9d8c290c04b62abc74aa0cccee08e8e0a241b4f534743a">ORCHARD_BB_TYPE_INT</a></td>
+                  <td>
+<p>int32_t</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1f9c5a1b597632520fa9d8c290c04b62ad0a93a34e2a9fe0f7f3a91619e3f13b1" class="m-doc-self" id="a1f9c5a1b597632520fa9d8c290c04b62ad0a93a34e2a9fe0f7f3a91619e3f13b1">ORCHARD_BB_TYPE_FLOAT</a></td>
+                  <td>
+<p>float</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1f9c5a1b597632520fa9d8c290c04b62a755ea1f7e70e88489d2450a2bb9739eb" class="m-doc-self" id="a1f9c5a1b597632520fa9d8c290c04b62a755ea1f7e70e88489d2450a2bb9739eb">ORCHARD_BB_TYPE_BOOL</a></td>
+                  <td>
+<p>bool</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1f9c5a1b597632520fa9d8c290c04b62a6e4a807237812d49f33d1ecee87e28d0" class="m-doc-self" id="a1f9c5a1b597632520fa9d8c290c04b62a6e4a807237812d49f33d1ecee87e28d0">ORCHARD_BB_TYPE_PTR</a></td>
+                  <td>
+<p>void *, application handles; not usable in tree files</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1f9c5a1b597632520fa9d8c290c04b62a7f5fa4ed4825ae8e073653fa41d98e61" class="m-doc-self" id="a1f9c5a1b597632520fa9d8c290c04b62a7f5fa4ed4825ae8e073653fa41d98e61">ORCHARD_BB_TYPE_DEMAND</a></td>
+                  <td>
+<p>struct <a href="structorchard__demand.html" class="m-doc">orchard_<wbr />demand</a> *, the &quot;resource&quot; of scope and renew nodes</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div></section>
+        </section>
+        <section>
+          <h2>Function documentation</h2>
+          <section class="m-doc-details" id="ab3d135f04f9e6259a358de395f3fe0d4"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ab3d135f04f9e6259a358de395f3fe0d4" class="m-doc-self">orchard_bb_init</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* bb,
+              struct <a href="structorchard__bb__entry.html" class="m-doc">orchard_<wbr />bb_<wbr />entry</a>* entries,
+              size_t num_entries)</span></span>
+            </h3>
+            <p>Set up a blackboard over the application&#x27;s table.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>0, or -EINVAL with more than <a href="#a95568365d1346465f7ba4e048c9fe121" class="m-doc">ORCHARD_<wbr />BB_<wbr />MAX_<wbr />ENTRIES</a> entries.</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>The table holds the current values and must outlive the blackboard.</p>
+          </div></section>
+          <section class="m-doc-details" id="a98fcde3d82fc2550d8e424d4b4bee9c5"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">void </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a98fcde3d82fc2550d8e424d4b4bee9c5" class="m-doc-self">orchard_set_blackboard</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* bb)</span></span>
+            </h3>
+            <p>Give the tree a blackboard, used by the trees loaded afterwards.</p>
+<p>Several trees may share one blackboard, as long as they are ticked from the same thread (orchard_bb_out_int() relies on it).</p>
+          </div></section>
+        </section>
+        <section>
+          <h2>Define documentation</h2>
+          <section class="m-doc-details" id="afba7a36cc057d690aaee1e878d70f671"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#afba7a36cc057d690aaee1e878d70f671" class="m-doc-self">ORCHARD_BB_DEMAND</a>(</span><span class="m-doc-wrap">name,
+              d)</span>
+            </h3>
+<p>A demand (<a href="orchard__demand_8h.html" class="m-doc">orchard_<wbr />demand.h</a>), for &quot;resource&quot;: &quot;{name}&quot;</p>
+          </div></section>
+        </section>
+      </div>
+    </div>
+  </div>
+</article></main>
+<div class="m-doc-search" id="search">
+  <a href="#!" onclick="return hideSearch()"></a>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-m-8 m-push-m-2">
+        <div class="m-doc-search-header m-text m-small">
+          <div><span class="m-label m-default">Tab</span> / <span class="m-label m-default">T</span> to search, <span class="m-label m-default">Esc</span> to close</div>
+          <div id="search-symbolcount">&hellip;</div>
+        </div>
+        <div class="m-doc-search-content">
+          <form>
+            <input type="search" name="q" id="search-input" placeholder="Loading &hellip;" disabled="disabled" autofocus="autofocus" autocomplete="off" spellcheck="false" />
+          </form>
+          <noscript class="m-text m-danger m-text-center">Unlike everything else in the docs, the search functionality <em>requires</em> JavaScript.</noscript>
+          <div id="search-help" class="m-text m-dim m-text-center">
+            <p class="m-noindent">Search for symbols, directories, files, pages or
+            modules. You can omit any prefix from the symbol or file path; adding a
+            <code>:</code> or <code>/</code> suffix lists all members of given symbol or
+            directory.</p>
+            <p class="m-noindent">Use <span class="m-label m-dim">&darr;</span>
+            / <span class="m-label m-dim">&uarr;</span> to navigate through the list,
+            <span class="m-label m-dim">Enter</span> to go.
+            <span class="m-label m-dim">Tab</span> autocompletes common prefix, you can
+            copy a link to the result using <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">L</span> while <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">M</span> produces a Markdown link.</p>
+          </div>
+          <div id="search-notfound" class="m-text m-warning m-text-center">Sorry, nothing was found.</div>
+          <ul id="search-results"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="search-v2.js"></script>
+<script src="searchdata-v2.js" async="async"></script>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>

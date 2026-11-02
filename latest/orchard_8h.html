@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -85,6 +86,14 @@
             </dt>
             <dd>Entry of the table that maps leaf names in the tree file to callbacks.</dd>
             <dt>
+              struct <a href="structorchard__thread__def.html" class="m-doc">orchard_thread_def</a>
+            </dt>
+            <dd>Entry of the table of threaded leaves, given to <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a>.</dd>
+            <dt>
+              struct <a href="structorchard__thread__ops.html" class="m-doc">orchard_thread_ops</a>
+            </dt>
+            <dd>Hooks of the threaded leaves, set by <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a>. Internal.</dd>
+            <dt>
               struct <a href="structorchard__node.html" class="m-doc">orchard_node</a>
             </dt>
             <dd>One node of a loaded tree, allocated from the tree&#x27;s pool.</dd>
@@ -111,9 +120,37 @@
               <a href="#a1c657a0eb588ca6c703de059c1ee59d4aaa15eff56c3c6ea90efeda70db09cfe5" class="m-doc">ORCHARD_REACTIVE_FALLBACK</a>,
               <a href="#a1c657a0eb588ca6c703de059c1ee59d4a6a0d607fb05faa529314e408ef3395f1" class="m-doc">ORCHARD_INVERT</a>,
               <a href="#a1c657a0eb588ca6c703de059c1ee59d4a7e5e9e80a48d972ce57c196af297bd05" class="m-doc">ORCHARD_WAIT</a>,
-              <a href="#a1c657a0eb588ca6c703de059c1ee59d4afa9f6d6424f86e6d9765ebb81285caf9" class="m-doc">ORCHARD_LEAF</a> }</span>
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4afa9f6d6424f86e6d9765ebb81285caf9" class="m-doc">ORCHARD_LEAF</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a4861932deb85b027d0b83cbe3c2ac2b6" class="m-doc">ORCHARD_THREADED</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a30f555fe53e99f65ca07891a93d72ec8" class="m-doc">ORCHARD_SET</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a8efa13b5e5847cb6d8894318569c9d7e" class="m-doc">ORCHARD_CHECK</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a1b83552916c8b286ae67085da2cd5591" class="m-doc">ORCHARD_PARALLEL</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a3b71e96991b450590183e11a940f0106" class="m-doc">ORCHARD_IF_THEN_ELSE</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a843899b2ca56ef9efe950bea859fc1f5" class="m-doc">ORCHARD_WHILE_DO_ELSE</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a78143a7ade648993a3d55e408c392697" class="m-doc">ORCHARD_SWITCH</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4af45e6abe592997efab5bad0b9d3a9b9a" class="m-doc">ORCHARD_FORCE_SUCCESS</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a76dadd43a99060464b09f8f2b43869d9" class="m-doc">ORCHARD_FORCE_FAILURE</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a09382bcf03247a84162e5679de6dd007" class="m-doc">ORCHARD_REPEAT</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a8e925591da491cbec13b870019a3286f" class="m-doc">ORCHARD_RETRY</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a66e5d7f341127f80936d7f93202f961d" class="m-doc">ORCHARD_KEEP_RUNNING</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a513fdafe74d2a814820086c9266a0a71" class="m-doc">ORCHARD_TIMEOUT</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a565bdf20d71de647f8b7bd6c63fe3fcc" class="m-doc">ORCHARD_DELAY</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a4455eda391e3633310141e5abc562ea0" class="m-doc">ORCHARD_RUN_ONCE</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4ae6508c8d926592642a1802e81e170d74" class="m-doc">ORCHARD_SCOPE</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a8eece1b2db9827aef2f4fa79c5aebfe2" class="m-doc">ORCHARD_RENEW</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a8a8bd5863cb00ca66f6607603c56f939" class="m-doc">ORCHARD_ALWAYS_SUCCESS</a>,
+              <a href="#a1c657a0eb588ca6c703de059c1ee59d4a69d0ba5ab063a8a81748fbda569ebda4" class="m-doc">ORCHARD_ALWAYS_FAILURE</a> }</span>
             </dt>
             <dd>Node types, see the tree format page for the JSON names.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">enum <a href="#ad5c4aea832f3da00f19cc6161b70d1da" class="m-doc">orchard_check_op</a> { </span><span class="m-doc-wrap"><a href="#ad5c4aea832f3da00f19cc6161b70d1daad05be10a20a4457e74109a6d47a872d9" class="m-doc">ORCHARD_OP_EQ</a>,
+              <a href="#ad5c4aea832f3da00f19cc6161b70d1daa64019d5b03aa2345837f7883fc01dfde" class="m-doc">ORCHARD_OP_NE</a>,
+              <a href="#ad5c4aea832f3da00f19cc6161b70d1daa04fddd67c06a0b148428e5335219cd0c" class="m-doc">ORCHARD_OP_LT</a>,
+              <a href="#ad5c4aea832f3da00f19cc6161b70d1daa27560d0002344b5e71f8f876dd624029" class="m-doc">ORCHARD_OP_LE</a>,
+              <a href="#ad5c4aea832f3da00f19cc6161b70d1daa202a577dd1d71030e6d1c27cf086b41d" class="m-doc">ORCHARD_OP_GT</a>,
+              <a href="#ad5c4aea832f3da00f19cc6161b70d1daac97fd01c0b3b8b36d04192630e96cca7" class="m-doc">ORCHARD_OP_GE</a> }</span>
+            </dt>
+            <dd>Comparison of a <code>check</code> node, its JSON &quot;op&quot;.</dd>
           </dl>
         </section>
         <section id="typedef-members">
@@ -127,6 +164,22 @@
               typedef enum <a href="#aac4d1d20f23d0acdf18f3162e8b2ef82" class="m-doc">orchard_<wbr />status</a>(*<a href="#ad82bceba539080a456cbc92394201073" class="m-doc">orchard_leaf_fn</a>)(void*user, int32_t arg, uint32_t*state)
             </dt>
             <dd>Leaf callback.</dd>
+<dt>
+              typedef int(*<a href="#a8d825b5178af0d20bc88fdb0502678ed" class="m-doc">orchard_node_init_fn</a>)(void*user, int32_t arg, void**ctx)
+            </dt>
+            <dd>Per-node init hook, run for every node of the leaf when a tree is loaded.</dd>
+<dt id="a1f1f9ceec84f9de6d9b26ff97872cc40">
+              typedef void(*<a href="#a1f1f9ceec84f9de6d9b26ff97872cc40" class="m-doc-self">orchard_node_deinit_fn</a>)(void*user, void*ctx)
+            </dt>
+            <dd>Per-node deinit hook, run when the tree is replaced or cleared.</dd>
+<dt>
+              typedef enum <a href="#aac4d1d20f23d0acdf18f3162e8b2ef82" class="m-doc">orchard_<wbr />status</a>(*<a href="#a7542f1919fb0bf33cf5a9a41c99edb00" class="m-doc">orchard_thread_fn</a>)(void*user, int32_t arg, struct orchard_worker*worker)
+            </dt>
+            <dd>Body of a threaded leaf, run in the leaf&#x27;s worker thread.</dd>
+<dt>
+              typedef int(*<a href="#a64ae2763a1be77d50c0208f2bc2a01e1" class="m-doc">orchard_init_fn</a>)(void*user)
+            </dt>
+            <dd>Init callback of a threaded leaf, run once by <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a>.</dd>
           </dl>
         </section>
         <section id="func-members">
@@ -142,18 +195,27 @@
               <a href="#a766e4acba421cd627e611e28c0eb34dd" class="m-doc">orchard_<wbr />time_<wbr />t</a>(*)(void) now_ms)</span>
             </dt>
             <dd>Prepare a tree for loading.</dd>
-            <dt id="a23efb7295f06ae1357cbeb1eaba489df">
-              <span class="m-doc-wrap-bumper">void <a href="#a23efb7295f06ae1357cbeb1eaba489df" class="m-doc-self">orchard_clear</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree)</span>
+            <dt>
+              <span class="m-doc-wrap-bumper">void <a href="#a23efb7295f06ae1357cbeb1eaba489df" class="m-doc">orchard_clear</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree)</span>
             </dt>
             <dd>Drop the current tree, returning all nodes to the pool.</dd>
             <dt>
               <span class="m-doc-wrap-bumper">auto <a href="#a3b56402515636e6141f5ed597d66e867" class="m-doc">orchard_tick</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree) -&gt; enum <a href="#aac4d1d20f23d0acdf18f3162e8b2ef82" class="m-doc">orchard_<wbr />status</a></span>
             </dt>
             <dd>Tick the whole tree once.</dd>
-            <dt id="aaae8116e8e8ac768f051d28a9c1de829">
-              <span class="m-doc-wrap-bumper">void <a href="#aaae8116e8e8ac768f051d28a9c1de829" class="m-doc-self">orchard_halt</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree)</span>
+            <dt>
+              <span class="m-doc-wrap-bumper">void <a href="#aaae8116e8e8ac768f051d28a9c1de829" class="m-doc">orchard_halt</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree)</span>
             </dt>
             <dd>Stop a running tree: every node starts over on the next tick.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a1ea766367d337b89bff8947f95eb90a1" class="m-doc">orchard_init_nodes</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const char** err_name) -&gt; int</span>
+            </dt>
+            <dd>Run the per-node init hooks of the loaded tree&#x27;s leaves.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">static auto <a href="#ae47f0ed464a609ab7aa9ba60a2ebbde6" class="m-doc">orchard_leaf_ctx</a>(</span><span class="m-doc-wrap">uint32_t* state) -&gt; void*</span>
+            </dt>
+            <dd>Per-node context of the leaf being ticked, from its <code>state</code> argument.</dd>
             <dt id="afb7db83a0ebf12d6eb52dc1641dee2e6">
               <span class="m-doc-wrap-bumper">static auto <a href="#afb7db83a0ebf12d6eb52dc1641dee2e6" class="m-doc-self">orchard_node_count</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree) -&gt; size_t</span>
             </dt>
@@ -175,6 +237,26 @@
               <span class="m-doc-wrap-bumper">#define <a href="#a39b13c08dbc06fb90dcb2f45f2a1ca3d" class="m-doc">ORCHARD_TIME_64BIT</a></span>
             </dt>
             <dd>1 if the clock is 64-bit, 0 if it is 32-bit.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a03b1d8b9171aba1b7a663d3a19ebd408" class="m-doc">ORCHARD_BLACKBOARD</a></span>
+            </dt>
+            <dd>1 to build in the blackboard (<a href="orchard__blackboard_8h.html" class="m-doc">orchard_<wbr />blackboard.h</a>), 0 to leave it out.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a495c1a1ba7d3436195e9f012051a7e35" class="m-doc">ORCHARD_DEMAND</a></span>
+            </dt>
+            <dd>1 to build in demands (<a href="orchard__demand_8h.html" class="m-doc">orchard_<wbr />demand.h</a>), 0 to leave them out.</dd>
+            <dt id="a6daab552bbb666eb731739c28e94bfbc">
+              <span class="m-doc-wrap-bumper">#define <a href="#a6daab552bbb666eb731739c28e94bfbc" class="m-doc-self">ORCHARD_LEAF</a>(</span><span class="m-doc-wrap">name,
+              fn)</span>
+            </dt>
+            <dd>Table entry for a leaf without hooks.</dd>
+            <dt id="ab609670f5e537998382480b60d041d12">
+              <span class="m-doc-wrap-bumper">#define <a href="#ab609670f5e537998382480b60d041d12" class="m-doc-self">ORCHARD_LEAF_HOOKS</a>(</span><span class="m-doc-wrap">name,
+              fn,
+              init,
+              deinit)</span>
+            </dt>
+            <dd>Table entry for a leaf with per-node init and deinit hooks (may be NULL).</dd>
           </dl>
         </section>
         <section id="node-flags">
@@ -187,6 +269,30 @@
             <dd></dd>
             <dt>
               <span class="m-doc-wrap-bumper">#define <a href="#a2429c2ec64dd587eee775978903db742" class="m-doc">ORCHARD_FLAG_CONDITION</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#aa35b12fad17e085978d44f55228b54be" class="m-doc">ORCHARD_FLAG_ARG_BB</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a535f2afc7807d7a77b91b64af99f4060" class="m-doc">ORCHARD_FLAG_INIT</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a034110145430deef351a8e470e7a1ffa" class="m-doc">ORCHARD_FLAG_OP_SHIFT</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#aec6e77b599ab9225411780d77bae67c0" class="m-doc">ORCHARD_FLAG_OP_MASK</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#adc216261f9734a86ccd7e097105a5091" class="m-doc">ORCHARD_FLAG_DONE</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#acafba8669189be65346ec58188bb8e13" class="m-doc">ORCHARD_FLAG_PASSED</a></span>
             </dt>
             <dd></dd>
           </dl>
@@ -278,6 +384,167 @@
 <p>User callback (action or condition), resolved by name at load time</p>
                   </td>
                 </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a4861932deb85b027d0b83cbe3c2ac2b6" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a4861932deb85b027d0b83cbe3c2ac2b6">ORCHARD_THREADED</a></td>
+                  <td>
+<p>User callback run in its own thread, see <a href="orchard__worker_8h.html" class="m-doc">orchard_<wbr />worker.h</a></p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a30f555fe53e99f65ca07891a93d72ec8" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a30f555fe53e99f65ca07891a93d72ec8">ORCHARD_SET</a></td>
+                  <td>
+<p>Writes &quot;value&quot; to the blackboard entry &quot;key&quot;, then SUCCESS</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a8efa13b5e5847cb6d8894318569c9d7e" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a8efa13b5e5847cb6d8894318569c9d7e">ORCHARD_CHECK</a></td>
+                  <td>
+<p>Compares the blackboard entry &quot;key&quot; with &quot;value&quot;: SUCCESS or FAILURE</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a1b83552916c8b286ae67085da2cd5591" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a1b83552916c8b286ae67085da2cd5591">ORCHARD_PARALLEL</a></td>
+                  <td>
+<p>Ticks all children every tick; &quot;success&quot; / &quot;failure&quot; thresholds decide</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a3b71e96991b450590183e11a940f0106" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a3b71e96991b450590183e11a940f0106">ORCHARD_IF_THEN_ELSE</a></td>
+                  <td>
+<p>Child 1 decides once, then runs child 2 (SUCCESS) or child 3 (FAILURE)</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a843899b2ca56ef9efe950bea859fc1f5" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a843899b2ca56ef9efe950bea859fc1f5">ORCHARD_WHILE_DO_ELSE</a></td>
+                  <td>
+<p>Like IF_THEN_ELSE, but re-checks child 1 every tick and switches branch</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a78143a7ade648993a3d55e408c392697" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a78143a7ade648993a3d55e408c392697">ORCHARD_SWITCH</a></td>
+                  <td>
+<p>Runs the child picked by the integer entry &quot;key&quot;: 0, 1, ..., else the last</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4af45e6abe592997efab5bad0b9d3a9b9a" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4af45e6abe592997efab5bad0b9d3a9b9a">ORCHARD_FORCE_SUCCESS</a></td>
+                  <td>
+<p>RUNNING passes through, otherwise SUCCESS</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a76dadd43a99060464b09f8f2b43869d9" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a76dadd43a99060464b09f8f2b43869d9">ORCHARD_FORCE_FAILURE</a></td>
+                  <td>
+<p>RUNNING passes through, otherwise FAILURE</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a09382bcf03247a84162e5679de6dd007" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a09382bcf03247a84162e5679de6dd007">ORCHARD_REPEAT</a></td>
+                  <td>
+<p>Runs the child &quot;n&quot; times while it succeeds (-1: forever)</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a8e925591da491cbec13b870019a3286f" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a8e925591da491cbec13b870019a3286f">ORCHARD_RETRY</a></td>
+                  <td>
+<p>Runs the child up to &quot;n&quot; times until it succeeds (-1: no limit)</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a66e5d7f341127f80936d7f93202f961d" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a66e5d7f341127f80936d7f93202f961d">ORCHARD_KEEP_RUNNING</a></td>
+                  <td>
+<p>Turns the child&#x27;s SUCCESS into RUNNING, until it fails</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a513fdafe74d2a814820086c9266a0a71" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a513fdafe74d2a814820086c9266a0a71">ORCHARD_TIMEOUT</a></td>
+                  <td>
+<p>Halts the child and fails after &quot;ms&quot; milliseconds</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a565bdf20d71de647f8b7bd6c63fe3fcc" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a565bdf20d71de647f8b7bd6c63fe3fcc">ORCHARD_DELAY</a></td>
+                  <td>
+<p>RUNNING for &quot;ms&quot; milliseconds, then runs the child</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a4455eda391e3633310141e5abc562ea0" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a4455eda391e3633310141e5abc562ea0">ORCHARD_RUN_ONCE</a></td>
+                  <td>
+<p>Runs the child to completion once, then repeats its result without ticking it</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4ae6508c8d926592642a1802e81e170d74" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4ae6508c8d926592642a1802e81e170d74">ORCHARD_SCOPE</a></td>
+                  <td>
+<p>Holds the demand &quot;resource&quot; while the child runs, see <a href="orchard__demand_8h.html" class="m-doc">orchard_<wbr />demand.h</a></p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a8eece1b2db9827aef2f4fa79c5aebfe2" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a8eece1b2db9827aef2f4fa79c5aebfe2">ORCHARD_RENEW</a></td>
+                  <td>
+<p>Renews the lease of the demand &quot;resource&quot;, then SUCCESS</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a8a8bd5863cb00ca66f6607603c56f939" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a8a8bd5863cb00ca66f6607603c56f939">ORCHARD_ALWAYS_SUCCESS</a></td>
+                  <td>
+<p>SUCCESS</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a1c657a0eb588ca6c703de059c1ee59d4a69d0ba5ab063a8a81748fbda569ebda4" class="m-doc-self" id="a1c657a0eb588ca6c703de059c1ee59d4a69d0ba5ab063a8a81748fbda569ebda4">ORCHARD_ALWAYS_FAILURE</a></td>
+                  <td>
+<p>FAILURE</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="ad5c4aea832f3da00f19cc6161b70d1da"><div>
+            <h3>
+              enum <a href="#ad5c4aea832f3da00f19cc6161b70d1da" class="m-doc-self">orchard_check_op</a>
+            </h3>
+            <p>Comparison of a <code>check</code> node, its JSON &quot;op&quot;.</p>
+            <table class="m-table m-fullwidth m-flat m-doc">
+              <thead><tr><th style="width: 1%">Enumerators</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><a href="#ad5c4aea832f3da00f19cc6161b70d1daad05be10a20a4457e74109a6d47a872d9" class="m-doc-self" id="ad5c4aea832f3da00f19cc6161b70d1daad05be10a20a4457e74109a6d47a872d9">ORCHARD_OP_EQ</a></td>
+                  <td>
+<p>&quot;==&quot; (the default)</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#ad5c4aea832f3da00f19cc6161b70d1daa64019d5b03aa2345837f7883fc01dfde" class="m-doc-self" id="ad5c4aea832f3da00f19cc6161b70d1daa64019d5b03aa2345837f7883fc01dfde">ORCHARD_OP_NE</a></td>
+                  <td>
+<p>&quot;!=&quot;</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#ad5c4aea832f3da00f19cc6161b70d1daa04fddd67c06a0b148428e5335219cd0c" class="m-doc-self" id="ad5c4aea832f3da00f19cc6161b70d1daa04fddd67c06a0b148428e5335219cd0c">ORCHARD_OP_LT</a></td>
+                  <td>
+<p>&quot;&lt;&quot;</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#ad5c4aea832f3da00f19cc6161b70d1daa27560d0002344b5e71f8f876dd624029" class="m-doc-self" id="ad5c4aea832f3da00f19cc6161b70d1daa27560d0002344b5e71f8f876dd624029">ORCHARD_OP_LE</a></td>
+                  <td>
+<p>&quot;&lt;=&quot;</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#ad5c4aea832f3da00f19cc6161b70d1daa202a577dd1d71030e6d1c27cf086b41d" class="m-doc-self" id="ad5c4aea832f3da00f19cc6161b70d1daa202a577dd1d71030e6d1c27cf086b41d">ORCHARD_OP_GT</a></td>
+                  <td>
+<p>&quot;&gt;&quot;</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#ad5c4aea832f3da00f19cc6161b70d1daac97fd01c0b3b8b36d04192630e96cca7" class="m-doc-self" id="ad5c4aea832f3da00f19cc6161b70d1daac97fd01c0b3b8b36d04192630e96cca7">ORCHARD_OP_GE</a></td>
+                  <td>
+<p>&quot;&gt;=&quot;</p>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div></section>
@@ -297,6 +564,27 @@
             </h3>
             <p>Leaf callback.</p>
 <p>Parameters:</p><ul><li><code>user</code>: the <code>user</code> pointer given to <a href="#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a>.</li><li><code>arg</code>: the node&#x27;s &quot;arg&quot; value from the tree file.</li><li><code>state</code>: per-node scratch storage, zeroed whenever the node starts (first tick, after it finished, or after it was halted by a reactive parent).</li></ul><p>Returns ORCHARD_SUCCESS, ORCHARD_FAILURE or ORCHARD_RUNNING.</p>
+          </div></section>
+          <section class="m-doc-details" id="a8d825b5178af0d20bc88fdb0502678ed"><div>
+            <h3>
+              typedef int(*<a href="#a8d825b5178af0d20bc88fdb0502678ed" class="m-doc-self">orchard_node_init_fn</a>)(void*user, int32_t arg, void**ctx)
+            </h3>
+            <p>Per-node init hook, run for every node of the leaf when a tree is loaded.</p>
+<p>Runs in the loading thread, before the first tick, so it may block (open a device, run a handshake). <code>*ctx</code> starts NULL; whatever the hook stores there is the node&#x27;s context, for the leaf (<a href="#ae47f0ed464a609ab7aa9ba60a2ebbde6" class="m-doc">orchard_<wbr />leaf_<wbr />ctx()</a>), the run function of a threaded leaf (<a href="orchard__worker_8h.html#aa2149691ae7fd80e10bae078fcbd90d7" class="m-doc">orchard_<wbr />worker_<wbr />ctx()</a>) and the deinit hook.</p><p>Parameters: <code>user</code> as for leaves, <code>arg</code> the node&#x27;s arg (an entry&#x27;s current value if bound), <code>ctx</code> the node&#x27;s context.</p>
+          </div></section>
+          <section class="m-doc-details" id="a7542f1919fb0bf33cf5a9a41c99edb00"><div>
+            <h3>
+              typedef enum <a href="#aac4d1d20f23d0acdf18f3162e8b2ef82" class="m-doc">orchard_<wbr />status</a>(*<a href="#a7542f1919fb0bf33cf5a9a41c99edb00" class="m-doc-self">orchard_thread_fn</a>)(void*user, int32_t arg, struct orchard_worker*worker)
+            </h3>
+            <p>Body of a threaded leaf, run in the leaf&#x27;s worker thread.</p>
+<p>Parameters:</p><ul><li><code>user</code>: the <code>user</code> pointer given to <a href="#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a>.</li><li><code>arg</code>: the node&#x27;s &quot;arg&quot; value from the tree file.</li><li><code>worker</code>: the thread running it, for <a href="orchard__worker_8h.html#a07f013e7cb1e54b021bca5cf281d51d1" class="m-doc">orchard_<wbr />worker_<wbr />stopping()</a> and <a href="orchard__worker_8h.html#a286fbceb13ca6787f243db98523be109" class="m-doc">orchard_<wbr />worker_<wbr />sleep()</a>.</li></ul><p>Returns ORCHARD_SUCCESS or ORCHARD_FAILURE when the work is done; the node reports ORCHARD_RUNNING until then. When the node is halted, the function is asked to stop (<a href="orchard__worker_8h.html#a07f013e7cb1e54b021bca5cf281d51d1" class="m-doc">orchard_<wbr />worker_<wbr />stopping()</a> turns true) and what it returns is discarded.</p>
+          </div></section>
+          <section class="m-doc-details" id="a64ae2763a1be77d50c0208f2bc2a01e1"><div>
+            <h3>
+              typedef int(*<a href="#a64ae2763a1be77d50c0208f2bc2a01e1" class="m-doc-self">orchard_init_fn</a>)(void*user)
+            </h3>
+            <p>Init callback of a threaded leaf, run once by <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a>.</p>
+<p>Once per leaf, unlike the per-node hooks in its <code>leaf</code> entry.</p>
           </div></section>
         </section>
         <section>
@@ -348,6 +636,13 @@
               </tbody>
             </table>
           </div></section>
+          <section class="m-doc-details" id="a23efb7295f06ae1357cbeb1eaba489df"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">void </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a23efb7295f06ae1357cbeb1eaba489df" class="m-doc-self">orchard_clear</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree)</span></span>
+            </h3>
+            <p>Drop the current tree, returning all nodes to the pool.</p>
+<p>Halts the tree first, so running threaded leaves are asked to stop.</p>
+          </div></section>
           <section class="m-doc-details" id="a3b56402515636e6141f5ed597d66e867"><div>
             <h3>
               <span class="m-doc-wrap-bumper">enum <a href="#aac4d1d20f23d0acdf18f3162e8b2ef82" class="m-doc">orchard_<wbr />status</a> </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a3b56402515636e6141f5ed597d66e867" class="m-doc-self">orchard_tick</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree)</span></span>
@@ -362,6 +657,36 @@
               </tfoot>
             </table>
           </div></section>
+          <section class="m-doc-details" id="aaae8116e8e8ac768f051d28a9c1de829"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">void </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#aaae8116e8e8ac768f051d28a9c1de829" class="m-doc-self">orchard_halt</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree)</span></span>
+            </h3>
+            <p>Stop a running tree: every node starts over on the next tick.</p>
+<p>Running threaded leaves are asked to stop; this does not wait for them.</p>
+          </div></section>
+          <section class="m-doc-details" id="a1ea766367d337b89bff8947f95eb90a1"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a1ea766367d337b89bff8947f95eb90a1" class="m-doc-self">orchard_init_nodes</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const char** err_name)</span></span>
+            </h3>
+            <p>Run the per-node init hooks of the loaded tree&#x27;s leaves.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>0, or the failing hook&#x27;s value; <code>*err_name</code> (may be NULL) is the leaf&#x27;s name.</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>The loaders call this after building a tree; call it only when filling the pool by hand. On failure the nodes initialized so far are deinitialized.</p>
+          </div></section>
+          <section class="m-doc-details" id="ae47f0ed464a609ab7aa9ba60a2ebbde6"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">static void* </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ae47f0ed464a609ab7aa9ba60a2ebbde6" class="m-doc-self">orchard_leaf_ctx</a>(</span><span class="m-doc-wrap">uint32_t* state)</span></span>
+            </h3>
+            <p>Per-node context of the leaf being ticked, from its <code>state</code> argument.</p>
+<p><code>state</code> points into the node, so it identifies it.</p>
+          </div></section>
         </section>
         <section>
           <h2>Define documentation</h2>
@@ -371,6 +696,20 @@
             </h3>
             <p>1 if the clock is 64-bit, 0 if it is 32-bit.</p>
 <p>On Zephyr it follows Kconfig (CONFIG_ORCHARD_TIME_64BIT or CONFIG_ORCHARD_TIME_32BIT, 64-bit by default on 64-bit CPUs). With CMake, the ORCHARD_TIME_64BIT option defines it for the library and everything linking it. Otherwise define it to 0 or 1 in the same way for the library and the application: the two must agree, as it changes <a href="#a766e4acba421cd627e611e28c0eb34dd" class="m-doc">orchard_<wbr />time_<wbr />t</a> and the size of struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>.</p>
+          </div></section>
+          <section class="m-doc-details" id="a03b1d8b9171aba1b7a663d3a19ebd408"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a03b1d8b9171aba1b7a663d3a19ebd408" class="m-doc-self">ORCHARD_BLACKBOARD</a></span>
+            </h3>
+            <p>1 to build in the blackboard (<a href="orchard__blackboard_8h.html" class="m-doc">orchard_<wbr />blackboard.h</a>), 0 to leave it out.</p>
+<p>Without it there are no set, check and switch nodes, no &quot;{name}&quot; entries and no leaf &quot;out&quot;, and orchard_blackboard.c is not built: a tree that does not use them is smaller, the float conversions included. On Zephyr it follows CONFIG_ORCHARD_BLACKBOARD, elsewhere it is 1 unless defined (the CMake option of the same name defines it), the same for the library and the application.</p>
+          </div></section>
+          <section class="m-doc-details" id="a495c1a1ba7d3436195e9f012051a7e35"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a495c1a1ba7d3436195e9f012051a7e35" class="m-doc-self">ORCHARD_DEMAND</a></span>
+            </h3>
+            <p>1 to build in demands (<a href="orchard__demand_8h.html" class="m-doc">orchard_<wbr />demand.h</a>), 0 to leave them out.</p>
+<p>Without them there are no scope and renew nodes, and orchard_demand.c is not built, so the tick needs no mutex. Needs ORCHARD_BLACKBOARD, which holds the demands. Defined like ORCHARD_BLACKBOARD, from CONFIG_ORCHARD_DEMAND.</p>
           </div></section>
           <section class="m-doc-details" id="a435689e858847ac1cf7ab8f7d973f98f"><div>
             <h3>
@@ -383,6 +722,42 @@
               <span class="m-doc-wrap-bumper">#define <a href="#a2429c2ec64dd587eee775978903db742" class="m-doc-self">ORCHARD_FLAG_CONDITION</a></span>
             </h3>
 <p>leaf written as &quot;condition&quot; (else &quot;action&quot;)</p>
+          </div></section>
+          <section class="m-doc-details" id="aa35b12fad17e085978d44f55228b54be"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#aa35b12fad17e085978d44f55228b54be" class="m-doc-self">ORCHARD_FLAG_ARG_BB</a></span>
+            </h3>
+<p><code>arg</code> is a blackboard slot: the node uses the entry&#x27;s value, see <a href="orchard__blackboard_8h.html" class="m-doc">orchard_<wbr />blackboard.h</a></p>
+          </div></section>
+          <section class="m-doc-details" id="a535f2afc7807d7a77b91b64af99f4060"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a535f2afc7807d7a77b91b64af99f4060" class="m-doc-self">ORCHARD_FLAG_INIT</a></span>
+            </h3>
+<p>the leaf&#x27;s init hook ran for this node</p>
+          </div></section>
+          <section class="m-doc-details" id="a034110145430deef351a8e470e7a1ffa"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a034110145430deef351a8e470e7a1ffa" class="m-doc-self">ORCHARD_FLAG_OP_SHIFT</a></span>
+            </h3>
+<p>check nodes: enum <a href="#ad5c4aea832f3da00f19cc6161b70d1da" class="m-doc">orchard_<wbr />check_<wbr />op</a> in bits 4..6</p>
+          </div></section>
+          <section class="m-doc-details" id="aec6e77b599ab9225411780d77bae67c0"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#aec6e77b599ab9225411780d77bae67c0" class="m-doc-self">ORCHARD_FLAG_OP_MASK</a></span>
+            </h3>
+<p>check nodes: bits of the op</p>
+          </div></section>
+          <section class="m-doc-details" id="adc216261f9734a86ccd7e097105a5091"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#adc216261f9734a86ccd7e097105a5091" class="m-doc-self">ORCHARD_FLAG_DONE</a></span>
+            </h3>
+<p>run_once: the child finished</p>
+          </div></section>
+          <section class="m-doc-details" id="acafba8669189be65346ec58188bb8e13"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#acafba8669189be65346ec58188bb8e13" class="m-doc-self">ORCHARD_FLAG_PASSED</a></span>
+            </h3>
+<p>run_once: ... with SUCCESS</p>
           </div></section>
         </section>
       </div>
@@ -429,7 +804,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

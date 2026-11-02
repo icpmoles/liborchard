@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -92,6 +93,10 @@
             </dt>
             <dd></dd>
             <dt>
+              void* <a href="#a87da6cd4d3ea3d92b5017f3c138041ef" class="m-doc">ctx</a>
+            </dt>
+            <dd></dd>
+            <dt>
               int32_t <a href="#ae96e39d5fe52623a8f99b70aa08b01d9" class="m-doc">arg</a>
             </dt>
             <dd></dd>
@@ -109,6 +114,10 @@
             <dd></dd>
             <dt>
               uint8_t <a href="#a20beca06a645626b0b3e36acc3e68ce8" class="m-doc">flags</a>
+            </dt>
+            <dd></dd>
+            <dt>
+              uint8_t <a href="#a8b8719f8336d3df21469029f2fccbc17" class="m-doc">slot</a>
             </dt>
             <dd></dd>
           </dl>
@@ -137,19 +146,25 @@
             <h3>
               const struct <a href="structorchard__leaf__def.html" class="m-doc">orchard_<wbr />leaf_<wbr />def</a>* orchard_<wbr />node::<wbr /><a href="#ada1147a779036dfcf98a6febffd1bc5d" class="m-doc-self">leaf</a>
             </h3>
-<p>leaves: resolved callback</p>
+<p>leaves: resolved callback; threaded: the <a href="structorchard__thread__def.html" class="m-doc">orchard_<wbr />thread_<wbr />def</a>&#x27;s <code><a href="#ada1147a779036dfcf98a6febffd1bc5d" class="m-doc">leaf</a></code></p>
+          </div></section>
+          <section class="m-doc-details" id="a87da6cd4d3ea3d92b5017f3c138041ef"><div>
+            <h3>
+              void* orchard_<wbr />node::<wbr /><a href="#a87da6cd4d3ea3d92b5017f3c138041ef" class="m-doc-self">ctx</a>
+            </h3>
+<p>leaves: per-node context, set by the leaf&#x27;s init hook</p>
           </div></section>
           <section class="m-doc-details" id="ae96e39d5fe52623a8f99b70aa08b01d9"><div>
             <h3>
               int32_t orchard_<wbr />node::<wbr /><a href="#ae96e39d5fe52623a8f99b70aa08b01d9" class="m-doc-self">arg</a>
             </h3>
-<p>leaf argument, or wait duration in ms</p>
+<p>Leaf argument, wait / timeout / delay ms, repeat / retry count, set / check value, or a blackboard slot with ORCHARD_FLAG_ARG_BB; parallel: success threshold (low 16 bits) and failure threshold (high 16 bits)</p>
           </div></section>
           <section class="m-doc-details" id="af078efb7ac062065da6bacf5e851d8da"><div>
             <h3>
               uint32_t orchard_<wbr />node::<wbr /><a href="#af078efb7ac062065da6bacf5e851d8da" class="m-doc-self">state</a>
             </h3>
-<p>leaf scratch, or wait start time (its low 32 bits)</p>
+<p>Leaf scratch, start time (low 32 bits) of wait / timeout / delay, threaded job number, repeat / retry count, parallel: children done (bit mask)</p>
           </div></section>
           <section class="m-doc-details" id="a1c13454928810a9420954308a840cbcc"><div>
             <h3>
@@ -168,6 +183,12 @@
               uint8_t orchard_<wbr />node::<wbr /><a href="#a20beca06a645626b0b3e36acc3e68ce8" class="m-doc-self">flags</a>
             </h3>
 <p>ORCHARD_FLAG_*</p>
+          </div></section>
+          <section class="m-doc-details" id="a8b8719f8336d3df21469029f2fccbc17"><div>
+            <h3>
+              uint8_t orchard_<wbr />node::<wbr /><a href="#a8b8719f8336d3df21469029f2fccbc17" class="m-doc-self">slot</a>
+            </h3>
+<p>Blackboard slot + 1, 0 for none: the &quot;key&quot; of set, check and switch, the &quot;out&quot; entry of leaves, the &quot;resource&quot; of scope and renew. Fits in padding.</p>
           </div></section>
         </section>
       </div>
@@ -214,7 +235,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

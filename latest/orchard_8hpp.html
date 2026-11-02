@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -81,8 +82,8 @@
 <span class="p">};</span>
 
 <span class="k">constexpr</span><span class="w"> </span><span class="n">orchard_leaf_def</span><span class="w"> </span><span class="n">leaves</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w"> </span><span class="p">{</span><span class="s">&quot;button&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">orchard</span><span class="o">::</span><span class="n">member_leaf</span><span class="o">&lt;</span><span class="n">Board</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Board</span><span class="o">::</span><span class="n">button</span><span class="o">&gt;</span><span class="p">},</span>
-<span class="w"> </span><span class="p">{</span><span class="s">&quot;led_on&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">orchard</span><span class="o">::</span><span class="n">member_leaf</span><span class="o">&lt;</span><span class="n">Board</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Board</span><span class="o">::</span><span class="n">led_on</span><span class="o">&gt;</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{</span><span class="s">&quot;button&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">orchard</span><span class="o">::</span><span class="n">member_leaf</span><span class="o">&lt;</span><span class="n">Board</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Board</span><span class="o">::</span><span class="n">button</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="k">nullptr</span><span class="p">,</span><span class="w"> </span><span class="k">nullptr</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{</span><span class="s">&quot;led_on&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">orchard</span><span class="o">::</span><span class="n">member_leaf</span><span class="o">&lt;</span><span class="n">Board</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Board</span><span class="o">::</span><span class="n">led_on</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="k">nullptr</span><span class="p">,</span><span class="w"> </span><span class="k">nullptr</span><span class="p">},</span>
 <span class="p">};</span>
 
 <span class="c1">// Checked by the compiler: a misspelled leaf name does not build</span>
@@ -261,7 +262,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

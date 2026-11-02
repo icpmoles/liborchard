@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -78,8 +79,12 @@
             <dd>Orchard core: tree, nodes, tick and halt.</dd>
             <dt>file <a href="orchard_8hpp.html" class="m-doc">orchard.hpp</a></dt>
             <dd>C++ interface: typed trees, checked at compile time, a tree that owns its pool, and member functions as leaves.</dd>
+            <dt>file <a href="orchard__blackboard_8h.html" class="m-doc">orchard_blackboard.h</a></dt>
+            <dd>Blackboard: typed values shared by the tree, its leaves and the application.</dd>
             <dt>file <a href="orchard__build_8h.html" class="m-doc">orchard_build.h</a></dt>
             <dd>Build a tree in C instead of loading it from JSON.</dd>
+            <dt>file <a href="orchard__demand_8h.html" class="m-doc">orchard_demand.h</a></dt>
+            <dd>Demands: cooperative parking of driver threads, driven by the tree.</dd>
             <dt>file <a href="orchard__json_8h.html" class="m-doc">orchard_json.h</a></dt>
             <dd>Load a tree from JSON.</dd>
             <dt>file <a href="orchard__mgmt_8h.html" class="m-doc">orchard_mgmt.h</a></dt>
@@ -88,6 +93,10 @@
             <dd>OS services: monotonic clock and file loading.</dd>
             <dt>file <a href="orchard__report_8h.html" class="m-doc">orchard_report.h</a></dt>
             <dd>Inspect a loaded tree: walk its nodes, name them, print the last tick.</dd>
+            <dt>file <a href="orchard__sync_8h.html" class="m-doc">orchard_sync.h</a></dt>
+            <dd>Lock and condition variable of the port, embedded in workers and demands.</dd>
+            <dt>file <a href="orchard__worker_8h.html" class="m-doc">orchard_worker.h</a></dt>
+            <dd>Threaded leaves: leaves whose work runs in a thread of their own.</dd>
           </dl>
         </section>
       </div>
@@ -134,7 +143,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

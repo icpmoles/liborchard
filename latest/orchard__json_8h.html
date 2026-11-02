@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -85,7 +86,18 @@
 <span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_off&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span>
 <span class="w">    </span><span class="p">]</span>
 <span class="w">  </span><span class="p">}</span>
-<span class="p">}</span></pre><p>Node types: sequence, fallback, reactive_sequence, reactive_fallback, invert (one child), wait (&quot;ms&quot;), action / condition (&quot;name&quot;, &quot;arg&quot;). Unknown keys are ignored, so &quot;comment&quot; can be used for notes.</p><p>The parser works in place on the caller&#x27;s buffer, stores no strings and allocates only from the tree&#x27;s node pool.</p>
+<span class="p">}</span></pre><p>Node types:</p><ul><li>composites: sequence, fallback, reactive_sequence, reactive_fallback, parallel (&quot;success&quot;, &quot;failure&quot;), if_then_else, while_do_else, switch (&quot;key&quot;)</li><li>decorators (one child): invert, force_success, force_failure, repeat (&quot;n&quot;), retry (&quot;n&quot;), keep_running_until_failure, timeout (&quot;ms&quot;), delay (&quot;ms&quot;), run_once, scope (&quot;resource&quot;, see <a href="orchard__demand_8h.html" class="m-doc">orchard_<wbr />demand.h</a>)</li><li>leaves: action / condition / threaded (&quot;name&quot;, &quot;arg&quot;, &quot;out&quot;), wait (&quot;ms&quot;), set / check (&quot;key&quot;, &quot;op&quot;, &quot;value&quot;, see <a href="orchard__blackboard_8h.html" class="m-doc">orchard_<wbr />blackboard.h</a>), renew (&quot;resource&quot;), always_success, always_failure</li><li>subtree (&quot;id&quot;, &quot;ports&quot;): a copy of a tree defined in &quot;trees&quot;</li></ul><p>Subtrees:</p><pre class="m-code"><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;main&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;patrol&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;trees&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;blink&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;ports&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;led&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;int&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;period&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;int&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;default&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;root&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sequence&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;children&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;action&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;led_toggle&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arg&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{led}&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;wait&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;ms&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;{period}&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">&quot;patrol&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;root&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;subtree&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;blink&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;ports&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;led&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span></pre><p>The main tree is &quot;root&quot;, or the definition named by &quot;main&quot;. A port is &quot;int&quot;, &quot;float&quot; or &quot;bool&quot;, optionally &quot;in &quot; (the default), &quot;out &quot; or &quot;inout &quot;. Instances bind ports to literals (inputs only) or to &quot;{entries}&quot; of the same type; ports with a &quot;default&quot; may be left out. Inside a definition &quot;{name}&quot; is a port if it has one by that name, else a blackboard entry. Subtrees are expanded when the tree is loaded: each instance takes its own nodes.</p><p>Unknown keys are ignored, so &quot;comment&quot; can be used for notes.</p><p>The parser works in place on the caller&#x27;s buffer, stores no strings and allocates only from the tree&#x27;s node pool.</p>
         <section id="nested-classes">
           <h2><a href="#nested-classes">Classes</a></h2>
           <dl class="m-doc">
@@ -111,7 +123,23 @@
           <h2><a href="#define-members">Defines</a></h2>
           <dl class="m-doc">
             <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a3b2af4b19a2e6675fca3b0adbc491b6d" class="m-doc">ORCHARD_JSON_SUBTREES</a></span>
+            </dt>
+            <dd>1 to read subtrees (&quot;trees&quot;, &quot;main&quot;, &quot;subtree&quot; and ports), 0 to leave them out of the loader.</dd>
+            <dt>
               <span class="m-doc-wrap-bumper">#define <a href="#a1088826140453e9373ef41ba8e179612" class="m-doc">ORCHARD_JSON_MAX_DEPTH</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#af52c41161e9df9ccdf8184cbd32136d9" class="m-doc">ORCHARD_JSON_MAX_TREES</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#ac086a90a55f2e8a22b23996349bc48a4" class="m-doc">ORCHARD_JSON_MAX_PORTS</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a71d1a0a15b5882eb46ec267980c6ff74" class="m-doc">ORCHARD_JSON_MAX_SUBTREE_DEPTH</a></span>
             </dt>
             <dd></dd>
           </dl>
@@ -159,11 +187,36 @@
         </section>
         <section>
           <h2>Define documentation</h2>
+          <section class="m-doc-details" id="a3b2af4b19a2e6675fca3b0adbc491b6d"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a3b2af4b19a2e6675fca3b0adbc491b6d" class="m-doc-self">ORCHARD_JSON_SUBTREES</a></span>
+            </h3>
+            <p>1 to read subtrees (&quot;trees&quot;, &quot;main&quot;, &quot;subtree&quot; and ports), 0 to leave them out of the loader.</p>
+<p>Without them a document has a &quot;root&quot; only, and the loader is nearly half the size. Defined like ORCHARD_BLACKBOARD, from CONFIG_ORCHARD_JSON_SUBTREES.</p>
+          </div></section>
           <section class="m-doc-details" id="a1088826140453e9373ef41ba8e179612"><div>
             <h3>
               <span class="m-doc-wrap-bumper">#define <a href="#a1088826140453e9373ef41ba8e179612" class="m-doc-self">ORCHARD_JSON_MAX_DEPTH</a></span>
             </h3>
 <p>Maximum nesting of JSON objects/arrays, bounds the parser&#x27;s stack use</p>
+          </div></section>
+          <section class="m-doc-details" id="af52c41161e9df9ccdf8184cbd32136d9"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#af52c41161e9df9ccdf8184cbd32136d9" class="m-doc-self">ORCHARD_JSON_MAX_TREES</a></span>
+            </h3>
+<p>Most definitions in &quot;trees&quot; (at most 32)</p>
+          </div></section>
+          <section class="m-doc-details" id="ac086a90a55f2e8a22b23996349bc48a4"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#ac086a90a55f2e8a22b23996349bc48a4" class="m-doc-self">ORCHARD_JSON_MAX_PORTS</a></span>
+            </h3>
+<p>Most ports of one subtree definition; each nesting level keeps them on the stack</p>
+          </div></section>
+          <section class="m-doc-details" id="a71d1a0a15b5882eb46ec267980c6ff74"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a71d1a0a15b5882eb46ec267980c6ff74" class="m-doc-self">ORCHARD_JSON_MAX_SUBTREE_DEPTH</a></span>
+            </h3>
+<p>Most subtrees inside subtrees, bounds the parser&#x27;s stack use</p>
           </div></section>
         </section>
       </div>
@@ -210,7 +263,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

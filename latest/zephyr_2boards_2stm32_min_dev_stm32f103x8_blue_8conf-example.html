@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -59,9 +60,20 @@
         <h1>
           zephyr/boards/stm32_min_dev_stm32f103x8_blue.conf <span class="m-thin">source</span>
         </h1>
-<p>Blue pill Kconfig settings of the Zephyr example: -Oz, for 64 KB of flash.</p><pre class="m-code"><span class="c1"># SPDX-License-Identifier: MIT</span>
+<p>Blue pill Kconfig settings of the Zephyr example, for 64 KB of flash: -Oz, the library without the blackboard and subtrees, and fewer shell commands.</p><pre class="m-code"><span class="c1"># SPDX-License-Identifier: MIT</span>
 <span class="c1"># 64 KB of flash: -Oz</span>
-<span class="na">CONFIG_SIZE_OPTIMIZATIONS_AGGRESSIVE</span><span class="o">=</span><span class="s">y</span></pre>
+<span class="na">CONFIG_SIZE_OPTIMIZATIONS_AGGRESSIVE</span><span class="o">=</span><span class="s">y</span>
+
+<span class="c1"># tree.json uses neither: about 7 KB less</span>
+<span class="na">CONFIG_ORCHARD_BLACKBOARD</span><span class="o">=</span><span class="s">n</span>
+<span class="na">CONFIG_ORCHARD_JSON_SUBTREES</span><span class="o">=</span><span class="s">n</span>
+
+<span class="c1"># Shell commands the example does not need, about 9 KB: devmem, kernel,</span>
+<span class="c1"># wildcards and resize. bt, help, history and tab completion stay.</span>
+<span class="na">CONFIG_DEVMEM_SHELL</span><span class="o">=</span><span class="s">n</span>
+<span class="na">CONFIG_KERNEL_SHELL</span><span class="o">=</span><span class="s">n</span>
+<span class="na">CONFIG_SHELL_WILDCARD</span><span class="o">=</span><span class="s">n</span>
+<span class="na">CONFIG_SHELL_CMDS_RESIZE</span><span class="o">=</span><span class="s">n</span></pre>
       </div>
     </div>
   </div>
@@ -106,7 +118,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

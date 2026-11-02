@@ -32,6 +32,7 @@
               <a href="md_examples_2zephyr_2README.html">Examples</a>
               <ol>
                 <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
                 <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
                 <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
                 <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
@@ -115,6 +116,22 @@
               uint32_t <a href="#ae813d0161e19c250489d80056ddb43ce" class="m-doc">gen</a>
             </dt>
             <dd></dd>
+            <dt>
+              const struct <a href="structorchard__thread__def.html" class="m-doc">orchard_<wbr />thread_<wbr />def</a>* <a href="#aa0b26fdc10cec992fcac46d9da812e73" class="m-doc">threaded</a>
+            </dt>
+            <dd></dd>
+            <dt>
+              size_t <a href="#a800035064621ba40ebf16b6a93375f6c" class="m-doc">num_threaded</a>
+            </dt>
+            <dd></dd>
+            <dt>
+              const struct <a href="structorchard__thread__ops.html" class="m-doc">orchard_<wbr />thread_<wbr />ops</a>* <a href="#a659b5359cc60e0a6d963fbedf47dbfe6" class="m-doc">threads</a>
+            </dt>
+            <dd></dd>
+            <dt>
+              struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* <a href="#a1180a42e6c1ab025355d5a9aa976d860" class="m-doc">bb</a>
+            </dt>
+            <dd></dd>
           </dl>
         </section>
         <section>
@@ -179,6 +196,30 @@
             </h3>
 <p>incremented whenever the tree is replaced or cleared</p>
           </div></section>
+          <section class="m-doc-details" id="aa0b26fdc10cec992fcac46d9da812e73"><div>
+            <h3>
+              const struct <a href="structorchard__thread__def.html" class="m-doc">orchard_<wbr />thread_<wbr />def</a>* orchard_<wbr />tree::<wbr /><a href="#aa0b26fdc10cec992fcac46d9da812e73" class="m-doc-self">threaded</a>
+            </h3>
+<p>set by <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a></p>
+          </div></section>
+          <section class="m-doc-details" id="a800035064621ba40ebf16b6a93375f6c"><div>
+            <h3>
+              size_t orchard_<wbr />tree::<wbr /><a href="#a800035064621ba40ebf16b6a93375f6c" class="m-doc-self">num_threaded</a>
+            </h3>
+<p>entries in <code><a href="#aa0b26fdc10cec992fcac46d9da812e73" class="m-doc">threaded</a></code></p>
+          </div></section>
+          <section class="m-doc-details" id="a659b5359cc60e0a6d963fbedf47dbfe6"><div>
+            <h3>
+              const struct <a href="structorchard__thread__ops.html" class="m-doc">orchard_<wbr />thread_<wbr />ops</a>* orchard_<wbr />tree::<wbr /><a href="#a659b5359cc60e0a6d963fbedf47dbfe6" class="m-doc-self">threads</a>
+            </h3>
+<p>set by <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a></p>
+          </div></section>
+          <section class="m-doc-details" id="a1180a42e6c1ab025355d5a9aa976d860"><div>
+            <h3>
+              struct <a href="structorchard__blackboard.html" class="m-doc">orchard_<wbr />blackboard</a>* orchard_<wbr />tree::<wbr /><a href="#a1180a42e6c1ab025355d5a9aa976d860" class="m-doc-self">bb</a>
+            </h3>
+<p>set by <a href="orchard__blackboard_8h.html#a98fcde3d82fc2550d8e424d4b4bee9c5" class="m-doc">orchard_<wbr />set_<wbr />blackboard()</a>, may be NULL</p>
+          </div></section>
         </section>
       </div>
     </div>
@@ -224,7 +265,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-19-gb3f249b, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>
