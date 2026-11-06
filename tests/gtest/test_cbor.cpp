@@ -77,9 +77,9 @@ C I(int64_t v)
 
 C::C(int v) : b(I(v).b) {}
 
-C B(bool v) { return C(Bytes{static_cast<uint8_t>(v ? 0xF5 : 0xF4)}); }
+[[maybe_unused]] C B(bool v) { return C(Bytes{static_cast<uint8_t>(v ? 0xF5 : 0xF4)}); }
 
-C F(float v)
+[[maybe_unused]] C F(float v)
 {
 	uint32_t bits;
 	C c(Bytes{0xFA});
@@ -124,13 +124,14 @@ C M(std::initializer_list<std::pair<C, C>> items)
 }
 
 /* Value references */
-C bbref(int i) { return A({I(0), I(i)}); }
-C portref(int i) { return A({I(1), I(i)}); }
+[[maybe_unused]] C bbref(int i) { return A({I(0), I(i)}); }
+[[maybe_unused]] C portref(int i) { return A({I(1), I(i)}); }
 
 /* Model codes of §5.5 */
 enum : int { SEQ = 0, FALLBACK = 1, RSEQ = 2, RFALLBACK = 3, PARALLEL = 4, SWITCH = 7,
 	     REPEAT = 11, SCOPE = 17, WAIT = 18, SET = 19, CHECK = 20, ALWAYS = 22, SUBTREE = 23 };
 
+#if ORCHARD_BLACKBOARD && ORCHARD_DEMAND
 /* ---- the app/basic tables of the catalog vector */
 
 orchard_status fade_run(void *, int32_t, orchard_worker *w)
@@ -690,6 +691,57 @@ TEST_F(CborTest, SurvivesDamagedBodies)
 		}
 	}
 }
+
+#else /* !(ORCHARD_BLACKBOARD && ORCHARD_DEMAND) */
+
+/* Without the blackboard: trees without entries load, the rest is refused */
+using CborMinimalTest = OrchardTest;
+
+TEST_F(CborMinimalTest, Crc32IsZlibs)
+{
+	EXPECT_EQ(orchard_crc32(0, "123456789", 9), 0xCBF43926u);
+}
+
+TEST_F(CborMinimalTest, DecodesTheHeader)
+{
+	Bytes doc = read_file("tree-ids.obt");
+	orchard_doc_header h;
+
+	ASSERT_EQ(orchard_doc_read_header(doc.data(), doc.size(), &h), ORCHARD_RC_OK);
+	EXPECT_EQ(h.type, 2u);
+	EXPECT_EQ(h.needs[0], 27u);
+}
+
+TEST_F(CborMinimalTest, LoadsATreeWithoutEntries)
+{
+	Bytes b = A({A({}), A({T("led_on"), T("button")}),
+		     A({A({A({}), A({A({SEQ, I(2)}), A({-2, I(0), M({{I(0), I(1)}})}),
+				   A({-1, I(0), M({{I(0), I(3)}})})})})})}).b;
+	orchard_load_error lerr;
+
+	ASSERT_EQ(orchard_load_cbor(&tree, b.data(), b.size(), nullptr, &lerr), ORCHARD_RC_OK)
+		<< (lerr.msg ? lerr.msg : "");
+	EXPECT_EQ(orchard_node_count(&tree), 3u);
+	EXPECT_STREQ(orchard_node_leaf_name(node(2)), "led_on");
+	EXPECT_EQ(node(2)->arg, 3);
+}
+
+TEST_F(CborMinimalTest, RefusesEntriesAndTheirBuiltins)
+{
+	Bytes doc = read_file("tree-names.obt");
+	orchard_load_error lerr;
+
+	EXPECT_EQ(orchard_load_doc(&tree, doc.data(), doc.size(), nullptr, nullptr, &lerr),
+		  ORCHARD_RC_UNKNOWN_ENTRY);
+	for (int code : {SWITCH, SCOPE, SET, CHECK}) {
+		Bytes b = A({A({}), A({}), A({A({A({}), A({A({code, I(0)})})})})}).b;
+
+		EXPECT_EQ(orchard_load_cbor(&tree, b.data(), b.size(), nullptr, &lerr),
+			  ORCHARD_RC_UNKNOWN_MODEL)
+			<< "code " << code;
+	}
+}
+#endif
 
 } // namespace
 } // namespace orchard_test

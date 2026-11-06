@@ -37,9 +37,23 @@ set -eu
 cd "$(dirname "$0")/.."
 
 # gtest_build DIR [CMAKE_ARGS...]
+# A build directory configured from another path (the host's checkout, then the
+# container's /src) makes CMake stop: start it over
+fresh_cache() {
+	# No local variables in sh: names the callers do not use
+	fc_cache="$1/CMakeCache.txt"
+	fc_src=$(cd "$2" && pwd -P)
+	if [ -f "$fc_cache" ] &&
+		! grep -qxF "CMAKE_HOME_DIRECTORY:INTERNAL=$fc_src" "$fc_cache"; then
+		echo "$1 was configured for another source path, starting it over"
+		rm -rf "$1"
+	fi
+}
+
 gtest_build() {
 	dir=$1
 	shift
+	fresh_cache "$dir" .
 	cmake -S . -B "$dir" -G Ninja -DORCHARD_BUILD_TESTS=ON "$@"
 	cmake --build "$dir"
 	ctest --test-dir "$dir" --output-on-failure --output-junit junit.xml
@@ -87,6 +101,7 @@ run_m32() {
 # kept in build/fuzz/corpus, crashing ones in build/fuzz/crashes.
 run_fuzz() {
 	dir=build/fuzz
+	fresh_cache $dir .
 	cmake -S . -B $dir -G Ninja -DORCHARD_BUILD_FUZZ=ON -DORCHARD_BUILD_EXAMPLES=OFF \
 		-DCMAKE_C_COMPILER=clang
 	cmake --build $dir
@@ -106,6 +121,7 @@ board_build() {
 	shift 3
 	# USER_CACHE_DIR: Zephyr's default is in $HOME or ZEPHYR_BASE, which the
 	# container's user may not be able to write
+	fresh_cache "$dir" "$src"
 	cmake -S "$src" -B "$dir" -G Ninja -DBOARD="$board" -DZEPHYR_EXTRA_MODULES="$PWD" \
 		-DZEPHYR_MODULES="$ZEPHYR_MODULES" -DUSER_CACHE_DIR="$PWD/build/boards/.cache" \
 		-DCONFIG_COMPILER_WARNINGS_AS_ERRORS=y "$@"
@@ -147,6 +163,7 @@ run_ztest() {
 run_protocol() {
 	: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr tree}"
 	: "${ZEPHYR_MODULES:?set ZEPHYR_MODULES to the littlefs and zcbor modules}"
+	fresh_cache build/protocol tests/protocol
 	ZEPHYR_TOOLCHAIN_VARIANT=${ZEPHYR_TOOLCHAIN_VARIANT:-host} \
 		cmake -S tests/protocol -B build/protocol -G Ninja -DBOARD=native_sim/native/64 \
 		-DZEPHYR_MODULES="$PWD;$ZEPHYR_MODULES" -DUSER_CACHE_DIR="$PWD/build/protocol/.cache" \

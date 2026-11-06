@@ -82,7 +82,7 @@ The image clones one Zephyr tag, set by the build argument `ZEPHYR_VERSION`. The
 is the version the application is built with, v4.5.0-rc2. To test against another one:
 
 ```sh
-docker build -t orchard-tests --build-arg ZEPHYR_VERSION=v4.4.0 docker/tests
+docker build -t orchard-tests --build-arg ZEPHYR_VERSION=v4.5.0 docker/tests
 ```
 
 Keep the default in step when the application moves to a new Zephyr.
