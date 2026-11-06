@@ -154,6 +154,12 @@ downloads the file that runs. JSON trees stay writable, to be edited and reloade
 The protocol's payloads use definite lengths: `CONFIG_ORCHARD_MCUMGR` implies
 `CONFIG_ZCBOR_CANONICAL`, which makes MCUmgr encode them so.
 
+With the UART transport (also USB CDC ACM), give MCUmgr a receive buffer per line of
+a request: `CONFIG_UART_MCUMGR_RX_BUF_COUNT=32` for a 2304-byte
+`CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE`. A request arrives as up to 26 lines, often all
+at once, and with the default of 2 buffers any request over about 3 lines is dropped
+without an answer: file uploads time out while small commands work.
+
 **The catalog** is generated at build time from a description of the application's
 leaves and blackboard entries, the devicetree (hardware groups, memory) and Kconfig
 (limits), and linked in as a constant array:
