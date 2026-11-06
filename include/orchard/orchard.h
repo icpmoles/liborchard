@@ -261,7 +261,7 @@ typedef int (*orchard_init_fn)(void *user);
  * ORCHARD_WORKER_DEFINE(fade_worker, 1024, 7);
  *
  * static const struct orchard_thread_def threaded[] = {
- *	{ORCHARD_LEAF("fade", NULL), fade_run, fade_init, &fade_worker},
+ *	{ORCHARD_LEAF("fade", NULL), fade_run, fade_init, &fade_worker, 1},
  * };
  * @endcode
  */
@@ -270,7 +270,16 @@ struct orchard_thread_def {
 	struct orchard_leaf_def leaf;
 	orchard_thread_fn run; /**< Runs in `worker`'s thread when the node starts */
 	orchard_init_fn init;  /**< Run once by orchard_init_leaves(), may be NULL */
-	struct orchard_worker *worker; /**< Thread of this leaf, ORCHARD_WORKER_DEFINE() */
+	/**
+	 * Thread of this leaf, ORCHARD_WORKER_DEFINE(); or the first of
+	 * `num_workers`, ORCHARD_WORKERS_DEFINE()
+	 */
+	struct orchard_worker *worker;
+	/**
+	 * Workers in `worker`: how many nodes of this leaf run at the same time,
+	 * under a parallel node. 0 is 1. At most #ORCHARD_WORKERS_MAX.
+	 */
+	size_t num_workers;
 };
 
 /** @brief Hooks of the threaded leaves, set by orchard_init_leaves(). Internal. */

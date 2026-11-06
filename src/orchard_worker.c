@@ -12,6 +12,10 @@
  * the node's `state`: a node only collects the result of its own run, so a
  * run that was halted, or belongs to a replaced tree, never reports into a
  * node. A halted run goes back to IDLE without a result.
+ *
+ * A leaf may have a pool of workers. A node starts on any idle one; the low
+ * bits of the job number are the worker's index in the pool, so the node
+ * finds its run again.
  */
 
 #include <errno.h>
@@ -29,10 +33,54 @@ enum {
 	PHASE_DONE,
 };
 
-static struct orchard_worker *worker_of(const struct orchard_node *node)
+/* Job numbers: a running count above the worker's index */
+#define INDEX_BITS 4U
+#define INDEX_MASK ((1U << INDEX_BITS) - 1U)
+
+static const struct orchard_thread_def *def_of(const struct orchard_node *node)
 {
 	/* The leaf of a threaded node is the first member of its orchard_thread_def */
-	return ((const struct orchard_thread_def *)(const void *)node->leaf)->worker;
+	return (const struct orchard_thread_def *)(const void *)node->leaf;
+}
+
+/* Workers of a leaf; 0 for a leaf orchard_init_leaves() refused (too many, or none) */
+static size_t pool_size(const struct orchard_thread_def *def)
+{
+	size_t n = (def->num_workers == 0U) ? 1U : def->num_workers;
+
+	return (def->worker == NULL || n > ORCHARD_WORKERS_MAX) ? 0U : n;
+}
+
+/* The worker that has (or had) the node's run, NULL if the node has none */
+static struct orchard_worker *worker_of(const struct orchard_node *node)
+{
+	const struct orchard_thread_def *def = def_of(node);
+	uint32_t index = node->state & INDEX_MASK;
+
+	if (node->state == 0U || index >= pool_size(def)) {
+		return NULL;
+	}
+	return &def->worker[index];
+}
+
+/* Start the node's run on `w` if it is idle; with its lock held */
+static bool start_locked(struct orchard_worker *w, struct orchard_node *node, int32_t arg)
+{
+	uint32_t count = w->job >> INDEX_BITS;
+
+	if (w->phase != PHASE_IDLE) {
+		return false;
+	}
+	count = (count >= (UINT32_MAX >> INDEX_BITS)) ? 1U : count + 1U;
+	w->job = (count << INDEX_BITS) | w->index;
+	w->arg = arg;
+	w->ctx = node->ctx;
+	w->out = node->slot;
+	w->stop = false;
+	w->phase = PHASE_START;
+	node->state = w->job;
+	orchard_port_sync_wake(&w->sync);
+	return true;
 }
 
 void orchard_worker_main(struct orchard_worker *w)
@@ -67,41 +115,52 @@ void orchard_worker_main(struct orchard_worker *w)
 static enum orchard_status worker_tick(struct orchard_tree *tree, struct orchard_node *node,
 				       int32_t arg)
 {
+	const struct orchard_thread_def *def = def_of(node);
 	struct orchard_worker *w = worker_of(node);
-	enum orchard_status s = ORCHARD_RUNNING;
+	bool ready = false;
 
 	(void)tree;
-	if (!w->ready) {
-		return ORCHARD_FAILURE;
-	}
+	if (w != NULL) {
+		enum orchard_status s = ORCHARD_RUNNING;
+		bool ours;
 
-	orchard_port_sync_lock(&w->sync);
-	if (node->state != 0 && node->state == w->job) {
-		/* Our run: collect the result once it is there */
-		if (w->phase == PHASE_DONE) {
+		orchard_port_sync_lock(&w->sync);
+		ours = w->ready && node->state == w->job;
+		if (ours && w->phase == PHASE_DONE) {
+			/* Our run finished: collect the result */
 			s = (enum orchard_status)w->result;
 			w->phase = PHASE_IDLE;
 		}
-	} else if (w->phase == PHASE_IDLE) {
-		w->job = (w->job == UINT32_MAX) ? 1U : w->job + 1U;
-		w->arg = arg;
-		w->ctx = node->ctx;
-		w->out = node->slot;
-		w->stop = false;
-		w->phase = PHASE_START;
-		node->state = w->job;
-		orchard_port_sync_wake(&w->sync);
+		orchard_port_sync_unlock(&w->sync);
+		if (ours) {
+			return s;
+		}
 	}
-	/* Else a halted run is still stopping: start on a later tick */
-	orchard_port_sync_unlock(&w->sync);
-	return s;
+
+	/* Start on an idle worker; while none is, wait (a halted run may still be stopping) */
+	for (size_t i = 0; i < pool_size(def); i++) {
+		struct orchard_worker *c = &def->worker[i];
+		bool started;
+
+		if (!c->ready) {
+			continue;
+		}
+		ready = true;
+		orchard_port_sync_lock(&c->sync);
+		started = start_locked(c, node, arg);
+		orchard_port_sync_unlock(&c->sync);
+		if (started) {
+			return ORCHARD_RUNNING;
+		}
+	}
+	return ready ? ORCHARD_RUNNING : ORCHARD_FAILURE;
 }
 
 static void worker_halt(struct orchard_node *node)
 {
 	struct orchard_worker *w = worker_of(node);
 
-	if (!w->ready || node->state == 0) {
+	if (w == NULL || !w->ready) {
 		return;
 	}
 
@@ -140,27 +199,37 @@ int orchard_init_leaves(struct orchard_tree *tree, const struct orchard_thread_d
 
 	for (size_t i = 0; i < num_defs; i++) {
 		const struct orchard_thread_def *def = &defs[i];
-		struct orchard_worker *w = def->worker;
+		size_t n = pool_size(def);
 		int rc = 0;
 
-		if (def->run == NULL || w == NULL) {
+		if (def->run == NULL || n == 0U) {
 			rc = -EINVAL;
-		} else {
+		} else if (def->init != NULL) {
+			rc = def->init(tree->user);
+		}
+		for (size_t k = 0; k < n; k++) {
+			struct orchard_worker *w = &def->worker[k];
+			int wrc = rc;
+
 			w->def = def;
 			w->user = tree->user;
 			w->bb = tree->bb;
 			w->ready = false;
-			w->job = 0;
+			w->index = (uint8_t)k;
+			w->job = k; /* count 0: no node has this job */
 			w->phase = PHASE_IDLE;
 			w->stop = false;
 			w->exit = false;
-			if (def->init != NULL) {
-				rc = def->init(tree->user);
+			if (k > 0U && w->stack_size == 0U) {
+				w->stack_size = def->worker[0].stack_size; /* POSIX pools */
 			}
+			if (wrc == 0) {
+				wrc = orchard_port_worker_start(w);
+			}
+			w->ready = (wrc == 0);
 			if (rc == 0) {
-				rc = orchard_port_worker_start(w);
+				rc = wrc;
 			}
-			w->ready = (rc == 0);
 		}
 		if (first == 0 && rc < 0) {
 			first = rc;
@@ -181,20 +250,24 @@ void orchard_deinit_leaves(struct orchard_tree *tree)
 	orchard_halt(tree);
 
 	for (size_t i = 0; i < tree->num_threaded; i++) {
-		struct orchard_worker *w = tree->threaded[i].worker;
+		const struct orchard_thread_def *def = &tree->threaded[i];
 
-		if (w == NULL || !w->ready) {
-			continue;
+		for (size_t k = 0; k < pool_size(def); k++) {
+			struct orchard_worker *w = &def->worker[k];
+
+			if (!w->ready) {
+				continue;
+			}
+			orchard_port_sync_lock(&w->sync);
+			w->exit = true;
+			if (w->phase == PHASE_BUSY) {
+				w->stop = true;
+			}
+			orchard_port_sync_wake(&w->sync);
+			orchard_port_sync_unlock(&w->sync);
+			orchard_port_worker_join(w);
+			w->ready = false;
 		}
-		orchard_port_sync_lock(&w->sync);
-		w->exit = true;
-		if (w->phase == PHASE_BUSY) {
-			w->stop = true;
-		}
-		orchard_port_sync_wake(&w->sync);
-		orchard_port_sync_unlock(&w->sync);
-		orchard_port_worker_join(w);
-		w->ready = false;
 	}
 	tree->threads = NULL;
 }

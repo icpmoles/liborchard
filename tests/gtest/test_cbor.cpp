@@ -148,14 +148,14 @@ orchard_status succeed(void *, int32_t, uint32_t *) { return ORCHARD_SUCCESS; }
 orchard_worker fade_worker{};
 
 const orchard_thread_def threaded[] = {
-	{{"fade", nullptr, nullptr, nullptr}, fade_run, nullptr, &fade_worker},
+	{{"fade", nullptr, nullptr, nullptr}, fade_run, nullptr, &fade_worker, 1},
 };
 
 /* A worker serves one tree: a second tree needs its own */
 orchard_worker fade_worker2{};
 
 const orchard_thread_def threaded2[] = {
-	{{"fade", nullptr, nullptr, nullptr}, fade_run, nullptr, &fade_worker2},
+	{{"fade", nullptr, nullptr, nullptr}, fade_run, nullptr, &fade_worker2, 1},
 };
 
 orchard_bb_entry entry(const char *name, uint8_t type)

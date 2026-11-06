@@ -49,7 +49,8 @@ static enum orchard_status fade_run(void *user, int32_t arg, struct orchard_work
 	return ORCHARD_FAILURE;
 }
 
-ORCHARD_WORKER_DEFINE(fade_worker, 2048, 8);
+/* As many fades at once as app/basic */
+ORCHARD_WORKERS_DEFINE(fade_workers, 4, 2048, 8);
 
 static const struct orchard_leaf_def leaves[] = {
 	ORCHARD_LEAF("button", leaf_button),
@@ -59,7 +60,7 @@ static const struct orchard_leaf_def leaves[] = {
 };
 
 static const struct orchard_thread_def threaded[] = {
-	{ORCHARD_LEAF("fade", NULL), fade_run, NULL, &fade_worker},
+	{ORCHARD_LEAF("fade", NULL), fade_run, NULL, fade_workers, ARRAY_SIZE(fade_workers)},
 };
 
 static struct orchard_demand sampler;

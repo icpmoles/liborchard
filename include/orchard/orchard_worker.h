@@ -35,7 +35,7 @@
  * ORCHARD_WORKER_DEFINE(fade_worker, 1024, 7);
  *
  * static const struct orchard_thread_def threaded[] = {
- *	{{"fade", NULL}, fade_run, fade_init, &fade_worker},
+ *	{{"fade", NULL}, fade_run, fade_init, &fade_worker, 1},
  * };
  *
  * orchard_init(&tree, pool, ARRAY_SIZE(pool), leaves, ARRAY_SIZE(leaves), NULL,
@@ -53,9 +53,20 @@
  * the node reads IDLE at once, and if the same leaf is started again before
  * the old run returned, it reports RUNNING and starts once the thread is free.
  *
- * Only one run per leaf at a time: two nodes of the same threaded leaf share
- * its worker, the second one waits (RUNNING) for the first to finish. As at
- * most one branch of a tree runs at a time, this only happens across a halt.
+ * Runs at the same time: a leaf runs as many nodes at once as it has workers.
+ * With one worker (ORCHARD_WORKER_DEFINE()), two nodes of the leaf that run
+ * together, under a parallel node, take turns: the second one waits (RUNNING)
+ * until the first finishes. Give the leaf a pool to run them side by side:
+ *
+ * @code{.c}
+ * ORCHARD_WORKERS_DEFINE(fade_workers, 3, 1024, 7);   // three fades at once
+ *
+ * static const struct orchard_thread_def threaded[] = {
+ *	{ORCHARD_LEAF("fade", NULL), fade_run, fade_init, fade_workers, 3},
+ * };
+ * @endcode
+ *
+ * A node takes a free worker when it starts; while none is free it waits.
  */
 
 #ifndef ORCHARD_ORCHARD_WORKER_H_
@@ -97,7 +108,11 @@ struct orchard_worker {
 	uint8_t result; /**< result of a finished run */
 	bool stop;      /**< the current run is asked to stop */
 	bool exit;      /**< the thread is asked to exit */
+	uint8_t index;  /**< position in the leaf's pool, part of every job number */
 };
+
+/** @brief Most workers of one threaded leaf */
+#define ORCHARD_WORKERS_MAX 16
 
 /**
  * @def ORCHARD_WORKER_DEFINE
@@ -126,6 +141,32 @@ struct orchard_worker {
 #endif
 
 /**
+ * @def ORCHARD_WORKERS_DEFINE
+ * @brief Define a pool of `n` workers at file scope: the array `name` (and on
+ * Zephyr their stacks). Give it to a threaded leaf with `num_workers` = `n`.
+ *
+ * @param name       Variable name of the array of struct orchard_worker.
+ * @param n          Number of workers, an integer literal (Zephyr's LISTIFY()).
+ * @param stack_size Stack size of each, as for ORCHARD_WORKER_DEFINE().
+ * @param prio       Thread priority of each, as for ORCHARD_WORKER_DEFINE().
+ */
+#if defined(__ZEPHYR__)
+#define ORCHARD_WORKERS_DEFINE(name, n, stack_sz, prio)                                     \
+	K_THREAD_STACK_ARRAY_DEFINE(name##_stacks, n, stack_sz);                           \
+	struct orchard_worker name[n] = {LISTIFY(n, Z_ORCHARD_WORKER_INIT, (,), name, prio)}
+#define Z_ORCHARD_WORKER_INIT(i, name, prio)                                                \
+	{                                                                                  \
+		.stack_size = K_THREAD_STACK_SIZEOF(name##_stacks[i]),                     \
+		.priority = (prio),                                                        \
+		.stack = name##_stacks[i],                                                 \
+	}
+#else
+/* The others take the first one's stack size when the pool is started */
+#define ORCHARD_WORKERS_DEFINE(name, n, stack_sz, prio)                                     \
+	struct orchard_worker name[n] = {{.stack_size = (stack_sz), .priority = (prio)}}
+#endif
+
+/**
  * @brief Run the init callbacks of the threaded leaves and start their threads.
  *
  * Call once after orchard_init() and before loading a tree that uses the
@@ -138,7 +179,8 @@ struct orchard_worker {
  * @param defs     Threaded leaves. Must outlive the tree.
  * @param num_defs Entries in `defs`.
  * @return 0, or the first error: the init callback's negative value,
- *         -EINVAL for an entry without `run` or `worker`, -EALREADY if the
+ *         -EINVAL for an entry without `run` or `worker`, or with more than
+ *         #ORCHARD_WORKERS_MAX workers, -EALREADY if the
  *         tree's leaves were already initialized, or the thread creation's
  *         negative errno value.
  */
