@@ -232,6 +232,15 @@ static int orchard_mgmt_reload(struct smp_streamer *ctxt)
 /* Only used from the SMP thread */
 static struct orchard_store_status mgmt_st;
 
+/*
+ * What the image uses, from the linker script: flash (text, rodata, data
+ * initializers) and RAM (data, bss, noinit). Weak, as not every
+ * architecture's script defines them; 0 then. They are absolute symbols:
+ * their address is the value.
+ */
+extern char _flash_used[] __attribute__((weak));
+extern char _image_ram_size[] __attribute__((weak));
+
 static bool put_str(zcbor_state_t *zse, const char *s)
 {
 	return zcbor_tstr_encode_ptr(zse, s, strlen(s));
@@ -305,7 +314,7 @@ static bool decode_path(zcbor_state_t *zsd, char *path, bool *persist)
 	return true;
 }
 
-/* Read: {} -> {"v", "cat", ? "run", ? "last", ? "fs", "up"} */
+/* Read: {} -> {"v", "cat", ? "run", ? "last", ? "fs", ? "mem", "up"} */
 static int orchard_mgmt_info(struct smp_streamer *ctxt)
 {
 	zcbor_state_t *zse = ctxt->writer->zs;
@@ -367,6 +376,19 @@ static int orchard_mgmt_info(struct smp_streamer *ctxt)
 		     zcbor_tstr_put_lit(zse, "free") &&
 		     zcbor_uint32_put(zse, (uint32_t)(sv.f_frsize * sv.f_bfree)) &&
 		     zcbor_map_end_encode(zse, 2);
+	}
+	if (ok && ((uintptr_t)_flash_used != 0U || (uintptr_t)_image_ram_size != 0U)) {
+		/* Not in the catalog: it would change the catalog hash with every build */
+		ok = zcbor_tstr_put_lit(zse, "mem") && zcbor_map_start_encode(zse, 2);
+		if (ok && (uintptr_t)_flash_used != 0U) {
+			ok = zcbor_tstr_put_lit(zse, "flash") &&
+			     zcbor_uint32_put(zse, (uint32_t)(uintptr_t)_flash_used);
+		}
+		if (ok && (uintptr_t)_image_ram_size != 0U) {
+			ok = zcbor_tstr_put_lit(zse, "ram") &&
+			     zcbor_uint32_put(zse, (uint32_t)(uintptr_t)_image_ram_size);
+		}
+		ok = ok && zcbor_map_end_encode(zse, 2);
 	}
 	ok = ok && zcbor_tstr_put_lit(zse, "up") && zcbor_uint64_put(zse, (uint64_t)k_uptime_get());
 
