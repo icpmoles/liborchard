@@ -8,6 +8,23 @@ API or the tree format.
 
 ### Added
 
+- Tree documents of the orchard device protocol (`orchard_cbor.h`): a CBOR loader with a
+  check pass that refuses a tree before the running one is touched, then a build pass in
+  the expansion order of the JSON loader. Leaves and blackboard entries by stable id
+  (through the catalog) or by name, blackboard initialization, error locations. Tested
+  against the protocol's vectors and the JSON loader (`tests/gtest/test_cbor.cpp`), and
+  fuzzed (`tests/fuzz/fuzz_cbor.c`).
+- Catalog generation (`scripts/orchard_catalog.py`, `orchard_catalog()` in CMake): the
+  application's leaves and entries from a YAML description, hardware and memory from the
+  devicetree, limits from Kconfig, as a constant array with build assertions.
+- Tree store (`orchard_store.h`, `CONFIG_ORCHARD_STORE`): tree files, `state.cbor`,
+  activation between ticks, boot fallback (active, last good, fallback JSON) and write
+  protection of the files in use.
+- SMP commands 3 to 8: info, catalog, trees, activate, delete, bb, with group errors for
+  SMP version 2 clients. `CONFIG_ORCHARD_MCUMGR` implies `CONFIG_ZCBOR_CANONICAL`.
+  `tests/protocol` runs them end to end on `native_sim`.
+- `orchard_port_read_file_at()` in the ports.
+
 - Tests: a GoogleTest suite (`tests/gtest`) for every node type, the JSON loader and its
   errors, the builder, reporting and the POSIX port, and a Ztest suite (`tests/ztest`)
   for the Zephyr port and the runtime on `native_sim`. `scripts/run-tests.sh` runs both,

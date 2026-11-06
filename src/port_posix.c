@@ -68,6 +68,42 @@ long orchard_port_read_file(const char *path, char *buf, size_t cap)
 	return (long)total;
 }
 
+long orchard_port_read_file_at(const char *path, size_t off, char *buf, size_t cap)
+{
+	size_t total = 0;
+	int fd = open(path, O_RDONLY);
+
+	if (fd < 0) {
+		return -errno;
+	}
+	if (lseek(fd, (off_t)off, SEEK_SET) < 0) {
+		long rc = -errno;
+
+		close(fd);
+		return rc;
+	}
+	while (total < cap) {
+		ssize_t n = read(fd, buf + total, cap - total);
+
+		if (n < 0) {
+			long rc;
+
+			if (errno == EINTR) {
+				continue;
+			}
+			rc = -errno;
+			close(fd);
+			return rc;
+		}
+		if (n == 0) {
+			break;
+		}
+		total += (size_t)n;
+	}
+	close(fd);
+	return (long)total;
+}
+
 static void *worker_entry(void *arg)
 {
 	orchard_worker_main(arg);

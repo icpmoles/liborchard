@@ -18,6 +18,7 @@ include(GoogleTest)
 add_executable(orchard_gtest
   fixture.cpp
   test_build.cpp
+  test_cbor.cpp
   test_cpp_api.cpp
   test_json.cpp
   test_nodes.cpp

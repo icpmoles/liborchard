@@ -63,6 +63,42 @@ long orchard_port_read_file(const char *path, char *buf, size_t cap)
 #endif
 }
 
+long orchard_port_read_file_at(const char *path, size_t off, char *buf, size_t cap)
+{
+#ifdef CONFIG_FILE_SYSTEM
+	struct fs_file_t file;
+	size_t total = 0;
+	ssize_t n = 0;
+	int rc;
+
+	fs_file_t_init(&file);
+	rc = fs_open(&file, path, FS_O_READ);
+	if (rc < 0) {
+		return rc;
+	}
+	rc = fs_seek(&file, (off_t)off, FS_SEEK_SET);
+	if (rc < 0) {
+		fs_close(&file);
+		return rc;
+	}
+	while (total < cap) {
+		n = fs_read(&file, buf + total, cap - total);
+		if (n <= 0) {
+			break;
+		}
+		total += (size_t)n;
+	}
+	fs_close(&file);
+	return (n < 0) ? (long)n : (long)total;
+#else
+	ARG_UNUSED(path);
+	ARG_UNUSED(off);
+	ARG_UNUSED(buf);
+	ARG_UNUSED(cap);
+	return -ENOTSUP;
+#endif
+}
+
 static void worker_entry(void *p1, void *p2, void *p3)
 {
 	ARG_UNUSED(p2);

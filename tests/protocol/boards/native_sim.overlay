@@ -1,0 +1,46 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * SMP on uart1 (a pseudo terminal), LittleFS on a storage partition grown
+ * over the unused image slots.
+ */
+
+/delete-node/ &slot1_partition;
+/delete-node/ &scratch_partition;
+/delete-node/ &storage_partition;
+
+&flash0 {
+	partitions {
+		storage_partition: partition@75000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x00075000 0x0008b000>;
+		};
+	};
+};
+
+&uart1 {
+	status = "okay";
+};
+
+/ {
+	chosen {
+		zephyr,uart-mcumgr = &uart1;
+	};
+
+	fstab {
+		compatible = "zephyr,fstab";
+
+		lfs1: lfs1 {
+			compatible = "zephyr,fstab,littlefs";
+			mount-point = "/lfs1";
+			partition = <&storage_partition>;
+			automount;
+			read-size = <16>;
+			prog-size = <16>;
+			cache-size = <64>;
+			lookahead-size = <32>;
+			block-cycles = <512>;
+		};
+	};
+};

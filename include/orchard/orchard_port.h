@@ -17,6 +17,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <orchard/orchard_cbor.h>
 #include <orchard/orchard_json.h>
 
 #ifdef __cplusplus
@@ -41,6 +42,36 @@ orchard_time_t orchard_port_now_ms(void);
  *         `cap` is an error (-EFBIG), not silently truncated.
  */
 long orchard_port_read_file(const char *path, char *buf, size_t cap);
+
+/**
+ * @brief Read part of a file.
+ *
+ * @param path File to read.
+ * @param off  Offset of the first byte.
+ * @param buf  Destination buffer.
+ * @param cap  Bytes to read at most.
+ * @return Number of bytes read, fewer than `cap` at the end of the file, or a
+ *         negative errno value.
+ */
+long orchard_port_read_file_at(const char *path, size_t off, char *buf, size_t cap);
+
+/**
+ * @brief Load a tree document (`.obt`) from a file (protocol §5.1).
+ *
+ * Reads the header, then the body into `buf`; the editor section is not read.
+ *
+ * @param tree Tree set up with orchard_init().
+ * @param path Tree document to load.
+ * @param buf  Load buffer: holds the body, so its size is the body limit.
+ * @param cap  Size of `buf` in bytes, at least ORCHARD_DOC_HEADER_MAX.
+ * @param opts Loader options, may be NULL.
+ * @param hdr  The document's header on return, may be NULL.
+ * @param err  Error location, may be NULL.
+ * @return As orchard_load_cbor(), or ORCHARD_RC_IO if the file cannot be read.
+ */
+int orchard_load_doc_file(struct orchard_tree *tree, const char *path, char *buf, size_t cap,
+			  const struct orchard_cbor_opts *opts, struct orchard_doc_header *hdr,
+			  struct orchard_load_error *err);
 
 /**
  * @brief orchard_port_read_file() + orchard_load_json().

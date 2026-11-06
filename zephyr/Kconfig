@@ -63,9 +63,95 @@ config ORCHARD_JSON_SUBTREES
 	  files. Without them a tree file has a "root" only, and the loader
 	  is nearly half the size.
 
+menu "Tree documents (CBOR)"
+	depends on ORCHARD
+
+config ORCHARD_CBOR_MAX_DEPTH
+	int "Deepest node after subtree expansion"
+	default 24
+	range 1 255
+	help
+	  Root = 1. Bounds the loader's stack of open parents. Published as
+	  catalog limit 2.
+
+config ORCHARD_CBOR_MAX_DEFS
+	int "Most definitions per tree"
+	default 16
+	range 1 255
+	help
+	  The main tree and its subtree definitions. Catalog limit 3.
+
+config ORCHARD_CBOR_MAX_NESTING
+	int "Most subtrees inside subtrees"
+	default 4
+	range 0 32
+	help
+	  Each level keeps the instance's port bindings on the loader's
+	  stack. Catalog limit 4.
+
+config ORCHARD_CBOR_MAX_PORTS
+	int "Most ports of one subtree definition"
+	default 8
+	range 0 32
+	help
+	  Catalog limit 5.
+
+config ORCHARD_CBOR_MAX_BB
+	int "Most blackboard declarations per tree"
+	default 32
+	range 0 254
+	help
+	  Catalog limit 7.
+
+config ORCHARD_CBOR_MAX_IMPORTS
+	int "Most leaf imports per tree"
+	default 32
+	range 0 255
+	help
+	  Catalog limit 9.
+
+config ORCHARD_CBOR_STRICT_CATALOG
+	bool "Refuse trees validated against another catalog"
+	help
+	  A tree records the hash of the catalog the host checked it
+	  against. With this option a tree whose hash differs from the
+	  firmware's is refused (catalog_mismatch). Without it, the tree is
+	  loaded if its references still resolve.
+
+config ORCHARD_CATALOG_DOCS
+	bool "Documentation section in the catalog"
+	default y
+	help
+	  Leaf, port and blackboard documentation in the generated catalog
+	  (orchard_catalog() in CMake). Without it the host loads the
+	  documentation from the build's catalog.cbor.
+
+config ORCHARD_STORE
+	bool "Tree files, activation and boot fallback"
+	depends on FILE_SYSTEM
+	help
+	  Keeps tree documents in a directory, loads the active tree at boot
+	  with a fallback to the last good one, and activates trees on
+	  request between two ticks (orchard_store.h). Needed by the SMP
+	  commands info, catalog, trees, activate, delete and bb.
+
+config ORCHARD_STORE_PATH_LEN
+	int "Longest tree file path"
+	default 64
+	depends on ORCHARD_STORE
+	help
+	  Paths of tree files, including the terminating NUL. Match
+	  CONFIG_MCUMGR_GRP_FS_PATH_LEN.
+
+endmenu
+
 config ORCHARD_MCUMGR
 	bool "MCUmgr (SMP) group for tree status"
 	depends on ORCHARD && MCUMGR
+	# The protocol's payloads use definite lengths (spec §3 rule 2); responses
+	# nest three containers deep (map, "nodes" list, node map)
+	imply ZCBOR_CANONICAL
+	select MCUMGR_SMP_CBOR_MIN_ENCODING_LEVEL_3 if ZCBOR_CANONICAL
 	help
 	  SMP commands to read the loaded tree, the status of its last tick,
 	  and to ask the application to reload it. The application connects
@@ -95,5 +181,27 @@ config ORCHARD_MCUMGR_MAX_NODES
 	help
 	  Size of the status buffer, one byte per node. Larger trees report
 	  only their first nodes.
+
+config ORCHARD_MCUMGR_CATALOG_CHUNK
+	int "Catalog bytes per response"
+	default 1024
+	depends on ORCHARD_STORE
+	help
+	  The catalog command returns at most this many bytes, and the host
+	  asks again with an offset. Keep it within
+	  CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE.
+
+config ORCHARD_MCUMGR_TREES_PAGE
+	int "Tree files per trees response"
+	default 3
+	depends on ORCHARD_STORE
+	help
+	  Each entry carries the file's header, up to 512 bytes. Keep a page
+	  within CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE.
+
+config ORCHARD_MCUMGR_BB
+	bool "bb command: blackboard values of the running tree"
+	default y
+	depends on ORCHARD_STORE && ORCHARD_BLACKBOARD
 
 endif

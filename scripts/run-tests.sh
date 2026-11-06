@@ -6,6 +6,7 @@
 #   scripts/run-tests.sh            # gtest and ztest
 #   scripts/run-tests.sh gtest      # GoogleTest suite and the C++ example (CMake + ctest)
 #   scripts/run-tests.sh ztest      # Ztest suite on native_sim (twister)
+#   scripts/run-tests.sh protocol   # the SMP group end to end on native_sim (tests/protocol)
 #
 # The GoogleTest suite in other builds, run only when named:
 #
@@ -140,17 +141,32 @@ run_ztest() {
 		-x USER_CACHE_DIR="$PWD/build/twister/.cache" --inline-logs
 }
 
+# The orchard SMP group with the tree store, over a pseudo terminal: needs what
+# ztest needs, Python's cbor2, and ZEPHYR_MODULES listing the littlefs and zcbor
+# modules (separated by ";")
+run_protocol() {
+	: "${ZEPHYR_BASE:?set ZEPHYR_BASE to a Zephyr tree}"
+	: "${ZEPHYR_MODULES:?set ZEPHYR_MODULES to the littlefs and zcbor modules}"
+	ZEPHYR_TOOLCHAIN_VARIANT=${ZEPHYR_TOOLCHAIN_VARIANT:-host} \
+		cmake -S tests/protocol -B build/protocol -G Ninja -DBOARD=native_sim/native/64 \
+		-DZEPHYR_MODULES="$PWD;$ZEPHYR_MODULES" -DUSER_CACHE_DIR="$PWD/build/protocol/.cache" \
+		-DCONFIG_COMPILER_WARNINGS_AS_ERRORS=y
+	cmake --build build/protocol
+	python3 tests/protocol/run.py build/protocol
+}
+
 for suite in ${*:-gtest ztest}; do
 	case "$suite" in
 	gtest) run_gtest ;;
 	ztest) run_ztest ;;
+	protocol) run_protocol ;;
 	sanitize) run_sanitize ;;
 	clang) run_clang ;;
 	m32) run_m32 ;;
 	fuzz) run_fuzz ;;
 	boards) run_boards ;;
 	*)
-		echo "usage: $0 [gtest] [ztest] [sanitize] [clang] [m32] [fuzz] [boards]" >&2
+		echo "usage: $0 [gtest] [ztest] [protocol] [sanitize] [clang] [m32] [fuzz] [boards]" >&2
 		exit 2
 		;;
 	esac

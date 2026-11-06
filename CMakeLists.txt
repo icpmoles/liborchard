@@ -30,6 +30,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 add_library(orchard STATIC
   src/orchard.c
   src/orchard_build.c
+  src/orchard_cbor.c
   src/orchard_json.c
   src/orchard_report.c
   src/orchard_worker.c

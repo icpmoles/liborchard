@@ -1,0 +1,30 @@
+# The leaves and entries of app/basic, with the same ids, so the protocol's
+# test vectors (tests/data/*.obt) load. No hardware on native_sim.
+
+app: protocol_test
+
+limits:
+  pool_nodes: 64
+  buffer: 6144
+  tick_ms: 10
+
+leaves:
+  - {id: 1, name: button, kind: condition, ports: [{name: arg, type: int, default: 0, min: 0, max: 2}]}
+  - {id: 2, name: led_on, kind: action, ports: [{name: arg, type: int, default: 0, min: 0, max: 4}]}
+  - {id: 3, name: led_off, kind: action, ports: [{name: arg, type: int, default: 0, min: 0, max: 4}]}
+  - {id: 4, name: led_toggle, kind: action, ports: [{name: arg, type: int, default: 0, min: 0, max: 4}]}
+  - id: 5
+    name: fade
+    kind: threaded
+    ports:
+      - {name: arg, type: int, default: 0, min: 0, max: 4}
+      - {name: out, dir: out, type: scalar}
+
+blackboard:
+  - {id: 1, name: button0, type: bool, access: ro, init: false}
+  - {id: 2, name: button1, type: bool, access: ro, init: false}
+  - {id: 3, name: button2, type: bool, access: ro, init: false}
+  - {id: 4, name: blink_ms, type: int, init: 100}
+  - {id: 5, name: fade_level, type: int, init: 0}
+  - {id: 6, name: light, type: int, access: ro, init: 0}
+  - {id: 7, name: sampler, type: demand}

@@ -101,7 +101,80 @@ If `gen` differs from the tree you have, read the tree again. Trees larger than
 Request: `{}`. Calls the `reload` callback given to `orchard_mgmt_attach()`. The
 response comes before the reload happens: poll the status until `gen` changes.
 
+### 3 to 8: the orchard device protocol
+
+With `CONFIG_ORCHARD_STORE=y` the group also implements the device side of the orchard
+device protocol (`protocol/docs/specification.md` in the parent project): a host reads
+the firmware's catalog, lists, uploads, activates and deletes tree documents (`.obt`,
+CBOR), and reads the blackboard values of the running tree.
+
+| id | command | request | response |
+|---:|---------|---------|----------|
+| 3 | info (read) | `{}` | `{"v", "cat": {"h", "len"}, "run"?, "last"?, "fs"?, "up"}` |
+| 4 | catalog (read) | `{"off"}` | `{"off", "len" (at 0), "data"}`, `CONFIG_ORCHARD_MCUMGR_CATALOG_CHUNK` bytes |
+| 5 | trees (read) | `{"off"}` | `{"trees": [{"path", "size", "st", "fmt", "hdr"?}], "total", "off"}` |
+| 6 | activate (write) | `{"path", "persist"?}` | `{"gen"}`, after the tree loaded (waits up to 1 s) |
+| 7 | delete (write) | `{"path"}` | `{}` |
+| 8 | bb (read) | `{"off"}` | `{"gen", "off", "v": [...]}` |
+
+Tree files are uploaded and downloaded with the MCUmgr file system group. The
+application sets up the store once and lets the ticking thread run its requests:
+
+```c
+#include <orchard/orchard_store.h>
+#include <app_catalog.h>             /* generated, see below */
+
+static const struct orchard_store_config store = {
+	.tree = &tree, .lock = &tree_lock, .catalog = &orchard_app_catalog,
+	.buf = buf, .buf_size = sizeof(buf),
+	.dir = "/lfs1/orchard",          /* state.cbor and trees/ */
+	.fallback = "/lfs1/tree.json",   /* JSON tree when no document loads, may be NULL */
+	.before_load = outputs_off,
+};
+
+orchard_store_init(&store);
+orchard_mgmt_attach(&tree, &tree_lock, orchard_store_reload);
+
+for (;;) {
+	k_mutex_lock(&tree_lock, K_FOREVER);
+	orchard_store_poll();            /* boot load, reload, activate: between two ticks */
+	orchard_tick(&tree);
+	k_mutex_unlock(&tree_lock);
+	k_msleep(10);
+}
+```
+
+At boot the store loads the active tree, else the last good one, else the fallback. A
+refused document leaves the running tree in place: the loader checks the whole tree
+before it clears the old one (`orchard_cbor.h`). With
+`CONFIG_MCUMGR_GRP_FS_FILE_ACCESS_HOOK`, file system group writes to `state.cbor` and to
+the active, running and last good documents are refused (rc 11), so a host always
+downloads the file that runs. JSON trees stay writable, to be edited and reloaded.
+
+The protocol's payloads use definite lengths: `CONFIG_ORCHARD_MCUMGR` implies
+`CONFIG_ZCBOR_CANONICAL`, which makes MCUmgr encode them so.
+
+**The catalog** is generated at build time from a description of the application's
+leaves and blackboard entries, the devicetree (hardware groups, memory) and Kconfig
+(limits), and linked in as a constant array:
+
+```cmake
+orchard_catalog(catalog.yaml)      # after find_package(Zephyr)
+```
+
+It adds `app_catalog.c` (`orchard_app_catalog`, and build assertions that the limits it
+publishes are the compiled ones) and `app_catalog.h` (the application limits of the
+description) to the app, and writes `zephyr/catalog.cbor` next to the image. The format
+of the description is in `scripts/orchard_catalog.py`. Call `orchard_catalog_check()`
+at startup to catch a description that does not match the leaf and blackboard tables.
+
 ## Errors
+
+Commands 3 to 8 report the protocol's own errors (`enum orchard_rc` in
+`orchard_cbor.h`, spec §6.3) as SMP version 2 group errors,
+`{"err": {"group": 64, "rc": ...}}`, with the location of a load error in `"at"`:
+`{"sec", "def", "node", "port", "off"}`. Clients of the original SMP version get an
+MCUmgr code instead (invalid value, no entry, busy, access denied, bad state).
 
 | rc | when |
 |----|------|
@@ -117,3 +190,8 @@ The parent project's `manager/` implements this group in Go:
 - `smpmgr tree` prints the tree once, `smpmgr tree -watch` redraws it every 250 ms, and
   `smpmgr tree reload` sends the reload command
 - the web page (Web Serial) has a "Behavior tree" panel that shows the tree live
+- the tree editor (`manager/editor`) uses commands 3 to 8 to read the catalog, deploy
+  and retrieve tree documents, and watch the blackboard
+
+`tests/protocol` checks the commands end to end on `native_sim`, over a pseudo terminal
+(`scripts/run-tests.sh protocol`).

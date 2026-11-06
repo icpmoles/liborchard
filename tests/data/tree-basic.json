@@ -1,0 +1,77 @@
+{
+  "comment": "Earlier branches win, re-checked every tick. Buttons come from the input subsystem through the blackboard.",
+  "main": "main",
+  "trees": {
+    "blink": {
+      "comment": "LED {led} on and off, {period} ms each, until halted",
+      "ports": {
+        "led": "int",
+        "period": { "type": "int", "default": 500 }
+      },
+      "root": {
+        "type": "sequence",
+        "children": [
+          { "type": "action", "name": "led_on", "arg": "{led}" },
+          { "type": "wait", "ms": "{period}" },
+          { "type": "action", "name": "led_off", "arg": "{led}" },
+          { "type": "wait", "ms": "{period}" }
+        ]
+      }
+    },
+    "main": {
+      "root": {
+        "type": "reactive_fallback",
+        "children": [
+          {
+            "comment": "Hold button 0: LED 1 blinks fast ({blink_ms})",
+            "type": "reactive_sequence",
+            "children": [
+              { "type": "check", "key": "{button0}", "value": true },
+              { "type": "subtree", "id": "blink", "ports": { "led": 1, "period": "{blink_ms}" } }
+            ]
+          },
+          {
+            "comment": "Hold button 1 (but not button 2): LEDs 2 and 3 on",
+            "type": "reactive_sequence",
+            "children": [
+              { "type": "check", "key": "{button1}", "value": true },
+              { "type": "check", "key": "{button2}", "value": false },
+              { "type": "action", "name": "led_on", "arg": 2 },
+              { "type": "action", "name": "led_on", "arg": 3 }
+            ]
+          },
+          {
+            "comment": "Hold button 2: LED 4 fades in a worker thread, the sampler runs meanwhile",
+            "type": "reactive_sequence",
+            "children": [
+              { "type": "check", "key": "{button2}", "value": true },
+              {
+                "type": "scope",
+                "resource": "{sampler}",
+                "children": [
+                  {
+                    "type": "repeat",
+                    "n": -1,
+                    "children": [
+                      { "type": "threaded", "name": "fade", "arg": 4, "out": "{fade_level}" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "comment": "Idle: clear the outputs, heartbeat on LED 0",
+            "type": "sequence",
+            "children": [
+              { "type": "action", "name": "led_off", "arg": 1 },
+              { "type": "action", "name": "led_off", "arg": 2 },
+              { "type": "action", "name": "led_off", "arg": 3 },
+              { "type": "subtree", "id": "blink", "ports": { "led": 0 } }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
