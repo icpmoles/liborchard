@@ -86,10 +86,10 @@ fi
 # <a href="latest/">Orchard documentation</a>
 # HTML
 
-# One sitemap at the root for latest/ and every release. gophermap puts the
-# -directory path into the URLs, so it runs inside the branch with "."
+# One sitemap at the root for latest/ and every release. -wd makes the URLs
+# relative to the branch; -output is not resolved against -wd
 if command -v gophermap >/dev/null; then
-	(cd "$dir" && gophermap -directory . -allow html -allow pdf -output sitemap.xml "$site")
+	gophermap -wd "$dir" -directory . -allow html -allow pdf -output "$dir/sitemap.xml" "$site"
 	echo "sitemap: $dir/sitemap.xml"
 else
 	echo "gophermap not found: sitemap.xml not updated" >&2
