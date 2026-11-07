@@ -426,6 +426,14 @@ def scenario(exe, build_dir, flash):
         smp.request(OP_WRITE, GROUP, 2, {})
         time.sleep(0.3)
         check(info(dev)['run']['gen'] > g, 'reload: tree.json loaded again')
+        # Leaf parameters: by name in JSON, shown in the node's label
+        smp.upload('/lfs1/tree.json', b'{"root": {"type": "threaded", "name": "fade", "arg": 1, '
+                   b'"max": 30, "period": "{blink_ms}"}}')
+        smp.request(OP_WRITE, GROUP, 2, {})
+        time.sleep(0.3)
+        t = smp.request(OP_READ, GROUP, 0, {'off': 0})
+        check(t['total'] == 1 and t['nodes'][0]['l'] == 'threaded fade 1 max=30 period={blink_ms}',
+              f'leaf parameters: in the label ({t["nodes"][0].get("l")})')
         smp.upload('/lfs1/tree.json', b'{"root": {"type": "nope"}}')
         smp.request(OP_WRITE, GROUP, 2, {})
         time.sleep(0.3)

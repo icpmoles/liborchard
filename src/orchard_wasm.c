@@ -1,0 +1,558 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * WebAssembly leaves on Zephyr with WAMR: load the modules of a directory,
+ * add their leaves to the tree, and serve the catalog with them (orchard_wasm.h).
+ */
+
+#include <errno.h>
+#include <string.h>
+
+#include <zephyr/fs/fs.h>
+#include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
+#include <zephyr/sys/printk.h>
+
+#include <wasm_export.h>
+
+#include <orchard/orchard.h>
+#include <orchard/orchard_blackboard.h>
+#include <orchard/orchard_cbor.h>
+#include <orchard/orchard_port.h>
+#include <orchard/orchard_wasm.h>
+#if defined(CONFIG_ORCHARD_STORE)
+#include <orchard/orchard_store.h>
+#endif
+
+#define MAX_LEAVES CONFIG_ORCHARD_WASM_MAX_LEAVES
+/* Files reported by a scan: the loaded ones and a few refused */
+#define MAX_FILES (MAX_LEAVES + 4)
+#define TABLE_SIZE CONFIG_ORCHARD_WASM_TABLE_SIZE
+#define PATH_LEN 80
+/* Exceptions logged per module and scan: a failing leaf ticks 100 times a second */
+#define MAX_LOGGED_FAULTS 3
+
+struct slot {
+	uint8_t *buf; /* the file: the classic interpreter runs the code in place */
+	wasm_module_t module;
+	wasm_module_inst_t inst;
+	wasm_exec_env_t env;
+	wasm_function_inst_t tick;
+	struct orchard_wasm_leaf model;
+	struct orchard_param_def params[ORCHARD_PARAMS_MAX];
+	uint32_t faults;
+};
+
+static const struct orchard_wasm_config *cfg;
+static struct orchard_leaf_def table[TABLE_SIZE];
+static struct slot slots[MAX_LEAVES];
+static size_t num_slots;
+static struct orchard_wasm_status results[MAX_FILES];
+static size_t num_results;
+static struct orchard_wasm_leaf models[MAX_LEAVES];
+static uint8_t catalog_buf[CONFIG_ORCHARD_WASM_CATALOG_SIZE];
+static uint8_t heap[CONFIG_ORCHARD_WASM_HEAP_SIZE] __aligned(8);
+static bool runtime_up;
+
+static atomic_t scan_requested;
+static K_SEM_DEFINE(scan_done, 0, 1);
+
+struct orchard_catalog orchard_wasm_catalog;
+
+/* ------------------------------------------------------------------ functions for leaves */
+
+static struct orchard_tree *tree_of(void)
+{
+	return cfg != NULL ? cfg->tree : NULL;
+}
+
+static int32_t native_param(wasm_exec_env_t env, int32_t i)
+{
+	ARG_UNUSED(env);
+	return i < 0 ? 0 : orchard_leaf_param(tree_of(), (size_t)i);
+}
+
+static uint32_t native_now_ms(wasm_exec_env_t env)
+{
+	ARG_UNUSED(env);
+	return (uint32_t)orchard_port_now_ms();
+}
+
+static void native_log(wasm_exec_env_t env, const char *msg)
+{
+	const struct orchard_tree *tree = tree_of();
+	const char *name = (tree != NULL && tree->leaf_node != NULL) ? tree->leaf_node->leaf->name
+								     : "?";
+
+	ARG_UNUSED(env);
+	printk("leaf %s: %s\n", name, msg);
+}
+
+static void native_out_int(wasm_exec_env_t env, int32_t v)
+{
+	ARG_UNUSED(env);
+#if ORCHARD_BLACKBOARD
+	if (tree_of()->bb != NULL) {
+		(void)orchard_bb_out_int(tree_of()->bb, v);
+	}
+#else
+	ARG_UNUSED(v);
+#endif
+}
+
+static void native_out_bool(wasm_exec_env_t env, int32_t v)
+{
+	ARG_UNUSED(env);
+#if ORCHARD_BLACKBOARD
+	if (tree_of()->bb != NULL) {
+		(void)orchard_bb_out_bool(tree_of()->bb, v != 0);
+	}
+#else
+	ARG_UNUSED(v);
+#endif
+}
+
+static void native_out_float(wasm_exec_env_t env, float v)
+{
+	ARG_UNUSED(env);
+#if ORCHARD_BLACKBOARD
+	if (tree_of()->bb != NULL) {
+		(void)orchard_bb_out_float(tree_of()->bb, v);
+	}
+#else
+	ARG_UNUSED(v);
+#endif
+}
+
+static int32_t native_hw_get(wasm_exec_env_t env, int32_t group, int32_t item)
+{
+	ARG_UNUSED(env);
+	return cfg->hw_get != NULL ? cfg->hw_get(cfg->user, group, item) : -1;
+}
+
+static int32_t native_hw_set(wasm_exec_env_t env, int32_t group, int32_t item, int32_t value)
+{
+	ARG_UNUSED(env);
+	return cfg->hw_set != NULL ? cfg->hw_set(cfg->user, group, item, value) : -1;
+}
+
+/* Import module "orchard" of orchard_leaf.h */
+static NativeSymbol natives[] = {
+	{"param", (void *)native_param, "(i)i", NULL},
+	{"now_ms", (void *)native_now_ms, "()i", NULL},
+	{"log", (void *)native_log, "($)", NULL},
+	{"out_int", (void *)native_out_int, "(i)", NULL},
+	{"out_bool", (void *)native_out_bool, "(i)", NULL},
+	{"out_float", (void *)native_out_float, "(f)", NULL},
+	{"hw_get", (void *)native_hw_get, "(ii)i", NULL},
+	{"hw_set", (void *)native_hw_set, "(iii)i", NULL},
+};
+
+/* ------------------------------------------------------------------ ticking */
+
+static struct slot *slot_of(const struct orchard_leaf_def *leaf)
+{
+	size_t i = (size_t)(leaf - table);
+
+	return (i >= cfg->num_leaves && i - cfg->num_leaves < num_slots)
+		       ? &slots[i - cfg->num_leaves]
+		       : NULL;
+}
+
+static enum orchard_status wasm_leaf_tick(void *user, int32_t arg, uint32_t *state)
+{
+	const struct orchard_node *node = tree_of()->leaf_node;
+	struct slot *s = (node != NULL) ? slot_of(node->leaf) : NULL;
+	uint32_t argv[2] = {(uint32_t)arg, *state};
+
+	ARG_UNUSED(user);
+	if (s == NULL) {
+		return ORCHARD_FAILURE;
+	}
+#if defined(WASM_ENABLE_INSTRUCTION_METERING) && WASM_ENABLE_INSTRUCTION_METERING != 0
+	if (CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT > 0) {
+		wasm_runtime_set_instruction_count_limit(s->env,
+							 CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT);
+	}
+#endif
+	if (!wasm_runtime_call_wasm(s->env, s->tick, 2, argv)) {
+		if (s->faults++ < MAX_LOGGED_FAULTS) {
+			printk("leaf %s: %s\n", s->model.name, wasm_runtime_get_exception(s->inst));
+		}
+		wasm_runtime_clear_exception(s->inst);
+		return ORCHARD_FAILURE;
+	}
+	/* i64 result: status in the low word, the node's state in the high word */
+	*state = argv[1];
+	return argv[0] <= (uint32_t)ORCHARD_RUNNING ? (enum orchard_status)argv[0] : ORCHARD_FAILURE;
+}
+
+/* ------------------------------------------------------------------ loading */
+
+static void unload(struct slot *s)
+{
+	if (s->env != NULL) {
+		wasm_runtime_destroy_exec_env(s->env);
+	}
+	if (s->inst != NULL) {
+		wasm_runtime_deinstantiate(s->inst);
+	}
+	if (s->module != NULL) {
+		wasm_runtime_unload(s->module);
+	}
+	if (s->buf != NULL) {
+		wasm_runtime_free(s->buf);
+	}
+	memset(s, 0, sizeof(*s));
+}
+
+static bool name_taken(const char *name, uint16_t id, const char **why)
+{
+	const struct orchard_tree *tree = tree_of();
+	int in_cat = orchard_wasm_catalog_has(cfg->base, id, name);
+
+	if (in_cat == 1) {
+		*why = "leaf id is used by the firmware";
+		return true;
+	}
+	if (in_cat == 2) {
+		*why = "leaf name is used by the firmware";
+		return true;
+	}
+	for (size_t i = 0; i < cfg->num_leaves; i++) {
+		if (strcmp(cfg->leaves[i].name, name) == 0) {
+			*why = "leaf name is used by the firmware";
+			return true;
+		}
+	}
+	for (size_t i = 0; i < tree->num_threaded; i++) {
+		if (strcmp(tree->threaded[i].leaf.name, name) == 0) {
+			*why = "leaf name is used by the firmware";
+			return true;
+		}
+	}
+	for (size_t i = 0; i < num_slots; i++) {
+		if (slots[i].model.id == id) {
+			*why = "leaf id is used by another file";
+			return true;
+		}
+		if (strcmp(slots[i].model.name, name) == 0) {
+			*why = "leaf name is used by another file";
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool has_signature(wasm_function_inst_t fn, wasm_module_inst_t inst, uint32_t params,
+			  wasm_valkind_t result)
+{
+	wasm_valkind_t r;
+
+	if (fn == NULL || wasm_func_get_param_count(fn, inst) != params ||
+	    wasm_func_get_result_count(fn, inst) != 1U) {
+		return false;
+	}
+	wasm_func_get_result_types(fn, inst, &r);
+	return r == result;
+}
+
+/* Load one file into `s`; on failure fill `st` and leave `s` empty */
+static int load_file(const char *path, struct slot *s, struct orchard_wasm_status *st)
+{
+	struct fs_dirent ent;
+	wasm_function_inst_t info;
+	uint32_t argv[1] = {0};
+	const char *why = NULL;
+	char err[64];
+	long n;
+
+#define FAIL(rc_, ...)                                                                             \
+	do {                                                                                       \
+		st->rc = (rc_);                                                                    \
+		snprintk(st->msg, sizeof(st->msg), __VA_ARGS__);                                   \
+		unload(s);                                                                         \
+		return -1;                                                                         \
+	} while (0)
+
+	if (fs_stat(path, &ent) != 0) {
+		FAIL(ORCHARD_RC_IO, "cannot read the file");
+	}
+	st->size = (uint32_t)ent.size;
+	if (ent.size == 0U || ent.size > CONFIG_ORCHARD_WASM_MAX_FILE) {
+		FAIL(ORCHARD_RC_TOO_LARGE, "file is empty or larger than %u bytes",
+		     CONFIG_ORCHARD_WASM_MAX_FILE);
+	}
+	s->buf = wasm_runtime_malloc((uint32_t)ent.size);
+	if (s->buf == NULL) {
+		FAIL(ORCHARD_RC_TOO_LARGE, "runtime heap full");
+	}
+	n = orchard_port_read_file(path, (char *)s->buf, ent.size);
+	if (n != (long)ent.size) {
+		FAIL(ORCHARD_RC_IO, "cannot read the file");
+	}
+	s->module = wasm_runtime_load(s->buf, (uint32_t)ent.size, err, sizeof(err));
+	if (s->module == NULL) {
+		FAIL(ORCHARD_RC_MALFORMED, "%s", err);
+	}
+	s->inst = wasm_runtime_instantiate(s->module, CONFIG_ORCHARD_WASM_STACK_SIZE, 0, err,
+					   sizeof(err));
+	if (s->inst == NULL) {
+		FAIL(ORCHARD_RC_TOO_LARGE, "%s", err);
+	}
+	info = wasm_runtime_lookup_function(s->inst, "orchard_leaf_info");
+	s->tick = wasm_runtime_lookup_function(s->inst, "orchard_tick");
+	if (!has_signature(info, s->inst, 0, WASM_I32) ||
+	    !has_signature(s->tick, s->inst, 2, WASM_I64)) {
+		FAIL(ORCHARD_RC_MALFORMED, "no orchard_leaf_info and orchard_tick: see orchard_leaf.h");
+	}
+	s->env = wasm_runtime_create_exec_env(s->inst, CONFIG_ORCHARD_WASM_STACK_SIZE);
+	if (s->env == NULL) {
+		FAIL(ORCHARD_RC_TOO_LARGE, "runtime heap full");
+	}
+	if (!wasm_runtime_call_wasm(s->env, info, 0, argv)) {
+		FAIL(ORCHARD_RC_MALFORMED, "orchard_leaf_info: %s", wasm_runtime_get_exception(s->inst));
+	}
+	if (!wasm_runtime_validate_app_addr(s->inst, argv[0], ORCHARD_WASM_INFO_SIZE)) {
+		FAIL(ORCHARD_RC_MALFORMED, "orchard_leaf_info: bad address");
+	}
+	if (orchard_wasm_leaf_decode(wasm_runtime_addr_app_to_native(s->inst, argv[0]),
+				     ORCHARD_WASM_INFO_SIZE, &s->model, &why) != ORCHARD_RC_OK) {
+		FAIL(ORCHARD_RC_MALFORMED, "%s", why);
+	}
+	strncpy(st->leaf, s->model.name, sizeof(st->leaf) - 1U);
+	st->id = s->model.id;
+	if (name_taken(s->model.name, s->model.id, &why)) {
+		FAIL(ORCHARD_RC_REFUSED, "%s", why);
+	}
+	st->rc = ORCHARD_RC_OK;
+	st->msg[0] = '\0';
+	return 0;
+#undef FAIL
+}
+
+/* Leaf table entry of a loaded module, parameters as in its model (spec §4.5) */
+static void add_leaf(struct slot *s, struct orchard_leaf_def *def)
+{
+	size_t np = 0;
+
+	for (size_t i = 1; i < s->model.num_ports; i++) {
+		const struct orchard_wasm_port *p = &s->model.ports[i];
+
+		if (p->dir == 0U) {
+			s->params[np].name = p->name;
+			s->params[np].def = p->has_default ? p->def : 0;
+			np++;
+		}
+	}
+	*def = (struct orchard_leaf_def){
+		.name = s->model.name,
+		.fn = wasm_leaf_tick,
+		.params = np > 0U ? s->params : NULL,
+		.num_params = np,
+	};
+}
+
+/* *.wasm files of the directory, sorted by name */
+static size_t list_dir(char names[][sizeof(results[0].file)], size_t cap, size_t *skipped)
+{
+	struct fs_dir_t dir;
+	struct fs_dirent ent;
+	size_t n = 0;
+
+	*skipped = 0;
+	fs_dir_t_init(&dir);
+	if (fs_opendir(&dir, cfg->dir) != 0) {
+		return 0;
+	}
+	while (fs_readdir(&dir, &ent) == 0 && ent.name[0] != '\0') {
+		size_t len = strlen(ent.name);
+
+		if (ent.type != FS_DIR_ENTRY_FILE || len < 6U ||
+		    strcmp(ent.name + len - 5U, ".wasm") != 0) {
+			continue;
+		}
+		if (n == cap || len >= sizeof(results[0].file)) {
+			(*skipped)++;
+			continue;
+		}
+		size_t at = n++;
+
+		/* insertion sort: a scan loads files in the same order every time */
+		while (at > 0U && strcmp(names[at - 1U], ent.name) > 0) {
+			memcpy(names[at], names[at - 1U], sizeof(names[0]));
+			at--;
+		}
+		memcpy(names[at], ent.name, len + 1U);
+	}
+	fs_closedir(&dir);
+	return n;
+}
+
+static void build_catalog(void)
+{
+	size_t len = 0;
+	int rc = ORCHARD_RC_OK;
+
+	for (size_t i = 0; i < num_slots; i++) {
+		models[i] = slots[i].model;
+	}
+	if (num_slots > 0U) {
+		rc = orchard_wasm_catalog_build(cfg->base, models, num_slots, catalog_buf,
+						sizeof(catalog_buf), &len);
+	}
+	if (num_slots == 0U || rc != ORCHARD_RC_OK) {
+		if (rc != ORCHARD_RC_OK) {
+			printk("orchard wasm: catalog: %s%s, the leaves stay out\n", orchard_rc_name(rc),
+			       rc == ORCHARD_RC_TOO_LARGE ? " (CONFIG_ORCHARD_WASM_CATALOG_SIZE)" : "");
+			for (size_t i = 0; i < num_results; i++) {
+				if (results[i].rc == ORCHARD_RC_OK) {
+					results[i].rc = (uint8_t)rc;
+					snprintk(results[i].msg, sizeof(results[i].msg),
+						 rc == ORCHARD_RC_TOO_LARGE ? "the catalog is full"
+									    : "the catalog cannot be read");
+				}
+			}
+			for (size_t i = 0; i < num_slots; i++) {
+				unload(&slots[i]);
+			}
+			num_slots = 0;
+		}
+		orchard_wasm_catalog.doc = cfg->base->doc;
+		orchard_wasm_catalog.len = cfg->base->len;
+		return;
+	}
+	orchard_wasm_catalog.doc = catalog_buf;
+	orchard_wasm_catalog.len = len;
+}
+
+int orchard_wasm_scan(void)
+{
+	static char names[MAX_FILES][sizeof(results[0].file)];
+	struct orchard_tree *tree = tree_of();
+	struct orchard_load_error err;
+	size_t files, skipped;
+
+	if (!runtime_up) {
+		return -ENODEV;
+	}
+	/* Nodes point into the table: the tree goes before the leaves change */
+	orchard_clear(tree);
+	for (size_t i = 0; i < num_slots; i++) {
+		unload(&slots[i]);
+	}
+	num_slots = 0;
+	memcpy(table, cfg->leaves, cfg->num_leaves * sizeof(table[0]));
+	tree->leaves = table;
+	tree->num_leaves = cfg->num_leaves;
+
+	files = list_dir(names, MAX_FILES, &skipped);
+	num_results = 0;
+	for (size_t i = 0; i < files; i++) {
+		struct orchard_wasm_status *st = &results[num_results++];
+		char path[PATH_LEN];
+
+		memset(st, 0, sizeof(*st));
+		memcpy(st->file, names[i], sizeof(st->file));
+		if (num_slots == MAX_LEAVES || cfg->num_leaves + num_slots == TABLE_SIZE) {
+			st->rc = ORCHARD_RC_TOO_LARGE;
+			snprintk(st->msg, sizeof(st->msg), "at most %d leaves (CONFIG_ORCHARD_WASM_MAX_LEAVES)",
+				 MAX_LEAVES);
+			continue;
+		}
+		snprintk(path, sizeof(path), "%s/%s", cfg->dir, names[i]);
+		if (load_file(path, &slots[num_slots], st) == 0) {
+			add_leaf(&slots[num_slots], &table[cfg->num_leaves + num_slots]);
+			num_slots++;
+		} else {
+			printk("orchard wasm: %s: %s\n", names[i], st->msg);
+		}
+	}
+	if (skipped > 0U) {
+		printk("orchard wasm: %zu more files not loaded\n", skipped);
+	}
+	build_catalog();
+	tree->num_leaves = cfg->num_leaves + num_slots;
+
+	/* The catalog and the leaf table must agree, or trees using the leaves will not load */
+	if (orchard_catalog_check(&orchard_wasm_catalog, tree, &err) != ORCHARD_RC_OK) {
+		printk("orchard wasm: catalog check: %.*s: %s\n", (int)err.name_len,
+		       err.name != NULL ? err.name : "", err.msg);
+	}
+	return (int)num_slots;
+}
+
+int orchard_wasm_init(const struct orchard_wasm_config *config)
+{
+	RuntimeInitArgs args;
+
+	cfg = config;
+	orchard_wasm_catalog.doc = cfg->base->doc;
+	orchard_wasm_catalog.len = cfg->base->len;
+	if (cfg->num_leaves > TABLE_SIZE) {
+		printk("orchard wasm: %zu leaves do not fit CONFIG_ORCHARD_WASM_TABLE_SIZE\n",
+		       cfg->num_leaves);
+		return -ENOMEM;
+	}
+
+	memset(&args, 0, sizeof(args));
+	args.mem_alloc_type = Alloc_With_Pool;
+	args.mem_alloc_option.pool.heap_buf = heap;
+	args.mem_alloc_option.pool.heap_size = sizeof(heap);
+	args.native_module_name = "orchard";
+	args.native_symbols = natives;
+	args.n_native_symbols = ARRAY_SIZE(natives);
+	if (!wasm_runtime_full_init(&args)) {
+		printk("orchard wasm: the runtime did not start\n");
+		return -ENOMEM;
+	}
+	runtime_up = true;
+	/* The host uploads into it, and the file system group does not create directories */
+	(void)fs_mkdir(cfg->dir);
+	return orchard_wasm_scan();
+}
+
+int orchard_wasm_request_scan(int32_t timeout_ms)
+{
+	k_sem_reset(&scan_done);
+	atomic_set(&scan_requested, 1);
+	return k_sem_take(&scan_done, K_MSEC(timeout_ms)) == 0 ? 0 : -EAGAIN;
+}
+
+bool orchard_wasm_poll(void)
+{
+	if (!atomic_cas(&scan_requested, 1, 0)) {
+		return false;
+	}
+	(void)orchard_wasm_scan();
+#if defined(CONFIG_ORCHARD_STORE)
+	/* The scan cleared the tree: load it again now, so the reply can say how it went */
+	orchard_store_reload();
+	orchard_store_poll();
+#endif
+	k_sem_give(&scan_done);
+	return true;
+}
+
+size_t orchard_wasm_results(const struct orchard_wasm_status **out)
+{
+	*out = results;
+	return num_results;
+}
+
+const char *orchard_wasm_dir(void)
+{
+	return cfg != NULL ? cfg->dir : NULL;
+}
+
+void orchard_wasm_heap(uint32_t *used, uint32_t *total)
+{
+	mem_alloc_info_t info;
+
+	*used = 0;
+	*total = sizeof(heap);
+	if (runtime_up && wasm_runtime_get_mem_alloc_info(&info)) {
+		*used = info.total_size - info.total_free_size;
+		*total = info.total_size;
+	}
+}

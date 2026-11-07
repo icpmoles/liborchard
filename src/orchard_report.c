@@ -123,6 +123,32 @@ static size_t advance(int n, size_t cap)
 	return ((size_t)n < cap) ? (size_t)n : cap - 1U;
 }
 
+/* " name=42" or " name={entry}" per parameter the tree set; defaults are left out */
+static size_t print_params(char *buf, size_t cap, const struct orchard_tree *tree,
+			   const struct orchard_node *node)
+{
+	size_t n = 0;
+
+	for (size_t i = 0; i < node->leaf->num_params && i < ORCHARD_PARAMS_MAX; i++) {
+		const struct orchard_param *p = orchard_param_get(tree, node, i);
+		const char *name = node->leaf->params[i].name;
+
+		if (p == NULL) {
+			continue;
+		}
+#if ORCHARD_BLACKBOARD
+		if (p->bb != 0U && tree->bb != NULL) {
+			n += advance(snprintf(buf + n, cap - n, " %s={%s}", name,
+					      tree->bb->entries[p->value].name),
+				     cap - n);
+			continue;
+		}
+#endif
+		n += advance(snprintf(buf + n, cap - n, " %s=%ld", name, (long)p->value), cap - n);
+	}
+	return n;
+}
+
 size_t orchard_node_label(const struct orchard_tree *tree, const struct orchard_node *node,
 			  char *buf, size_t cap)
 {
@@ -173,6 +199,7 @@ size_t orchard_node_label(const struct orchard_tree *tree, const struct orchard_
 			if (slot != NULL) {
 				n += advance(snprintf(buf + n, cap - n, " -> {%s}", slot), cap - n);
 			}
+			n += print_params(buf + n, cap - n, tree, node);
 		}
 		break;
 	}

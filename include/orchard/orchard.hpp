@@ -20,8 +20,8 @@
  * };
  *
  * constexpr orchard_leaf_def leaves[] = {
- *	{"button", orchard::member_leaf<Board, &Board::button>, nullptr, nullptr},
- *	{"led_on", orchard::member_leaf<Board, &Board::led_on>, nullptr, nullptr},
+ *	{"button", orchard::member_leaf<Board, &Board::button>, nullptr, nullptr, nullptr, 0},
+ *	{"led_on", orchard::member_leaf<Board, &Board::led_on>, nullptr, nullptr, nullptr, 0},
  * };
  *
  * // Checked by the compiler: a misspelled leaf name does not build
@@ -376,7 +376,8 @@ public:
 		 * constructors and no guard for function-local statics (neither
 		 * is in Zephyr's minimal C++ library).
 		 */
-		: pool_{}, tree_{pool_, N, 0, nullptr, leaves, L, user, now_ms, 0, 0, nullptr, 0, nullptr, nullptr}
+		: pool_{}, tree_{pool_, N, 0, nullptr, leaves, L, user, now_ms, 0, 0, nullptr, 0, nullptr, nullptr,
+				       nullptr, 0, 0, nullptr}
 	{
 	}
 

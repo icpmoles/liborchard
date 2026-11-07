@@ -39,6 +39,10 @@
 #define DIR_OUT 1U
 #define DIR_INOUT 2U
 
+/* Port types (§4.5) that a leaf parameter takes */
+#define PTYPE_INT 0U
+#define PTYPE_BOOL 2U
+
 /* Leaf kinds (§4.5); KIND_ANY: not in the catalog, look in both tables */
 #define KIND_ACTION 0U
 #define KIND_CONDITION 1U
@@ -313,17 +317,44 @@ bool orchard_catalog_hash(const struct orchard_catalog *cat, uint8_t hash[8])
 	return true;
 }
 
-/* A leaf model, mapped onto the runtime's leaf: one "in" port (arg), one "out" port (slot) */
+/* How a node uses a port's value */
+enum use {
+	U_ARG,      /* node->arg: literal, or an entry read on every tick */
+	U_MS,       /* U_ARG, and a literal must be >= 0 */
+	U_KEY,      /* node->slot, read: an entry */
+	U_OUT,      /* node->slot, written: a writable entry */
+	U_RES,      /* node->slot: a demand entry */
+	U_THRESH_S, /* parallel success threshold, literal */
+	U_THRESH_F, /* parallel failure threshold, literal */
+	U_OP,       /* check op, literal */
+	U_PARAM,    /* leaf parameter: literal, or an entry read when the leaf asks */
+};
+
+struct bport {
+	uint8_t use;
+	uint8_t bind;
+	uint8_t required;
+	/* Default; U_PARAM: the catalog's default, then, in configure(), the parameter index */
+	int32_t def;
+};
+
+/* Ports of a leaf: its arg, its out and its parameters */
+#define LEAF_MAX_PORTS (2U + ORCHARD_PARAMS_MAX)
+
+/*
+ * A leaf model, mapped onto the runtime's leaf: the first in port is the arg,
+ * the next in ports are parameters (struct orchard_param_def, by name), and
+ * one out port is the "out" (slot).
+ */
 struct leaf_model {
 	const char *name;
 	size_t name_len;
+	const uint8_t *at; /* the model in the catalog, NULL for a generic leaf */
 	uint8_t kind;
 	uint8_t nports;
-	int8_t arg_port;
-	int8_t out_port;
-	uint8_t arg_bind;
-	bool arg_required;
-	int32_t arg_default;
+	struct bport port[LEAF_MAX_PORTS];
+	const char *pname[LEAF_MAX_PORTS];
+	size_t plen[LEAF_MAX_PORTS];
 	bool unsupported; /* ports the runtime cannot give a leaf */
 };
 
@@ -334,9 +365,10 @@ static void generic_leaf(struct leaf_model *m, const char *name, size_t len)
 	m->name_len = len;
 	m->kind = KIND_ANY;
 	m->nports = 2;
-	m->arg_port = 0;
-	m->out_port = 1;
-	m->arg_bind = BIND_LIT | BIND_REF;
+	m->port[0].use = U_ARG;
+	m->port[0].bind = BIND_LIT | BIND_REF;
+	m->port[1].use = U_OUT;
+	m->port[1].bind = BIND_REF;
 }
 
 /* leaf-model = [id, name, kind, [* port-model]] */
@@ -344,21 +376,24 @@ static bool parse_leaf_model(struct cbor_rd *r, uint32_t *id, struct leaf_model 
 {
 	size_t n, np;
 	uint32_t kind;
+	bool has_arg = false;
+	bool has_out = false;
 
 	memset(m, 0, sizeof(*m));
-	m->arg_port = -1;
-	m->out_port = -1;
+	m->at = r->p;
 	if (!cbor_array(r, &n) || n != 4U || !cbor_uint(r, 0xFFFFU, id) ||
 	    !cbor_tstr(r, &m->name, &m->name_len) || !cbor_uint(r, 2, &kind) ||
 	    !cbor_array(r, &np)) {
 		return false;
 	}
 	m->kind = (uint8_t)kind;
-	m->nports = (uint8_t)((np > 0xFFU) ? 0xFFU : np);
-	if (np > 2U) {
+	m->nports = (uint8_t)((np > LEAF_MAX_PORTS) ? LEAF_MAX_PORTS : np);
+	if (np > LEAF_MAX_PORTS) {
 		m->unsupported = true;
 	}
 	for (size_t i = 0; i < np; i++) {
+		struct bport dummy;
+		struct bport *bp = (i < LEAF_MAX_PORTS) ? &m->port[i] : &dummy;
 		size_t pn;
 		uint32_t dir, type, bind;
 		const char *pname;
@@ -370,24 +405,27 @@ static bool parse_leaf_model(struct cbor_rd *r, uint32_t *id, struct leaf_model 
 		    !cbor_uint(r, 3, &bind)) {
 			return false;
 		}
-		if (i >= 2U) {
-			if (pn == 5U && !cbor_skip(r)) {
-				return false;
-			}
-			continue;
+		if (i < LEAF_MAX_PORTS) {
+			m->pname[i] = pname;
+			m->plen[i] = plen;
 		}
+		memset(bp, 0, sizeof(*bp));
+		bp->bind = (uint8_t)bind;
 		if (dir == DIR_IN) {
-			if (m->arg_port >= 0) {
+			bp->use = has_arg ? U_PARAM : U_ARG;
+			bp->required = 1;
+			/* Parameters are integers: int, or bool as 0 and 1 */
+			if (has_arg && type != PTYPE_INT && type != PTYPE_BOOL) {
 				m->unsupported = true;
 			}
-			m->arg_port = (int8_t)i;
-			m->arg_bind = (uint8_t)bind;
-			m->arg_required = true;
+			has_arg = true;
 		} else {
-			if (m->out_port >= 0) {
+			if (has_out) {
 				m->unsupported = true;
 			}
-			m->out_port = (int8_t)i;
+			bp->use = U_OUT;
+			bp->bind = BIND_REF;
+			has_out = true;
 		}
 		if (pn == 5U) {
 			size_t cn;
@@ -414,13 +452,34 @@ static bool parse_leaf_model(struct cbor_rd *r, uint32_t *id, struct leaf_model 
 					if (lit.kind == LIT_FLOAT) {
 						m->unsupported = true;
 					}
-					m->arg_default = lit.i;
-					m->arg_required = false;
+					bp->def = lit.i;
+					bp->required = 0;
 				} else if (!cbor_skip(r)) {
 					return false;
 				}
 			}
 		}
+	}
+	return true;
+}
+
+/*
+ * Parameter index in `leaf` of each U_PARAM port of `m`, in its `def`. False
+ * if the leaf has no parameter by that name.
+ */
+static bool map_params(struct leaf_model *m, const struct orchard_leaf_def *leaf)
+{
+	for (uint8_t p = 0; p < m->nports; p++) {
+		int i;
+
+		if (m->port[p].use != U_PARAM) {
+			continue;
+		}
+		i = orchard_param_find(leaf, m->pname[p], m->plen[p]);
+		if (i < 0) {
+			return false;
+		}
+		m->port[p].def = i;
 	}
 	return true;
 }
@@ -555,9 +614,12 @@ int orchard_catalog_check(const struct orchard_catalog *cat, const struct orchar
 		goto out;
 	}
 	for (size_t i = 0; i < n; i++) {
+		const struct orchard_leaf_def *leaf;
 		struct leaf_model m;
 		uint32_t id;
 		bool other = false;
+		bool same;
+		size_t k;
 
 		if (!parse_leaf_model(&r, &id, &m)) {
 			e.rc = ORCHARD_RC_MALFORMED;
@@ -568,13 +630,37 @@ int orchard_catalog_check(const struct orchard_catalog *cat, const struct orchar
 		e.name_len = m.name_len;
 		if (m.unsupported) {
 			e.rc = ORCHARD_RC_BAD_ARGUMENT;
-			e.msg = "leaf ports do not fit the runtime (one in, one out)";
+			e.msg = "leaf ports do not fit the runtime (arg, int parameters, one out)";
 			goto out;
 		}
-		if (rt_find_leaf(tree, m.name, m.name_len, m.kind == KIND_THREADED, &other) ==
-		    NULL) {
+		leaf = rt_find_leaf(tree, m.name, m.name_len, m.kind == KIND_THREADED, &other);
+		if (leaf == NULL) {
 			e.rc = ORCHARD_RC_UNKNOWN_LEAF;
 			e.msg = other ? "leaf kind differs from the leaf table" : "leaf not in the leaf table";
+			goto out;
+		}
+		/* Parameters: the in ports after the arg, same names, order and defaults */
+		k = 0;
+		same = leaf->num_params <= ORCHARD_PARAMS_MAX;
+		for (uint8_t p = 0; same && p < m.nports; p++) {
+			if (m.port[p].use != U_PARAM) {
+				continue;
+			}
+			if (k >= leaf->num_params ||
+			    !name_eq(leaf->params[k].name, m.pname[p], m.plen[p])) {
+				same = false;
+				break;
+			}
+			if (m.port[p].required == 0U && m.port[p].def != leaf->params[k].def) {
+				e.rc = ORCHARD_RC_BAD_ARGUMENT;
+				e.msg = "parameter default differs from the leaf table";
+				goto out;
+			}
+			k++;
+		}
+		if (!same || k != leaf->num_params) {
+			e.rc = ORCHARD_RC_BAD_ARGUMENT;
+			e.msg = "leaf parameters differ from the leaf table";
 			goto out;
 		}
 	}
@@ -623,25 +709,6 @@ out:
 }
 
 /* --------------------------------------------------------------- loader */
-
-/* How a node uses a port's value */
-enum use {
-	U_ARG,      /* node->arg: literal, or an entry read on every tick */
-	U_MS,       /* U_ARG, and a literal must be >= 0 */
-	U_KEY,      /* node->slot, read: an entry */
-	U_OUT,      /* node->slot, written: a writable entry */
-	U_RES,      /* node->slot: a demand entry */
-	U_THRESH_S, /* parallel success threshold, literal */
-	U_THRESH_F, /* parallel failure threshold, literal */
-	U_OP,       /* check op, literal */
-};
-
-struct bport {
-	uint8_t use;
-	uint8_t bind;
-	uint8_t required;
-	int32_t def;
-};
 
 struct builtin {
 	uint8_t code;
@@ -710,17 +777,12 @@ struct decl {
 	uint32_t init_off; /* offset of the init literal in the body, 0 if none */
 };
 
-/* A leaf import, resolved */
+/* A leaf import, resolved; its ports are read again from the catalog when a node uses it */
 struct import {
 	const struct orchard_leaf_def *leaf;
+	const uint8_t *model; /* its model in the catalog, NULL for a generic leaf */
 	uint8_t node_type;
 	uint8_t flags;
-	uint8_t nports;
-	int8_t arg_port;
-	int8_t out_port;
-	uint8_t arg_bind;
-	bool arg_required;
-	int32_t arg_default;
 };
 
 /* A definition: where its port declarations and its nodes start */
@@ -764,6 +826,8 @@ struct loader {
 	int16_t def;
 	int16_t node;
 	int16_t port;
+	bool build;     /* walk(): the build pass */
+	size_t nparams; /* walk(): leaf parameters so far, in the check pass */
 	uint8_t nbb;
 	uint8_t nimp;
 	uint8_t ndefs;
@@ -948,12 +1012,11 @@ static int parse_imports(struct loader *ld, struct cbor_rd *r)
 		}
 		imp->node_type = threaded ? ORCHARD_THREADED : ORCHARD_LEAF;
 		imp->flags = (m.kind == KIND_CONDITION) ? ORCHARD_FLAG_CONDITION : 0U;
-		imp->nports = m.nports;
-		imp->arg_port = m.arg_port;
-		imp->out_port = m.out_port;
-		imp->arg_bind = m.arg_bind;
-		imp->arg_required = m.arg_required;
-		imp->arg_default = m.arg_default;
+		if (!map_params(&m, imp->leaf)) {
+			return fail_name(ld, ORCHARD_RC_UNKNOWN_LEAF, at,
+					 "leaf parameter not in the leaf table", m.name, m.name_len);
+		}
+		imp->model = m.at;
 	}
 	ld->nimp = (uint8_t)n;
 	return ORCHARD_RC_OK;
@@ -1178,6 +1241,20 @@ static int apply_port(struct loader *ld, struct orchard_node *node, const struct
 		}
 		thresh[p->use == U_THRESH_F] = v->v;
 		return ORCHARD_RC_OK;
+	case U_PARAM:
+		if (!v->literal && v->type == ORCHARD_BB_TYPE_DEMAND) {
+			return fail(ld, ORCHARD_RC_TYPE_MISMATCH, at, "a demand is not a value");
+		}
+		if (!v->literal && (p->bind & BIND_REF) == 0U) {
+			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "port takes a literal only");
+		}
+		/* Checked against the storage in the check pass, stored in the build pass */
+		if (ld->build ? orchard_param_put(ld->tree, node, (size_t)p->def, v->v, !v->literal) != 0
+			      : ++ld->nparams > ld->tree->params_size) {
+			return fail(ld, ORCHARD_RC_TOO_LARGE, at,
+				    "more leaf parameters than the parameter storage");
+		}
+		return ORCHARD_RC_OK;
 	case U_OP:
 		if (!v->literal || v->v < ORCHARD_OP_EQ || v->v > ORCHARD_OP_GE) {
 			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "unknown op");
@@ -1195,7 +1272,7 @@ static int configure(struct loader *ld, struct cbor_rd *r, struct orchard_node *
 		     int32_t model, uint32_t nchild, bool has_args, const struct scope *sc,
 		     const uint8_t *at)
 {
-	struct bport leaf_ports[2];
+	struct leaf_model m;
 	const struct bport *ports;
 	int32_t thresh[2] = {-1, 1};
 	uint32_t seen = 0;
@@ -1225,19 +1302,20 @@ static int configure(struct loader *ld, struct cbor_rd *r, struct orchard_node *
 		node->type = imp->node_type;
 		node->leaf = imp->leaf;
 		node->flags = imp->flags;
-		memset(leaf_ports, 0, sizeof(leaf_ports));
-		if (imp->arg_port >= 0) {
-			leaf_ports[imp->arg_port].use = U_ARG;
-			leaf_ports[imp->arg_port].bind = imp->arg_bind;
-			leaf_ports[imp->arg_port].required = imp->arg_required;
-			leaf_ports[imp->arg_port].def = imp->arg_default;
+		if (imp->model != NULL) {
+			struct cbor_rd mr;
+			uint32_t id;
+
+			/* Read and mapped without error by parse_imports() */
+			cbor_rd_init(&mr, imp->model, (size_t)(ld->cat->doc + ld->cat->len - imp->model));
+			if (!parse_leaf_model(&mr, &id, &m) || !map_params(&m, imp->leaf)) {
+				return fail(ld, ORCHARD_RC_UNKNOWN, at, "internal error");
+			}
+		} else {
+			generic_leaf(&m, NULL, 0);
 		}
-		if (imp->out_port >= 0) {
-			leaf_ports[imp->out_port].use = U_OUT;
-			leaf_ports[imp->out_port].bind = BIND_REF;
-		}
-		ports = leaf_ports;
-		nports = imp->nports;
+		ports = m.port;
+		nports = m.nports;
 		min = 0;
 		max = 0;
 	}
@@ -1443,6 +1521,8 @@ static int walk(struct loader *ld, bool build)
 	size_t count = 0;
 
 	memset(&scopes[0], 0, sizeof(scopes[0]));
+	ld->build = build;
+	ld->nparams = 0;
 	ld->def = 0;
 	ld->node = 0;
 	ld->port = -1;

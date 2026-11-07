@@ -24,6 +24,21 @@ API or the tree format.
   SMP version 2 clients. `CONFIG_ORCHARD_MCUMGR` implies `CONFIG_ZCBOR_CANONICAL`.
   `tests/protocol` runs them end to end on `native_sim`.
 - `orchard_port_read_file_at()` in the ports.
+- Worker pools for threaded leaves: `ORCHARD_WORKERS_DEFINE()` and the new
+  `num_workers` of `struct orchard_thread_def`. Nodes of one leaf under a parallel node
+  run side by side, one per worker; with a single worker they take turns, as before.
+  Tables without `num_workers` keep one worker (it is 0), but `-Wextra` warns about the
+  missing field. Pooled threads are named `leaf.0`, `leaf.1`, ... on Zephyr.
+- Leaf parameters: named integers a leaf declares (`struct orchard_param_def`,
+  `ORCHARD_LEAF_PARAMS()`) and a tree sets per node, as keys in JSON (`"period": 500` or
+  `"{entry}"`) or as the leaf's in ports after `arg` in tree documents. The values live
+  in storage given with `orchard_set_params()`; leaves read them with
+  `orchard_leaf_param()`, threaded leaves with `orchard_worker_param()` (as they were when
+  the run started). The builder has `orchard_with_param()` and `orchard_bind_param()`,
+  node labels show them, `orchard_catalog_check()` compares them with the catalog, and
+  the catalog publishes the storage as limit 13 (`limits.params` in the description).
+  `struct orchard_leaf_def` gains `params` and `num_params`: tables written with the
+  `ORCHARD_LEAF*()` macros need no change, `-Wextra` warns about others.
 
 - Tests: a GoogleTest suite (`tests/gtest`) for every node type, the JSON loader and its
   errors, the builder, reporting and the POSIX port, and a Ztest suite (`tests/ztest`)

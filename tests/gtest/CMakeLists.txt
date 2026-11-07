@@ -22,6 +22,7 @@ add_executable(orchard_gtest
   test_cpp_api.cpp
   test_json.cpp
   test_nodes.cpp
+  test_params.cpp
   test_port_posix.cpp
   test_worker.cpp
   test_report.cpp

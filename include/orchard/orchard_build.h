@@ -186,6 +186,15 @@ struct orchard_node *orchard_new_condition(struct orchard_builder *b, const char
 struct orchard_node *orchard_new_threaded(struct orchard_builder *b, const char *name,
 					  int32_t arg);
 
+/**
+ * @brief Set the leaf parameter `param` of a leaf node, like `"param": value`.
+ *
+ * Needs storage, orchard_set_params(). @return `node`, or NULL on error
+ * ("leaf has no such parameter", "more leaf parameters than the parameter storage").
+ */
+struct orchard_node *orchard_with_param(struct orchard_builder *b, struct orchard_node *node,
+					const char *param, int32_t value);
+
 #if ORCHARD_BLACKBOARD
 /**
  * @name Blackboard (orchard_blackboard.h)
@@ -211,6 +220,13 @@ struct orchard_node *orchard_bind(struct orchard_builder *b, struct orchard_node
 /** @brief Bind a leaf's "out" to the entry `name`. @return `node`, or NULL on error. */
 struct orchard_node *orchard_bind_out(struct orchard_builder *b, struct orchard_node *node,
 				      const char *name);
+
+/**
+ * @brief Take the leaf parameter `param` from the entry `name`, like
+ * `"param": "{name}"`. @return `node`, or NULL on error.
+ */
+struct orchard_node *orchard_bind_param(struct orchard_builder *b, struct orchard_node *node,
+					const char *param, const char *name);
 /** @} */
 #endif
 

@@ -206,22 +206,56 @@ typedef int (*orchard_node_init_fn)(void *user, int32_t arg, void **ctx);
 /** @brief Per-node deinit hook, run when the tree is replaced or cleared. */
 typedef void (*orchard_node_deinit_fn)(void *user, void *ctx);
 
+/** @brief Most parameters of one leaf, see struct orchard_param_def */
+#define ORCHARD_PARAMS_MAX 6
+
+/**
+ * @brief A leaf parameter: an integer in port after the leaf's "arg".
+ *
+ * A tree sets it per node, by name: `"period": 2000` or `"period":
+ * "{fade_ms}"` in JSON, a port of the leaf model in a CBOR tree. A node that
+ * does not set it gets `def`. The leaf reads it with orchard_leaf_param() or,
+ * threaded, orchard_worker_param(). The catalog lists the parameters as the
+ * leaf's in ports after "arg", with the same names, in the same order, and
+ * with `def` as their default if they have one (orchard_catalog_check()).
+ */
+struct orchard_param_def {
+	const char *name; /**< Key in the tree file, port name in the catalog */
+	int32_t def;      /**< Value for nodes that do not set it */
+};
+
 /**
  * @brief Entry of the table that maps leaf names in the tree file to callbacks.
  *
- * Write entries with ORCHARD_LEAF() or ORCHARD_LEAF_HOOKS().
+ * Write entries with ORCHARD_LEAF(), ORCHARD_LEAF_HOOKS() or ORCHARD_LEAF_PARAMS().
  */
 struct orchard_leaf_def {
 	const char *name;              /**< Name used in the tree file's "name" key */
 	orchard_leaf_fn fn;            /**< Callback run when the leaf is ticked */
 	orchard_node_init_fn init;     /**< Per node, at load; may be NULL */
 	orchard_node_deinit_fn deinit; /**< Per node, at clear; may be NULL */
+	/** Parameters after "arg", NULL if none; at most #ORCHARD_PARAMS_MAX */
+	const struct orchard_param_def *params;
+	size_t num_params; /**< Entries in `params` */
 };
 
 /** @brief Table entry for a leaf without hooks. */
-#define ORCHARD_LEAF(name, fn) {(name), (fn), NULL, NULL}
+#define ORCHARD_LEAF(name, fn) {(name), (fn), NULL, NULL, NULL, 0}
 /** @brief Table entry for a leaf with per-node init and deinit hooks (may be NULL). */
-#define ORCHARD_LEAF_HOOKS(name, fn, init, deinit) {(name), (fn), (init), (deinit)}
+#define ORCHARD_LEAF_HOOKS(name, fn, init, deinit) {(name), (fn), (init), (deinit), NULL, 0}
+/**
+ * @brief Table entry for a leaf with parameters, and hooks (may be NULL).
+ *
+ * `params` is an array of struct orchard_param_def (not a pointer):
+ *
+ * @code{.c}
+ * static const struct orchard_param_def fade_params[] = {{"max", 100}, {"period", 2000}};
+ *
+ * ORCHARD_LEAF_PARAMS("fade", NULL, fade_node_init, NULL, fade_params)
+ * @endcode
+ */
+#define ORCHARD_LEAF_PARAMS(name, fn, init, deinit, params)                                        \
+	{(name), (fn), (init), (deinit), (params), sizeof(params) / sizeof((params)[0])}
 
 struct orchard_node;
 struct orchard_tree;
@@ -307,6 +341,17 @@ struct orchard_thread_ops {
 #define ORCHARD_FLAG_PASSED 0x20U   /**< run_once: ... with SUCCESS */
 /** @} */
 
+/**
+ * @brief Value of one leaf parameter of one node, in the storage given to
+ * orchard_set_params(). Kept sorted by node, then parameter.
+ */
+struct orchard_param {
+	int32_t value; /**< literal, or a blackboard slot if `bb` */
+	uint16_t node; /**< pool index of the leaf node */
+	uint8_t index; /**< parameter, index in the leaf's `params` */
+	uint8_t bb;    /**< 1 if `value` is a blackboard slot */
+};
+
 /** @brief One node of a loaded tree, allocated from the tree's pool. */
 struct orchard_node {
 	struct orchard_node *child; /**< first child */
@@ -356,6 +401,11 @@ struct orchard_tree {
 	size_t num_threaded;                       /**< entries in `threaded` */
 	const struct orchard_thread_ops *threads;  /**< set by orchard_init_leaves() */
 	struct orchard_blackboard *bb; /**< set by orchard_set_blackboard(), may be NULL */
+	struct orchard_param *params;  /**< set by orchard_set_params(), may be NULL */
+	size_t params_size;            /**< entries in `params` */
+	size_t num_params;             /**< entries the loaded tree uses */
+	/** The leaf whose callback or init hook runs, for orchard_leaf_param() */
+	const struct orchard_node *leaf_node;
 };
 
 /**
@@ -405,6 +455,34 @@ void orchard_halt(struct orchard_tree *tree);
  * @return 0, or the failing hook's value; `*err_name` (may be NULL) is the leaf's name.
  */
 int orchard_init_nodes(struct orchard_tree *tree, const char **err_name);
+
+/**
+ * @brief Give the tree storage for leaf parameters.
+ *
+ * One entry per parameter a node of the tree sets (parameters left to their
+ * default take none). Without storage, or when it is full, a tree that sets
+ * parameters fails to load. Call after orchard_init(), before loading.
+ */
+void orchard_set_params(struct orchard_tree *tree, struct orchard_param *params, size_t n);
+
+/**
+ * @brief Parameter `i` of a leaf node: the literal the tree set, the current
+ * value of the blackboard entry it bound, or the leaf's default.
+ *
+ * @return The value, 0 if the leaf has no parameter `i`.
+ */
+int32_t orchard_node_param(const struct orchard_tree *tree, const struct orchard_node *node,
+			   size_t i);
+
+/**
+ * @brief Parameter `i` of the leaf being ticked, or whose per-node init hook runs.
+ *
+ * Only from a leaf callback or init hook, in the thread that ticks or loads
+ * the tree; threaded leaves use orchard_worker_param().
+ *
+ * @return As orchard_node_param(); 0 outside a leaf.
+ */
+int32_t orchard_leaf_param(const struct orchard_tree *tree, size_t i);
 
 /**
  * @brief Per-node context of the leaf being ticked, from its `state` argument.

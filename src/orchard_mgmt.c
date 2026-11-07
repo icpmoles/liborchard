@@ -28,6 +28,9 @@
 #include <orchard/orchard_port.h>
 #include <orchard/orchard_store.h>
 #endif
+#if defined(CONFIG_ORCHARD_WASM)
+#include <orchard/orchard_wasm.h>
+#endif
 
 #define ORCHARD_MGMT_ID_TREE 0
 #define ORCHARD_MGMT_ID_STATUS 1
@@ -38,6 +41,7 @@
 #define ORCHARD_MGMT_ID_ACTIVATE 6
 #define ORCHARD_MGMT_ID_DELETE 7
 #define ORCHARD_MGMT_ID_BB 8
+#define ORCHARD_MGMT_ID_LEAVES 9
 
 /* Version of the orchard device protocol (§3.1) */
 #define PROTOCOL_VERSION 1
@@ -616,6 +620,78 @@ static int orchard_mgmt_bb(struct smp_streamer *ctxt)
 }
 #endif /* CONFIG_ORCHARD_MCUMGR_BB */
 
+#if defined(CONFIG_ORCHARD_WASM)
+/* How long a scan may take: loading every module and reloading the tree */
+#define SCAN_TIMEOUT_MS 5000
+
+/*
+ * Read: {} -> {"dir", "leaves": [...], "cat": {"h", "len"}, "heap": {"used", "size"}}
+ * Write: {} -> the same, after a scan of the directory and a reload of the tree
+ */
+static int leaves_report(struct smp_streamer *ctxt)
+{
+	zcbor_state_t *zse = ctxt->writer->zs;
+	const struct orchard_wasm_status *res;
+	uint8_t hash[8] = {0};
+	uint32_t used, size;
+	size_t n;
+	bool ok;
+	int rc = lock_tree();
+
+	if (rc != MGMT_ERR_EOK) {
+		return rc;
+	}
+	n = orchard_wasm_results(&res);
+	ok = zcbor_tstr_put_lit(zse, "dir") && put_str(zse, orchard_wasm_dir()) &&
+	     zcbor_tstr_put_lit(zse, "leaves") && zcbor_list_start_encode(zse, n);
+	for (size_t i = 0; ok && i < n; i++) {
+		const struct orchard_wasm_status *st = &res[i];
+
+		ok = zcbor_map_start_encode(zse, 6) && zcbor_tstr_put_lit(zse, "file") &&
+		     put_str(zse, st->file) && zcbor_tstr_put_lit(zse, "size") &&
+		     zcbor_uint32_put(zse, st->size) && zcbor_tstr_put_lit(zse, "rc") &&
+		     zcbor_uint32_put(zse, st->rc);
+		if (ok && st->leaf[0] != '\0') {
+			ok = zcbor_tstr_put_lit(zse, "name") && put_str(zse, st->leaf) &&
+			     zcbor_tstr_put_lit(zse, "id") && zcbor_uint32_put(zse, st->id);
+		}
+		if (ok && st->msg[0] != '\0') {
+			ok = zcbor_tstr_put_lit(zse, "msg") && put_str(zse, st->msg);
+		}
+		ok = ok && zcbor_map_end_encode(zse, 6);
+	}
+	ok = ok && zcbor_list_end_encode(zse, n);
+	k_mutex_unlock(mgmt_lock);
+
+	(void)orchard_catalog_hash(&orchard_wasm_catalog, hash);
+	orchard_wasm_heap(&used, &size);
+	ok = ok && zcbor_tstr_put_lit(zse, "cat") && zcbor_map_start_encode(zse, 2) &&
+	     zcbor_tstr_put_lit(zse, "h") && zcbor_bstr_encode_ptr(zse, hash, sizeof(hash)) &&
+	     zcbor_tstr_put_lit(zse, "len") && zcbor_uint32_put(zse, orchard_wasm_catalog.len) &&
+	     zcbor_map_end_encode(zse, 2) && zcbor_tstr_put_lit(zse, "heap") &&
+	     zcbor_map_start_encode(zse, 2) && zcbor_tstr_put_lit(zse, "used") &&
+	     zcbor_uint32_put(zse, used) && zcbor_tstr_put_lit(zse, "size") &&
+	     zcbor_uint32_put(zse, size) && zcbor_map_end_encode(zse, 2);
+	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+}
+
+static int orchard_mgmt_leaves_scan(struct smp_streamer *ctxt)
+{
+	if (orchard_wasm_dir() == NULL) {
+		return MGMT_ERR_ENOTSUP;
+	}
+	if (orchard_wasm_request_scan(SCAN_TIMEOUT_MS) != 0) {
+		return group_error(ctxt->writer->zs, ORCHARD_RC_BUSY, NULL);
+	}
+	return leaves_report(ctxt);
+}
+
+static int orchard_mgmt_leaves(struct smp_streamer *ctxt)
+{
+	return orchard_wasm_dir() != NULL ? leaves_report(ctxt) : MGMT_ERR_ENOTSUP;
+}
+#endif /* CONFIG_ORCHARD_WASM */
+
 #if defined(CONFIG_MCUMGR_SMP_SUPPORT_ORIGINAL_PROTOCOL)
 /* Orchard errors for SMP version 1 clients, which only get an MCUmgr code */
 static int orchard_mgmt_translate_error(uint16_t err)
@@ -651,6 +727,10 @@ static const struct mgmt_handler orchard_mgmt_handlers[] = {
 	[ORCHARD_MGMT_ID_DELETE] = {.mh_write = orchard_mgmt_delete},
 #if defined(CONFIG_ORCHARD_MCUMGR_BB)
 	[ORCHARD_MGMT_ID_BB] = {.mh_read = orchard_mgmt_bb},
+#endif
+#if defined(CONFIG_ORCHARD_WASM)
+	[ORCHARD_MGMT_ID_LEAVES] = {.mh_read = orchard_mgmt_leaves,
+				    .mh_write = orchard_mgmt_leaves_scan},
 #endif
 #endif
 };

@@ -211,6 +211,17 @@ short: leaves run in the ticking thread, and a leaf that blocks delays the whole
 The available names depend on the application. The examples register `button`,
 `led_on`, `led_off` and `led_toggle`.
 
+A leaf may also take **parameters**, named integers it declares besides `"arg"`. They
+are keys of the node, each an integer or `"{entry}"`, and a node that leaves one out
+gets the leaf's default. In app/basic of the parent project, `fade` has `"max"` (peak
+brightness, percent) and `"period"` (one fade in and out, ms):
+
+```json
+{ "type": "threaded", "name": "fade", "arg": 4, "max": 40, "period": 600 }
+```
+
+Other keys are ignored, so a misspelled parameter keeps its default.
+
 ## Values
 
 - `"arg"` and `"ms"` are integers in the int32 range. Fractions and exponents are

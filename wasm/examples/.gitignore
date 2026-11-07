@@ -1,0 +1,2 @@
+# built by ../../tests/data/wasm/build.sh or mage leaf
+*.wasm

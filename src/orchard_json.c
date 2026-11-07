@@ -481,6 +481,62 @@ static bool resolve_leaf(struct parser *ps, struct orchard_node *node, struct st
 	return fail(ps, "unknown leaf name");
 }
 
+/*
+ * A leaf's parameters: the keys of its object named after them, as "arg", a
+ * literal or "{name}". Read once the leaf is known, as keys come in any order.
+ */
+static bool parse_params(struct parser *ps, struct orchard_node *node, const char *obj_start)
+{
+	const struct orchard_leaf_def *leaf = node->leaf;
+	struct str key;
+
+	if (leaf->num_params == 0U) {
+		return true;
+	}
+	ps->p = obj_start;
+	if (!expect(ps, '{', "expected node object") || accept(ps, '}')) {
+		return true;
+	}
+	do {
+		const char *at;
+		int32_t v;
+		bool bb = false;
+		int i;
+
+		if (!parse_string(ps, &key) || !expect(ps, ':', "expected ':'")) {
+			return false;
+		}
+		i = orchard_param_find(leaf, key.s, key.len);
+		if (i < 0) {
+			if (!skip_value(ps)) {
+				return false;
+			}
+			continue;
+		}
+		skip_ws(ps);
+		at = ps->p;
+		if (ps->p < ps->end && *ps->p == '"') {
+			struct ref r;
+
+			if (ps->p + 1 >= ps->end || ps->p[1] != '{') {
+				return fail(ps, "expected integer");
+			}
+			if (!parse_ref(ps, USE_READ, &r)) {
+				return false;
+			}
+			v = r.value;
+			bb = !r.literal;
+		} else if (!parse_literal(ps, &v)) {
+			return false;
+		}
+		if (orchard_param_put(ps->tree, node, (size_t)i, v, bb) != 0) {
+			ps->p = at;
+			return fail(ps, "more leaf parameters than the parameter storage");
+		}
+	} while (accept(ps, ','));
+	return true;
+}
+
 /* Keys seen in a node object, checked against its type at the end */
 struct node_keys {
 	const struct orchard_type_desc *desc; /* NULL: no "type", or a subtree */
@@ -723,6 +779,9 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 
 		ps->p = obj_start;
 		if (!check_node(ps, node, &k)) {
+			return false;
+		}
+		if (orchard_type_is_leaf(node->type) && !parse_params(ps, node, obj_start)) {
 			return false;
 		}
 		ps->p = after;

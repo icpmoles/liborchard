@@ -243,6 +243,59 @@ the tree a branch that does it, or check for it in the application.
 
 Check `arg` in every leaf: it comes from a file, not from the compiler.
 
+### Parameters
+
+A leaf that needs more than `arg` declares parameters: named integers, each with a
+default, that a tree sets per node. Give them to the leaf's table entry with
+`ORCHARD_LEAF_PARAMS()`, and give the tree storage for the values with
+`orchard_set_params()`, one `struct orchard_param` per value a tree sets:
+
+```c
+enum { GLOW_MAX, GLOW_PERIOD };
+
+static const struct orchard_param_def glow_params[] = {
+	[GLOW_MAX] = {"max", 100},      /* peak brightness, percent */
+	[GLOW_PERIOD] = {"period", 2000}, /* ms */
+};
+
+static const struct orchard_leaf_def leaves[] = {
+	ORCHARD_LEAF_PARAMS("glow", leaf_glow, NULL, NULL, glow_params),
+};
+
+static struct orchard_param params[16];
+
+orchard_init(&tree, pool, ARRAY_SIZE(pool), leaves, ARRAY_SIZE(leaves), NULL, orchard_port_now_ms);
+orchard_set_params(&tree, params, ARRAY_SIZE(params));
+```
+
+A tree sets them as keys of the node, a literal or an entry:
+
+```json
+{ "type": "action", "name": "glow", "arg": 2, "max": 60, "period": "{glow_ms}" }
+```
+
+The leaf reads them with `orchard_leaf_param()`, during its call or its init hook. A
+parameter bound to an entry gives the entry's current value; one the node does not set
+gives its default:
+
+```c
+static enum orchard_status leaf_glow(void *user, int32_t arg, uint32_t *state)
+{
+	int32_t max = CLAMP(orchard_leaf_param(&tree, GLOW_MAX), 0, 100);
+	...
+}
+```
+
+A threaded leaf reads them with `orchard_worker_param()`, as they were when its run
+started. A leaf has at most `ORCHARD_PARAMS_MAX` (6) parameters. Each value a node sets
+takes one entry of the storage; parameters left at their default take none. A tree that
+sets more than the storage holds fails to load ("more leaf parameters than the parameter
+storage"). The builder sets them with `orchard_with_param()` and `orchard_bind_param()`.
+
+In the catalog of the device protocol, parameters are the leaf's in ports after `arg`,
+with the same names, order and defaults; `orchard_catalog_check()` compares them.
+Like `arg`, their values come from a file: check or clamp them.
+
 ## Reporting
 
 Every node remembers the status it returned the last time it ran, and whether it ran
@@ -440,7 +493,8 @@ that CMake also uses as a test.
 
 - No heap allocation, anywhere.
 - RAM: `sizeof(struct orchard_node)` × pool size, plus one `struct orchard_tree`
-  (40 bytes on 32-bit targets, with either clock width), plus the file buffer if you load from a file.
+  (72 bytes on 32-bit targets, with either clock width), plus 8 bytes per entry of the
+  parameter storage if leaves have parameters, plus the file buffer if you load from a file.
 - Each tick first clears the "ticked" flag of every node, one byte write per node.
 - Stack while loading: the parser recurses once per level of JSON nesting, capped at
   `ORCHARD_JSON_MAX_DEPTH` (24). 2 KiB of thread stack is plenty, even with `-Og`.

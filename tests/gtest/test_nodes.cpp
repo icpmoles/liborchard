@@ -281,10 +281,10 @@ TEST(Layout, NodeAndTreeSizes)
 {
 	if (sizeof(void *) == 4) {
 		EXPECT_EQ(sizeof(orchard_node), ORCHARD_TIME_64BIT ? 36u : 32u);
-		EXPECT_EQ(sizeof(orchard_tree), 56u);
+		EXPECT_EQ(sizeof(orchard_tree), 72u);
 	} else if (sizeof(void *) == 8) {
 		EXPECT_EQ(sizeof(orchard_node), 56u);
-		EXPECT_EQ(sizeof(orchard_tree), 104u);
+		EXPECT_EQ(sizeof(orchard_tree), 136u);
 	}
 }
 

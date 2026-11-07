@@ -1,0 +1,131 @@
+# Leaves in WebAssembly
+
+With `CONFIG_ORCHARD_WASM` a Zephyr application loads leaf types at run time: each
+`.wasm` file in a directory of its file system is one leaf, written in C, compiled to
+WebAssembly, and run by [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime)'s
+interpreter. The device adds the leaves to its catalog, so a host sees them with the
+firmware's own, and trees use them like any other leaf. No firmware update is needed.
+
+## Writing a leaf
+
+A leaf is one C file that includes [`wasm/orchard_leaf.h`](../wasm/orchard_leaf.h). It
+has no C library and no OS: it gets what it needs from the device through the functions
+the header declares.
+
+```c
+#include "orchard_leaf.h"
+
+/* RUNNING for "ticks" ticks, then SUCCESS; writes the ticks so far to "out" */
+static enum orchard_status count(int32_t arg, uint32_t *state)
+{
+	*state += 1;
+	orchard_out_int((int32_t)*state);
+	return *state >= (uint32_t)orchard_param(0) ? ORCHARD_SUCCESS : ORCHARD_RUNNING;
+}
+
+ORCHARD_LEAF_DEFINE(1000, "count", ORCHARD_ACTION, "RUNNING for a number of ticks, then SUCCESS.",
+		    count,
+		    ORCHARD_ARG(ORCHARD_DEFAULT(0)),
+		    ORCHARD_PARAM("ticks", ORCHARD_DEFAULT(10), ORCHARD_RANGE(1, 100000)),
+		    ORCHARD_OUT(ORCHARD_DOC("ticks so far")))
+```
+
+- The callback is a C leaf's (`orchard_leaf_fn` without `user`): `arg` is the node's
+  argument, `state` 32 bits of per-node scratch, zeroed when the node starts.
+- `ORCHARD_LEAF_DEFINE` gives the leaf's model as the catalog has it (protocol §4.5): a
+  stable id, a name, the kind (`ORCHARD_ACTION` or `ORCHARD_CONDITION`), a doc, and the
+  ports: the argument first, up to 6 parameters (`ORCHARD_PARAM`, `ORCHARD_PARAM_BOOL`,
+  read with `orchard_param(i)` in declaration order) and at most one `ORCHARD_OUT`.
+- Device functions: `orchard_param()`, `orchard_now_ms()`, `orchard_log()`,
+  `orchard_out_int()` / `_bool()` / `_float()`, and `orchard_hw_get()` /
+  `orchard_hw_set()`, which address an item of a hardware group of the catalog (the LEDs,
+  the buttons). The application decides what the values mean (app/basic: an LED is 0
+  off, 1 on, 2 to 1000 a brightness in per mille).
+- Global variables are shared by every node of the leaf. A tick must not wait: return
+  `ORCHARD_RUNNING` and look again on the next tick. A tick that runs more than
+  `CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT` instructions fails.
+
+Examples: [`wasm/examples/count.c`](../wasm/examples/count.c),
+[`wasm/examples/chase.c`](../wasm/examples/chase.c) (an LED chase for app/basic).
+
+## Compiling
+
+Any clang with the WebAssembly target, without a C library:
+
+```sh
+clang --target=wasm32 -mcpu=mvp -mbulk-memory -msign-ext -O2 -nostdlib -I wasm -c -o count.o count.c
+wasm-ld --no-entry --strip-all --export=__heap_base --export=__data_end -z stack-size=1024 \
+        -o count.wasm count.o
+```
+
+`wasm-ld` comes with lld, and with the Zephyr SDK (`llvm/bin`). The tree editor
+compiles leaves in the browser the same way (clang 16 in the Wasmer SDK), and
+`mage leaf <file.c>` does it from the workspace. A leaf is about 1 KiB.
+
+## Loading
+
+Upload the file into the leaves directory with the MCUmgr file system group, then ask
+for a scan with the SMP command `leaves` (9): the device loads every module of the
+directory, rebuilds its catalog and reloads the running tree. It also scans at boot.
+A module is refused (and reported, with why) if it is not a valid leaf, if its id or
+name is already used by the firmware or another module, or if the runtime is full.
+
+## Setting it up
+
+```
+CONFIG_WAMR=y
+CONFIG_WAMR_AOT=n
+CONFIG_WAMR_LIBC_BUILTIN=n
+CONFIG_ORCHARD_WASM=y
+```
+
+and, to bound the ticks, `set(WAMR_BUILD_INSTRUCTION_METERING 1)` in the application's
+`CMakeLists.txt` before `find_package(Zephyr)`. Then, in the thread that ticks the tree:
+
+```c
+#include <orchard/orchard_wasm.h>
+
+static const struct orchard_wasm_config wasm = {
+	.tree = &tree,
+	.leaves = leaves,                  /* the table given to orchard_init() */
+	.num_leaves = ARRAY_SIZE(leaves),
+	.base = &orchard_app_catalog,      /* the generated catalog */
+	.dir = "/lfs1/leaves",
+	.hw_get = hw_get,                  /* optional */
+	.hw_set = hw_set,
+};
+/* the store serves the catalog with the WebAssembly leaves */
+static const struct orchard_store_config store = {.catalog = &orchard_wasm_catalog, ...};
+
+orchard_wasm_init(&wasm);              /* after orchard_init_leaves(), lock held */
+orchard_store_init(&store);
+for (;;) {
+	orchard_wasm_poll();               /* scans asked for over SMP */
+	orchard_store_poll();
+	orchard_tick(&tree);
+}
+```
+
+| Kconfig | default | |
+|---|---|---|
+| `CONFIG_ORCHARD_WASM_MAX_LEAVES` | 4 | modules loaded at once |
+| `CONFIG_ORCHARD_WASM_HEAP_SIZE` | 32768 | the runtime's memory: about 10 KiB per module measured on 64-bit native_sim, less on a 32-bit CPU |
+| `CONFIG_ORCHARD_WASM_STACK_SIZE` | 1024 | interpreter stack of each module |
+| `CONFIG_ORCHARD_WASM_MAX_FILE` | 16384 | largest module |
+| `CONFIG_ORCHARD_WASM_CATALOG_SIZE` | 4096 | the catalog with the modules' leaves |
+| `CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT` | 100000 | per tick, with instruction metering |
+
+On the RP2040 (app/basic) the runtime adds about 90 KiB of flash and, with a 40 KiB
+heap, about 55 KiB of RAM.
+
+## Tests
+
+`tests/protocol/wasm_run.py` runs the native_sim build of `tests/protocol` with
+`wasm.conf`: it uploads the modules of `tests/data/wasm`, scans, checks the results, the
+catalog the device serves, trees using the leaves, the instruction limit, a rescan and a
+reboot. `tests/data/wasm/build.sh` rebuilds the modules.
+
+```sh
+west build -b native_sim/native/64 tests/protocol -d build/protocol-wasm -- -DEXTRA_CONF_FILE=wasm.conf
+python3 tests/protocol/wasm_run.py build/protocol-wasm
+```

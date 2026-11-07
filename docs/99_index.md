@@ -7,6 +7,8 @@
   reporting status
 - [Platforms](60_porting.md): Zephyr, POSIX (Linux, QNX), and adding a new port
 - [SMP group](65_smp.md): read the tree and its live status from a host over MCUmgr
+- [Leaves in WebAssembly](70_wasm.md): leaf types written in C, compiled to WebAssembly
+  and loaded at run time
 
 ## Examples
 

@@ -6,6 +6,7 @@ app: protocol_test
 limits:
   pool_nodes: 64
   buffer: 6144
+  params: 8
   tick_ms: 10
 
 leaves:
@@ -19,6 +20,8 @@ leaves:
     ports:
       - {name: arg, type: int, default: 0, min: 0, max: 4}
       - {name: out, dir: out, type: scalar}
+      - {name: max, type: int, default: 100, min: 0, max: 100, unit: "%"}
+      - {name: period, type: int, default: 2000, min: 40, max: 60000, unit: ms}
 
 blackboard:
   - {id: 1, name: button0, type: bool, access: ro, init: false}

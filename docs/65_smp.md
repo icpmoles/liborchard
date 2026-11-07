@@ -116,6 +116,7 @@ CBOR), and reads the blackboard values of the running tree.
 | 6 | activate (write) | `{"path", "persist"?}` | `{"gen"}`, after the tree loaded (waits up to 1 s) |
 | 7 | delete (write) | `{"path"}` | `{}` |
 | 8 | bb (read) | `{"off"}` | `{"gen", "off", "v": [...]}` |
+| 9 | leaves (read, write) | `{}` | `{"dir", "leaves": [{"file", "size", "rc", "name"?, "id"?, "msg"?}], "cat", "heap"}`; write scans first. Only with `CONFIG_ORCHARD_WASM`, see [Leaves in WebAssembly](70_wasm.md) |
 
 Tree files are uploaded and downloaded with the MCUmgr file system group. The
 application sets up the store once and lets the ticking thread run its requests:

@@ -8,6 +8,7 @@
 #ifndef ORCHARD_NODE_TYPES_H_
 #define ORCHARD_NODE_TYPES_H_
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -48,6 +49,36 @@ const struct orchard_type_desc *orchard_type_desc(uint8_t type);
 static inline int orchard_type_is_leaf(uint8_t type)
 {
 	return type == ORCHARD_LEAF || type == ORCHARD_THREADED;
+}
+
+/*
+ * Set parameter `i` of the leaf `node` (from tree->pool): a literal, or a
+ * blackboard slot if `bb`. Replaces an earlier value. -1 if the leaf has no
+ * parameter `i` or the storage is full.
+ */
+int orchard_param_put(struct orchard_tree *tree, const struct orchard_node *node, size_t i,
+		      int32_t value, bool bb);
+
+/* The stored value of parameter `i` of `node`, NULL if the tree left it to its default */
+const struct orchard_param *orchard_param_get(const struct orchard_tree *tree,
+					      const struct orchard_node *node, size_t i);
+
+/* Parameter of `leaf` called `name` (`len` bytes): its index, -1 if none */
+static inline int orchard_param_find(const struct orchard_leaf_def *leaf, const char *name,
+				     size_t len)
+{
+	for (size_t i = 0; i < leaf->num_params && i < ORCHARD_PARAMS_MAX; i++) {
+		const char *p = leaf->params[i].name;
+		size_t k = 0;
+
+		while (k < len && p[k] != '\0' && p[k] == name[k]) {
+			k++;
+		}
+		if (k == len && p[k] == '\0') {
+			return (int)i;
+		}
+	}
+	return -1;
 }
 
 #endif /* ORCHARD_NODE_TYPES_H_ */

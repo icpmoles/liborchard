@@ -102,6 +102,7 @@ struct orchard_worker {
 	/* Guarded by `sync` */
 	uint32_t job;   /**< number of the current or last run, never 0 */
 	int32_t arg;    /**< arg of the current run */
+	int32_t params[ORCHARD_PARAMS_MAX]; /**< parameters of the current run's node */
 	void *ctx;      /**< per-node context of the current run's node */
 	uint8_t out;    /**< slot + 1 of the current run's "out" entry, 0 if none */
 	uint8_t phase;  /**< idle, started, busy or done */
@@ -201,6 +202,14 @@ void orchard_deinit_leaves(struct orchard_tree *tree);
  * leaf's init hook may have set it). Call from the run function.
  */
 void *orchard_worker_ctx(struct orchard_worker *worker);
+
+/**
+ * @brief Parameter `i` of the node that started the current run, as
+ * orchard_node_param() read it when the run started. Call from the run function.
+ *
+ * @return The value, 0 if the leaf has no parameter `i`.
+ */
+int32_t orchard_worker_param(const struct orchard_worker *worker, size_t i);
 
 /**
  * @brief Whether the current run is asked to stop. Call from the run function.

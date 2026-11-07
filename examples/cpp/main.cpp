@@ -90,10 +90,10 @@ private:
 
 /* The Board is the tree's user pointer; member_leaf calls the method on it */
 constexpr orchard_leaf_def leaves[] = {
-	{"button", orchard::member_leaf<Board, &Board::button>, nullptr, nullptr},
-	{"led_on", orchard::member_leaf<Board, &Board::led_on>, nullptr, nullptr},
-	{"led_off", orchard::member_leaf<Board, &Board::led_off>, nullptr, nullptr},
-	{"led_toggle", orchard::member_leaf<Board, &Board::led_toggle>, nullptr, nullptr},
+	{"button", orchard::member_leaf<Board, &Board::button>, nullptr, nullptr, nullptr, 0},
+	{"led_on", orchard::member_leaf<Board, &Board::led_on>, nullptr, nullptr, nullptr, 0},
+	{"led_off", orchard::member_leaf<Board, &Board::led_off>, nullptr, nullptr, nullptr, 0},
+	{"led_toggle", orchard::member_leaf<Board, &Board::led_toggle>, nullptr, nullptr, nullptr, 0},
 };
 
 /*

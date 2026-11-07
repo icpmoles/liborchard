@@ -11,6 +11,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/fs/fs.h>
+#include <zephyr/sys/printk.h>
 
 #include <orchard/orchard_port.h>
 
@@ -148,8 +149,19 @@ int orchard_port_worker_start(struct orchard_worker *w)
 	orchard_port_sync_init(&w->sync);
 	tid = k_thread_create(&w->thread, w->stack, w->stack_size, worker_entry, w, NULL, NULL,
 			      w->priority, 0, K_NO_WAIT);
-	/* Shows up as the leaf name in the shell and in taskstat */
-	k_thread_name_set(tid, w->def->leaf.name);
+	/* Shows up as the leaf name in the shell and in taskstat; "fade.2" in a pool */
+#if defined(CONFIG_THREAD_NAME)
+	if (w->def->num_workers > 1U) {
+		char name[CONFIG_THREAD_MAX_NAME_LEN];
+
+		snprintk(name, sizeof(name), "%s.%u", w->def->leaf.name, (unsigned int)w->index);
+		k_thread_name_set(tid, name);
+	} else {
+		k_thread_name_set(tid, w->def->leaf.name);
+	}
+#else
+	ARG_UNUSED(tid);
+#endif
 	return 0;
 }
 

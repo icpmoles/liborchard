@@ -145,6 +145,68 @@ config ORCHARD_STORE_PATH_LEN
 
 endmenu
 
+config ORCHARD_WASM
+	bool "Leaves in WebAssembly (WAMR)"
+	depends on FILE_SYSTEM && WAMR && WAMR_INTERP
+	help
+	  Leaf types written in C, compiled to WebAssembly (wasm/orchard_leaf.h)
+	  and loaded at run time from a directory of the file system. Their
+	  models are added to the catalog the device serves. The SMP command
+	  "leaves" asks for a new scan. See orchard_wasm.h.
+
+if ORCHARD_WASM
+
+config ORCHARD_WASM_MAX_LEAVES
+	int "Most WebAssembly leaves"
+	default 4
+	help
+	  Each loaded module takes a few KiB of the runtime heap: its file,
+	  its instance with the module's memory, and an operand stack.
+
+config ORCHARD_WASM_TABLE_SIZE
+	int "Leaf table size"
+	default 16
+	help
+	  The application's own leaves plus the WebAssembly ones.
+
+config ORCHARD_WASM_MAX_FILE
+	int "Largest module file, bytes"
+	default 16384
+
+config ORCHARD_WASM_HEAP_SIZE
+	int "Runtime heap, bytes"
+	default 32768
+	help
+	  Statically reserved for the modules: their files (the classic
+	  interpreter runs the code in place), instances, memories and
+	  stacks.
+
+config ORCHARD_WASM_STACK_SIZE
+	int "Stack of each module, bytes"
+	default 1024
+	help
+	  The interpreter's operand and frame stack, and the module's
+	  instance stack size.
+
+config ORCHARD_WASM_CATALOG_SIZE
+	int "Catalog buffer, bytes"
+	default 4096
+	help
+	  Holds the generated catalog plus the WebAssembly leaves' models and
+	  docs, about 150 bytes per leaf. When it is too small the leaves are
+	  not loaded.
+
+config ORCHARD_WASM_INSTRUCTION_LIMIT
+	int "Instructions per tick of a leaf"
+	default 100000
+	help
+	  A tick that runs longer fails, so a leaf that loops cannot stop the
+	  tree. Needs WAMR built with instruction metering (set
+	  WAMR_BUILD_INSTRUCTION_METERING=1 before find_package(Zephyr)),
+	  otherwise ticks are not limited. 0: no limit.
+
+endif
+
 config ORCHARD_MCUMGR
 	bool "MCUmgr (SMP) group for tree status"
 	depends on ORCHARD && MCUMGR

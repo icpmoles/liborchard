@@ -69,7 +69,8 @@ bool orchard_node_has_arg(const struct orchard_node *node);
 
 /**
  * @brief The node as orchard_print() shows it, without status and indent:
- * "wait 100ms", "action led_on 1", "check {temp} > 40", "threaded fade 4 -> {level}".
+ * "wait 100ms", "action led_on 1", "check {temp} > 40", "threaded fade 4 -> {level}",
+ * "threaded fade 4 max=60 period={fade_ms}" (leaf parameters the tree set).
  *
  * @return Length written, truncated to fit `cap` (always NUL-terminated if cap > 0).
  */

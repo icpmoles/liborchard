@@ -4,8 +4,16 @@
 # file system hook and commands 0 to 8, driven over a pseudo terminal by run.py.
 
 cmake_minimum_required(VERSION 3.20.0)
+# With wasm.conf: limit the instructions of a WebAssembly leaf's tick (CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT)
+set(WAMR_BUILD_INSTRUCTION_METERING 1)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(orchard_protocol)
+
+# native_sim/native/64 builds WAMR against the host's C library, which hides
+# strtok_r and friends in strict C mode
+if(TARGET wamr AND CONFIG_EXTERNAL_LIBC)
+  target_compile_definitions(wamr PRIVATE _GNU_SOURCE)
+endif()
 
 target_sources(app PRIVATE src/main.c)
 orchard_catalog(catalog.yaml)

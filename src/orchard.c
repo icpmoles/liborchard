@@ -24,6 +24,107 @@ void orchard_init(struct orchard_tree *tree, struct orchard_node *pool, size_t p
 	tree->now_ms = now_ms;
 }
 
+void orchard_set_params(struct orchard_tree *tree, struct orchard_param *params, size_t n)
+{
+	tree->params = params;
+	tree->params_size = (params != NULL) ? n : 0U;
+	tree->num_params = 0;
+}
+
+/* Position of (node, index) in the sorted storage, or where it would go */
+static size_t param_pos(const struct orchard_tree *tree, uint16_t node, uint8_t index, bool *found)
+{
+	uint32_t key = ((uint32_t)node << 8) | index;
+	size_t lo = 0;
+	size_t hi = tree->num_params;
+
+	while (lo < hi) {
+		size_t mid = lo + (hi - lo) / 2U;
+		const struct orchard_param *p = &tree->params[mid];
+		uint32_t k = ((uint32_t)p->node << 8) | p->index;
+
+		if (k == key) {
+			*found = true;
+			return mid;
+		}
+		if (k < key) {
+			lo = mid + 1U;
+		} else {
+			hi = mid;
+		}
+	}
+	*found = false;
+	return lo;
+}
+
+int orchard_param_put(struct orchard_tree *tree, const struct orchard_node *node, size_t i,
+		      int32_t value, bool bb)
+{
+	size_t idx = (size_t)(node - tree->pool);
+	struct orchard_param *p;
+	bool found;
+	size_t pos;
+
+	if (i >= node->leaf->num_params || idx > UINT16_MAX) {
+		return -1;
+	}
+	pos = param_pos(tree, (uint16_t)idx, (uint8_t)i, &found);
+	if (!found) {
+		if (tree->num_params >= tree->params_size) {
+			return -1;
+		}
+		memmove(&tree->params[pos + 1U], &tree->params[pos],
+			(tree->num_params - pos) * sizeof(tree->params[0]));
+		tree->num_params++;
+	}
+	p = &tree->params[pos];
+	p->value = value;
+	p->node = (uint16_t)idx;
+	p->index = (uint8_t)i;
+	p->bb = bb ? 1U : 0U;
+	return 0;
+}
+
+const struct orchard_param *orchard_param_get(const struct orchard_tree *tree,
+					      const struct orchard_node *node, size_t i)
+{
+	size_t idx = (size_t)(node - tree->pool);
+	bool found;
+	size_t pos;
+
+	if (tree->num_params == 0U || idx > UINT16_MAX || i > UINT8_MAX) {
+		return NULL;
+	}
+	pos = param_pos(tree, (uint16_t)idx, (uint8_t)i, &found);
+	return found ? &tree->params[pos] : NULL;
+}
+
+int32_t orchard_node_param(const struct orchard_tree *tree, const struct orchard_node *node,
+			   size_t i)
+{
+	const struct orchard_param *p;
+
+	if (node == NULL || !orchard_type_is_leaf(node->type) || i >= node->leaf->num_params ||
+	    i >= ORCHARD_PARAMS_MAX) {
+		return 0;
+	}
+	p = orchard_param_get(tree, node, i);
+	if (p == NULL) {
+		return node->leaf->params[i].def;
+	}
+#if ORCHARD_BLACKBOARD
+	if (p->bb != 0U && tree->bb != NULL) {
+		return orchard_bb_get_int(tree->bb, p->value);
+	}
+#endif
+	return p->value;
+}
+
+int32_t orchard_leaf_param(const struct orchard_tree *tree, size_t i)
+{
+	return orchard_node_param(tree, tree->leaf_node, i);
+}
+
 static void deinit_nodes(struct orchard_tree *tree, size_t end)
 {
 	/* Reverse order, as a rollback undoes what succeeded */
@@ -50,7 +151,9 @@ int orchard_init_nodes(struct orchard_tree *tree, const char **err_name)
 			continue;
 		}
 		node->ctx = NULL;
+		tree->leaf_node = node;
 		rc = node->leaf->init(tree->user, orchard_node_arg(tree, node), &node->ctx);
+		tree->leaf_node = NULL;
 		if (rc != 0) {
 			deinit_nodes(tree, i);
 			if (err_name != NULL) {
@@ -69,6 +172,7 @@ void orchard_clear(struct orchard_tree *tree)
 	orchard_halt(tree);
 	deinit_nodes(tree, tree->used);
 	tree->used = 0;
+	tree->num_params = 0;
 	tree->root = NULL;
 	tree->ticks = 0;
 	tree->gen++;
@@ -418,7 +522,9 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 			tree->bb->out = node->slot;
 		}
 #endif
+		tree->leaf_node = node;
 		s = node->leaf->fn(tree->user, orchard_node_arg(tree, node), &node->state);
+		tree->leaf_node = NULL;
 #if ORCHARD_BLACKBOARD
 		if (tree->bb != NULL) {
 			tree->bb->out = 0;

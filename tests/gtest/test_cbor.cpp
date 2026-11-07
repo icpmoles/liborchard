@@ -148,14 +148,14 @@ orchard_status succeed(void *, int32_t, uint32_t *) { return ORCHARD_SUCCESS; }
 orchard_worker fade_worker{};
 
 const orchard_thread_def threaded[] = {
-	{{"fade", nullptr, nullptr, nullptr}, fade_run, nullptr, &fade_worker, 1},
+	{{"fade", nullptr, nullptr, nullptr, nullptr, 0}, fade_run, nullptr, &fade_worker, 1},
 };
 
 /* A worker serves one tree: a second tree needs its own */
 orchard_worker fade_worker2{};
 
 const orchard_thread_def threaded2[] = {
-	{{"fade", nullptr, nullptr, nullptr}, fade_run, nullptr, &fade_worker2, 1},
+	{{"fade", nullptr, nullptr, nullptr, nullptr, 0}, fade_run, nullptr, &fade_worker2, 1},
 };
 
 orchard_bb_entry entry(const char *name, uint8_t type)
@@ -658,7 +658,7 @@ TEST_F(CborTest, NestingLimit)
 
 TEST_F(CborTest, InitHookFailureEmptiesTheTree)
 {
-	const orchard_leaf_def refusing[] = {{"led_on", succeed, refuse_init, nullptr}};
+	const orchard_leaf_def refusing[] = {{"led_on", succeed, refuse_init, nullptr, nullptr, 0}};
 
 	orchard_deinit_leaves(&tree);
 	orchard_init(&tree, pool, pool_size, refusing, 1, &io, clock_ms);
@@ -690,6 +690,197 @@ TEST_F(CborTest, SurvivesDamagedBodies)
 			}
 		}
 	}
+}
+
+/* ---- leaf parameters: in ports after the arg, by name */
+
+const orchard_param_def glow_params[] = {{"max", 100}, {"period", 2000}};
+
+const orchard_leaf_def glow_leaves[] = {
+	ORCHARD_LEAF_PARAMS("glow", succeed, nullptr, nullptr, glow_params),
+};
+
+/* A catalog document with only a leaf list (body key 5) */
+Bytes catalog_of(const C &leaf_list)
+{
+	Bytes body = M({{I(5), leaf_list}}).b;
+	Bytes doc{0xD9, 0xD9, 0xF7};
+	Bytes h = M({{I(0), I(1)},
+		     {I(1), I(1)},
+		     {I(2), A({A({I(static_cast<int64_t>(body.size())),
+				   I(orchard_crc32(0, body.data(), body.size()))})})}})
+			  .b;
+
+	doc.insert(doc.end(), h.begin(), h.end());
+	doc.insert(doc.end(), body.begin(), body.end());
+	return doc;
+}
+
+C port(const char *name, int dir, int type, const C &cons)
+{
+	return A({T(name), I(dir), I(type), I(3), cons});
+}
+
+C port(const char *name, int dir, int type) { return A({T(name), I(dir), I(type), I(3)}); }
+
+/* glow: arg, max (default 100), period (required) */
+C glow_model(std::initializer_list<C> ports) { return A({A({I(1), T("glow"), I(0), A(ports)})}); }
+
+C glow_ok()
+{
+	return glow_model({port("arg", 0, 0, M({{I(0), I(0)}})), port("max", 0, 0, M({{I(0), I(100)}})),
+			   port("period", 0, 0)});
+}
+
+class CborParamTest : public ::testing::Test {
+protected:
+	void SetUp() override
+	{
+		orchard_demand_init(&sampler, 100);
+		entries[0] = entry("level", ORCHARD_BB_TYPE_INT);
+		entries[0].value.i = 9;
+		entries[1] = entry("sampler", ORCHARD_BB_TYPE_DEMAND);
+		entries[1].value.p = &sampler;
+		orchard_bb_init(&bb, entries, 2);
+		orchard_init(&tree, pool, 16, glow_leaves, 1, nullptr, clock_ms);
+		orchard_set_blackboard(&tree, &bb);
+		orchard_set_params(&tree, storage, 4);
+		use(glow_ok());
+	}
+
+	void TearDown() override
+	{
+		orchard_clear(&tree);
+		orchard_demand_shutdown(&sampler);
+	}
+
+	void use(const C &leaf_list)
+	{
+		catalog_doc = catalog_of(leaf_list);
+		catalog = {catalog_doc.data(), catalog_doc.size()};
+		opts.catalog = &catalog;
+	}
+
+	/* A sequence of glow nodes with these arguments; entries level and sampler */
+	int load(std::initializer_list<C> args)
+	{
+		std::vector<C> nodes{A({SEQ, I(static_cast<int>(args.size()))})};
+		C list;
+
+		for (const C &a : args) {
+			nodes.push_back(A({-1, I(0), a}));
+		}
+		head(list.b, 4, nodes.size());
+		for (const C &n : nodes) {
+			list.b.insert(list.b.end(), n.b.begin(), n.b.end());
+		}
+		body = A({A({A({I(0), T("level"), I(0)}), A({I(0), T("sampler"), I(4)})}),
+			  A({T("glow")}), A({A({A({}), list})})})
+			       .b;
+		return orchard_load_cbor(&tree, body.data(), body.size(), &opts, &lerr);
+	}
+
+	int check() { return orchard_catalog_check(&catalog, &tree, &lerr); }
+
+	orchard_demand sampler;
+	orchard_bb_entry entries[2];
+	orchard_blackboard bb;
+	orchard_node pool[16];
+	orchard_param storage[4];
+	orchard_tree tree;
+	Bytes catalog_doc;
+	orchard_catalog catalog;
+	orchard_cbor_opts opts{};
+	orchard_load_error lerr;
+	Bytes body;
+};
+
+TEST_F(CborParamTest, LoadsLiteralsReferencesAndDefaults)
+{
+	ASSERT_EQ(check(), ORCHARD_RC_OK) << lerr.msg;
+	ASSERT_EQ(load({M({{I(0), I(1)}, {I(2), I(500)}}),
+			M({{I(2), I(7)}, {I(1), bbref(0)}, {I(0), I(2)}})}),
+		  ORCHARD_RC_OK)
+		<< (lerr.msg ? lerr.msg : "");
+	EXPECT_EQ(tree.num_params, 3u);
+	EXPECT_EQ(pool[1].arg, 1);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 0), 100); /* default */
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 1), 500);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[2], 0), 9); /* level */
+	EXPECT_EQ(orchard_node_param(&tree, &pool[2], 1), 7);
+	orchard_bb_set_int(&bb, 0, 11);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[2], 0), 11);
+}
+
+TEST_F(CborParamTest, BindingRules)
+{
+	/* period has no default */
+	EXPECT_EQ(load({M({{I(0), I(1)}})}), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(lerr.msg, "required port not bound");
+	EXPECT_EQ(lerr.port, 2);
+	EXPECT_EQ(load({M({{I(2), F(1.5f)}})}), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(load({M({{I(2), bbref(1)}})}), ORCHARD_RC_TYPE_MISMATCH);
+	EXPECT_EQ(load({M({{I(2), B(true)}})}), ORCHARD_RC_OK) << lerr.msg;
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 1), 1);
+}
+
+TEST_F(CborParamTest, TooManyLeavesTheRunningTree)
+{
+	orchard_set_params(&tree, storage, 2);
+	ASSERT_EQ(load({M({{I(1), I(5)}, {I(2), I(6)}})}), ORCHARD_RC_OK);
+	EXPECT_EQ(load({M({{I(2), I(1)}}), M({{I(2), I(2)}}), M({{I(2), I(3)}})}),
+		  ORCHARD_RC_TOO_LARGE);
+	EXPECT_STREQ(lerr.msg, "more leaf parameters than the parameter storage");
+	/* Refused in the check pass: the first tree is still there */
+	ASSERT_NE(tree.root, nullptr);
+	EXPECT_EQ(orchard_node_count(&tree), 2u);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 0), 5);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 1), 6);
+}
+
+TEST_F(CborParamTest, ParametersAreMatchedByName)
+{
+	/* Another order than the leaf table: loads, but the catalog check flags it */
+	use(glow_model({port("arg", 0, 0, M({{I(0), I(0)}})), port("period", 0, 0),
+			port("out", 1, 5), port("max", 0, 0, M({{I(0), I(100)}}))}));
+	EXPECT_EQ(check(), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(lerr.msg, "leaf parameters differ from the leaf table");
+	ASSERT_EQ(load({M({{I(1), I(300)}, {I(3), I(4)}})}), ORCHARD_RC_OK) << lerr.msg;
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 0), 4);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 1), 300);
+
+	/* A parameter the leaf does not have */
+	use(glow_model({port("arg", 0, 0), port("max", 0, 0), port("min", 0, 0)}));
+	EXPECT_EQ(load({M({{I(0), I(1)}, {I(1), I(1)}, {I(2), I(1)}})}), ORCHARD_RC_UNKNOWN_LEAF);
+	EXPECT_STREQ(lerr.msg, "leaf parameter not in the leaf table");
+	EXPECT_EQ(check(), ORCHARD_RC_BAD_ARGUMENT);
+}
+
+TEST_F(CborParamTest, CatalogCheck)
+{
+	/* Default differs from the leaf table's */
+	use(glow_model({port("arg", 0, 0), port("max", 0, 0, M({{I(0), I(50)}})), port("period", 0, 0)}));
+	EXPECT_EQ(check(), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(lerr.msg, "parameter default differs from the leaf table");
+	/* Missing in the catalog */
+	use(glow_model({port("arg", 0, 0), port("max", 0, 0)}));
+	EXPECT_EQ(check(), ORCHARD_RC_BAD_ARGUMENT);
+	/* Float parameters do not fit the runtime */
+	use(glow_model({port("arg", 0, 0), port("max", 0, 1), port("period", 0, 0)}));
+	EXPECT_EQ(check(), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(load({M({{I(0), I(1)}})}), ORCHARD_RC_UNKNOWN_LEAF);
+	/* Two out ports neither */
+	use(glow_model({port("arg", 0, 0), port("a", 1, 5), port("b", 1, 5)}));
+	EXPECT_EQ(check(), ORCHARD_RC_BAD_ARGUMENT);
+}
+
+TEST_F(CborParamTest, LeavesOutsideTheCatalogHaveNone)
+{
+	opts.catalog = nullptr;
+	EXPECT_EQ(load({M({{I(2), I(1)}})}), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(lerr.msg, "unknown port index");
+	EXPECT_EQ(load({M({{I(0), I(3)}})}), ORCHARD_RC_OK) << lerr.msg;
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 1), 2000);
 }
 
 #else /* !(ORCHARD_BLACKBOARD && ORCHARD_DEMAND) */

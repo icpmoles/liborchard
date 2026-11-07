@@ -64,7 +64,8 @@ static struct orchard_worker *worker_of(const struct orchard_node *node)
 }
 
 /* Start the node's run on `w` if it is idle; with its lock held */
-static bool start_locked(struct orchard_worker *w, struct orchard_node *node, int32_t arg)
+static bool start_locked(struct orchard_worker *w, const struct orchard_tree *tree,
+			 struct orchard_node *node, int32_t arg)
 {
 	uint32_t count = w->job >> INDEX_BITS;
 
@@ -74,6 +75,10 @@ static bool start_locked(struct orchard_worker *w, struct orchard_node *node, in
 	count = (count >= (UINT32_MAX >> INDEX_BITS)) ? 1U : count + 1U;
 	w->job = (count << INDEX_BITS) | w->index;
 	w->arg = arg;
+	/* Read now, in the ticking thread, like the arg */
+	for (size_t i = 0; i < ORCHARD_PARAMS_MAX; i++) {
+		w->params[i] = orchard_node_param(tree, node, i);
+	}
 	w->ctx = node->ctx;
 	w->out = node->slot;
 	w->stop = false;
@@ -119,7 +124,6 @@ static enum orchard_status worker_tick(struct orchard_tree *tree, struct orchard
 	struct orchard_worker *w = worker_of(node);
 	bool ready = false;
 
-	(void)tree;
 	if (w != NULL) {
 		enum orchard_status s = ORCHARD_RUNNING;
 		bool ours;
@@ -147,7 +151,7 @@ static enum orchard_status worker_tick(struct orchard_tree *tree, struct orchard
 		}
 		ready = true;
 		orchard_port_sync_lock(&c->sync);
-		started = start_locked(c, node, arg);
+		started = start_locked(c, tree, node, arg);
 		orchard_port_sync_unlock(&c->sync);
 		if (started) {
 			return ORCHARD_RUNNING;
@@ -270,6 +274,12 @@ void orchard_deinit_leaves(struct orchard_tree *tree)
 		}
 	}
 	tree->threads = NULL;
+}
+
+int32_t orchard_worker_param(const struct orchard_worker *worker, size_t i)
+{
+	/* Written before the run started, constant while it runs */
+	return (i < ORCHARD_PARAMS_MAX) ? worker->params[i] : 0;
 }
 
 void *orchard_worker_ctx(struct orchard_worker *worker)

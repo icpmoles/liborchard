@@ -8,6 +8,6 @@
 
 inline orchard_status ok_leaf(void *, int32_t, uint32_t *) { return ORCHARD_SUCCESS; }
 
-constexpr orchard_leaf_def leaves[] = {{"ok", ok_leaf, nullptr, nullptr}};
+constexpr orchard_leaf_def leaves[] = {{"ok", ok_leaf, nullptr, nullptr, nullptr, 0}};
 
 using namespace orchard;

@@ -241,6 +241,38 @@ struct orchard_node *orchard_new_threaded(struct orchard_builder *b, const char 
 	return new_leaf(b, name, arg, ORCHARD_THREADED, 0);
 }
 
+/* Store parameter `param` of a leaf node, a literal or a slot */
+static struct orchard_node *put_param(struct orchard_builder *b, struct orchard_node *node,
+				      const char *param, int32_t value, bool bb)
+{
+	int i;
+
+	if (node == NULL) {
+		return NULL;
+	}
+	if (!orchard_type_is_leaf(node->type)) {
+		return fail(b, "only leaves have parameters");
+	}
+	i = (param != NULL) ? orchard_param_find(node->leaf, param, strlen(param)) : -1;
+	if (i < 0) {
+		b->err_name = param;
+		return fail(b, "leaf has no such parameter");
+	}
+	if (orchard_param_put(b->tree, node, (size_t)i, value, bb) != 0) {
+		return fail(b, "more leaf parameters than the parameter storage");
+	}
+	return node;
+}
+
+struct orchard_node *orchard_with_param(struct orchard_builder *b, struct orchard_node *node,
+					const char *param, int32_t value)
+{
+	if (b->err != NULL) {
+		return NULL;
+	}
+	return put_param(b, node, param, value, false);
+}
+
 #if ORCHARD_BLACKBOARD
 /* Slot of the blackboard entry `name` that tree files may use, or -1 with the error set */
 static int find_entry(struct orchard_builder *b, const char *name)
@@ -316,6 +348,21 @@ struct orchard_node *orchard_bind(struct orchard_builder *b, struct orchard_node
 	node->arg = slot;
 	node->flags |= ORCHARD_FLAG_ARG_BB;
 	return node;
+}
+
+struct orchard_node *orchard_bind_param(struct orchard_builder *b, struct orchard_node *node,
+					const char *param, const char *name)
+{
+	int slot;
+
+	if (node == NULL || b->err != NULL) {
+		return NULL;
+	}
+	slot = find_entry(b, name);
+	if (slot < 0) {
+		return NULL;
+	}
+	return put_param(b, node, param, slot, true);
 }
 
 struct orchard_node *orchard_bind_out(struct orchard_builder *b, struct orchard_node *node,

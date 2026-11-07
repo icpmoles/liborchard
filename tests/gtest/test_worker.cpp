@@ -53,7 +53,7 @@ protected:
 
 	void start(size_t num_workers)
 	{
-		def = {{"spin", nullptr, nullptr, nullptr}, spin, nullptr, workers, num_workers};
+		def = {{"spin", nullptr, nullptr, nullptr, nullptr, 0}, spin, nullptr, workers, num_workers};
 		ASSERT_EQ(orchard_init_leaves(&tree, &def, 1), 0);
 	}
 
@@ -138,7 +138,7 @@ TEST_F(WorkerTest, HaltStopsEveryRunOfThePool)
 
 TEST_F(WorkerTest, TooManyWorkers)
 {
-	def = {{"spin", nullptr, nullptr, nullptr}, spin, nullptr, workers, ORCHARD_WORKERS_MAX + 1};
+	def = {{"spin", nullptr, nullptr, nullptr, nullptr, 0}, spin, nullptr, workers, ORCHARD_WORKERS_MAX + 1};
 	EXPECT_EQ(orchard_init_leaves(&tree, &def, 1), -EINVAL);
 }
 

@@ -20,6 +20,10 @@ if(CONFIG_ORCHARD)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_DEMAND ${ORCHARD_DIR}/src/orchard_demand.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_MCUMGR ${ORCHARD_DIR}/src/orchard_mgmt.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_STORE ${ORCHARD_DIR}/src/orchard_store.c)
+  zephyr_library_sources_ifdef(CONFIG_ORCHARD_WASM
+    ${ORCHARD_DIR}/src/orchard_wasm.c
+    ${ORCHARD_DIR}/src/orchard_wasm_catalog.c
+  )
 
   # orchard_catalog(<description.yaml>): generate the application's catalog
   # (protocol §4.8) from the description, the devicetree and Kconfig. Adds
