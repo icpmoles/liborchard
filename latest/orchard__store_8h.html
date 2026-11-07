@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>include/orchard/orchard_store.h file | liborchard Small behavior tree runtime for Zephyr and POSIX</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="m-dark+documentation.compiled.css" />
+  <link rel="stylesheet" href="mcss-figures.css" />
+  <link rel="icon" href="favicon.ico" type="image/vnd.microsoft.icon" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#22272e" />
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="index.html" id="m-navbar-brand" class="m-col-t-8 m-col-m-none m-left-m"><img src="orchard_hero.png" alt="" />liborchard <span class="m-thin">Small behavior tree runtime for Zephyr and POSIX</span></a>
+      <div class="m-col-t-4 m-hide-m m-text-right m-nopadr">
+        <a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+          <path id="m-doc-search-icon-path" d="m6 0c-3.31 0-6 2.69-6 6 0 3.31 2.69 6 6 6 1.49 0 2.85-0.541 3.89-1.44-0.0164 0.338 0.147 0.759 0.5 1.15l3.22 3.79c0.552 0.614 1.45 0.665 2 0.115 0.55-0.55 0.499-1.45-0.115-2l-3.79-3.22c-0.392-0.353-0.812-0.515-1.15-0.5 0.895-1.05 1.44-2.41 1.44-3.89 0-3.31-2.69-6-6-6zm0 1.56a4.44 4.44 0 0 1 4.44 4.44 4.44 4.44 0 0 1-4.44 4.44 4.44 4.44 0 0 1-4.44-4.44 4.44 4.44 0 0 1 4.44-4.44z"/>
+        </svg></a>
+        <a id="m-navbar-show" href="#navigation" title="Show navigation"></a>
+        <a id="m-navbar-hide" href="#" title="Hide navigation"></a>
+      </div>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
+            <li>
+              <a href="md_examples_2zephyr_2README.html">Examples</a>
+              <ol>
+                <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
+                <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
+                <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
+                <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
+              </ol>
+            </li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="5">
+            <li><a href="pages.html">Pages</a></li>
+            <li><a href="files.html">Files</a></li>
+            <li><a href="annotated.html">Classes</a></li>
+            <li><a href="orchard.pdf">PDF</a></li>
+            <li class="m-show-m"><a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+              <use href="#m-doc-search-icon-path" />
+            </svg></a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main><article>
+  <div class="m-container m-container-inflatable">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <h1>
+          <span class="m-breadcrumb"><a href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a>/</span><span class="m-breadcrumb"><a href="dir_2483cdfc56be78aad704012058275f58.html">orchard</a>/</span>orchard_store.h <span class="m-thin">file</span>
+        </h1>
+        <p>Tree files, activation and boot fallback (Zephyr only).</p>
+        <nav class="m-block m-default">
+          <h3>Contents</h3>
+          <ul>
+            <li>
+              Reference
+              <ul>
+                <li><a href="#nested-classes">Classes</a></li>
+                <li><a href="#enum-members">Enums</a></li>
+                <li><a href="#func-members">Functions</a></li>
+                <li><a href="#define-members">Defines</a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+<p>Needs CONFIG_ORCHARD_STORE. Implements the storage part of the orchard device protocol (§7.9):</p><pre class="m-code">&lt;dir&gt;/state.cbor      {&quot;active&quot;: path, &quot;good&quot;: path}, written by the device only
+&lt;dir&gt;/trees/NAME.obt  tree documents, uploaded with the MCUmgr file system group</pre><p>At boot the store loads <code>active</code>; if that fails, <code>good</code>; if that fails too, the fallback JSON tree. Every successful load becomes <code>good</code>. Activations and reloads are requested from any thread and run in the ticking thread, between two ticks, when it calls <a href="#ac0e9dbfd73e7c437b8fd71d2832161ec" class="m-doc">orchard_<wbr />store_<wbr />poll()</a>.</p><p>With CONFIG_MCUMGR_GRP_FS_FILE_ACCESS_HOOK, the store refuses SMP writes to the state file and to the documents that are active, running or last good, so a host downloading the running file gets what runs. JSON trees are not protected: they are edited in place and reloaded.</p>
+        <section id="nested-classes">
+          <h2><a href="#nested-classes">Classes</a></h2>
+          <dl class="m-doc">
+            <dt>
+              struct <a href="structorchard__store__config.html" class="m-doc">orchard_store_config</a>
+            </dt>
+            <dd>What the store works with. Must outlive the store.</dd>
+            <dt>
+              struct <a href="structorchard__store__result.html" class="m-doc">orchard_store_result</a>
+            </dt>
+            <dd>Outcome of a load, as reported in <code>info.last</code>.</dd>
+            <dt>
+              struct <a href="structorchard__store__status.html" class="m-doc">orchard_store_status</a>
+            </dt>
+            <dd>State of the store, copied by <a href="orchard__store_8h.html#a56c22a13583fd23dc623114b0bd85483" class="m-doc">orchard_<wbr />store_<wbr />status()</a>.</dd>
+          </dl>
+        </section>
+        <section id="enum-members">
+          <h2><a href="#enum-members">Enums</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">enum <a href="#a5bf8c08e5218b3b4b73c736173edf046" class="m-doc">orchard_tree_format</a> { </span><span class="m-doc-wrap"><a href="#a5bf8c08e5218b3b4b73c736173edf046a326082b16f10eaff5eabfcf7fe83ac86" class="m-doc">ORCHARD_FMT_CBOR</a> = 0,
+              <a href="#a5bf8c08e5218b3b4b73c736173edf046a4024d36ec4cad76ffcf1c6d42ddabe9f" class="m-doc">ORCHARD_FMT_JSON</a> = 1 }</span>
+            </dt>
+            <dd>Tree formats (catalog limit 10, <code>fmt</code> in the SMP responses).</dd>
+          </dl>
+        </section>
+        <section id="func-members">
+          <h2><a href="#func-members">Functions</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#aedf34b5058f11d45e1149fedebec7390" class="m-doc">orchard_store_init</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__store__config.html" class="m-doc">orchard_<wbr />store_<wbr />config</a>* cfg) -&gt; int</span>
+            </dt>
+            <dd>Set up the store and ask for the boot load.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#ac0e9dbfd73e7c437b8fd71d2832161ec" class="m-doc">orchard_store_poll</a>(</span><span class="m-doc-wrap">void) -&gt; bool</span>
+            </dt>
+            <dd>Run a pending activation or reload. Call from the ticking thread, with the tree lock held, before ticking.</dd>
+            <dt id="a9e090be02f034752a7c43e3d205f7826">
+              <span class="m-doc-wrap-bumper">void <a href="#a9e090be02f034752a7c43e3d205f7826" class="m-doc-self">orchard_store_reload</a>(</span><span class="m-doc-wrap">void)</span>
+            </dt>
+            <dd>Ask for a reload of the running tree (the boot sequence if none).</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a24b5e1fd5b0e9d896e1a51be1e496cd8" class="m-doc">orchard_store_activate</a>(</span><span class="m-doc-wrap">const char* path,
+              bool persist,
+              k_timeout_t timeout,
+              struct <a href="structorchard__store__result.html" class="m-doc">orchard_<wbr />store_<wbr />result</a>* res) -&gt; int</span>
+            </dt>
+            <dd>Load a tree file and make it the running tree (SMP activate).</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a67db27391c0350b4c4d7f4aa72f4fb83" class="m-doc">orchard_store_delete</a>(</span><span class="m-doc-wrap">const char* path) -&gt; int</span>
+            </dt>
+            <dd>Delete a tree document from the tree directory.</dd>
+            <dt id="a56c22a13583fd23dc623114b0bd85483">
+              <span class="m-doc-wrap-bumper">void <a href="#a56c22a13583fd23dc623114b0bd85483" class="m-doc-self">orchard_store_status</a>(</span><span class="m-doc-wrap">struct orchard_store_status* st)</span>
+            </dt>
+            <dd>Copy the store&#x27;s state.</dd>
+            <dt id="a0bb88981ad2519a32f6944ac3d13519e">
+              <span class="m-doc-wrap-bumper">auto <a href="#a0bb88981ad2519a32f6944ac3d13519e" class="m-doc-self">orchard_store_flags</a>(</span><span class="m-doc-wrap">const char* path) -&gt; uint8_t</span>
+            </dt>
+            <dd>ORCHARD_ST_ACTIVE, _RUNNING and _GOOD bits of a path.</dd>
+            <dt id="a833829152b84fd2aebfb6d380e93e143">
+              <span class="m-doc-wrap-bumper">auto <a href="#a833829152b84fd2aebfb6d380e93e143" class="m-doc-self">orchard_store_trees_dir</a>(</span><span class="m-doc-wrap">void) -&gt; const char*</span>
+            </dt>
+            <dd>The tree directory, <code>dir</code>/trees.</dd>
+            <dt id="a1a785ea6ae60499f0fa19e61b56613b1">
+              <span class="m-doc-wrap-bumper">auto <a href="#a1a785ea6ae60499f0fa19e61b56613b1" class="m-doc-self">orchard_store_fallback</a>(</span><span class="m-doc-wrap">void) -&gt; const char*</span>
+            </dt>
+            <dd>The fallback JSON tree, NULL if none.</dd>
+            <dt id="a145d6f54a9928f46a517d68cdc8f01de">
+              <span class="m-doc-wrap-bumper">auto <a href="#a145d6f54a9928f46a517d68cdc8f01de" class="m-doc-self">orchard_store_config</a>(</span><span class="m-doc-wrap">void) -&gt; const struct orchard_store_config*</span>
+            </dt>
+            <dd>The configuration given to <a href="#aedf34b5058f11d45e1149fedebec7390" class="m-doc">orchard_<wbr />store_<wbr />init()</a>, NULL before.</dd>
+          </dl>
+        </section>
+        <section id="define-members">
+          <h2><a href="#define-members">Defines</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a26fbf8e877a3a975ff3ac83875e45485" class="m-doc">ORCHARD_STORE_PATH_LEN</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a113f1f7d1e0bf100743329d0f3507fec" class="m-doc">ORCHARD_ST_ACTIVE</a></span>
+            </dt>
+            <dd>Bits of <a href="#a0bb88981ad2519a32f6944ac3d13519e" class="m-doc">orchard_<wbr />store_<wbr />flags()</a>, <code>st</code> of the trees command.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a25de1800f9ba5364b7fa6f33f56bcca6" class="m-doc">ORCHARD_ST_RUNNING</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a38ac5b395d8a8bfcee533b376554a1eb" class="m-doc">ORCHARD_ST_GOOD</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a3f64fc292bdeb18ee6dcf76e90521336" class="m-doc">ORCHARD_ST_INVALID</a></span>
+            </dt>
+            <dd></dd>
+          </dl>
+        </section>
+        <section>
+          <h2>Enum documentation</h2>
+          <section class="m-doc-details" id="a5bf8c08e5218b3b4b73c736173edf046"><div>
+            <h3>
+              enum <a href="#a5bf8c08e5218b3b4b73c736173edf046" class="m-doc-self">orchard_tree_format</a>
+            </h3>
+            <p>Tree formats (catalog limit 10, <code>fmt</code> in the SMP responses).</p>
+            <table class="m-table m-fullwidth m-flat m-doc">
+              <thead><tr><th style="width: 1%">Enumerators</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><a href="#a5bf8c08e5218b3b4b73c736173edf046a326082b16f10eaff5eabfcf7fe83ac86" class="m-doc-self" id="a5bf8c08e5218b3b4b73c736173edf046a326082b16f10eaff5eabfcf7fe83ac86">ORCHARD_FMT_CBOR</a></td>
+                  <td>
+<p>tree document, format version 1</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a5bf8c08e5218b3b4b73c736173edf046a4024d36ec4cad76ffcf1c6d42ddabe9f" class="m-doc-self" id="a5bf8c08e5218b3b4b73c736173edf046a4024d36ec4cad76ffcf1c6d42ddabe9f">ORCHARD_FMT_JSON</a></td>
+                  <td>
+<p>legacy JSON tree</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div></section>
+        </section>
+        <section>
+          <h2>Function documentation</h2>
+          <section class="m-doc-details" id="aedf34b5058f11d45e1149fedebec7390"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#aedf34b5058f11d45e1149fedebec7390" class="m-doc-self">orchard_store_init</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__store__config.html" class="m-doc">orchard_<wbr />store_<wbr />config</a>* cfg)</span></span>
+            </h3>
+            <p>Set up the store and ask for the boot load.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Returns</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">0</td>
+                  <td>Success.</td>
+                </tr>
+                <tr>
+                  <td>-EINVAL</td>
+                  <td>A path in <code>cfg</code> is too long.</td>
+                </tr>
+              </tbody>
+            </table>
+<p>Creates <code>dir</code> and <code>dir</code>/trees if needed and reads the state file. The first <a href="#ac0e9dbfd73e7c437b8fd71d2832161ec" class="m-doc">orchard_<wbr />store_<wbr />poll()</a> loads the boot tree.</p>
+          </div></section>
+          <section class="m-doc-details" id="ac0e9dbfd73e7c437b8fd71d2832161ec"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">bool </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ac0e9dbfd73e7c437b8fd71d2832161ec" class="m-doc-self">orchard_store_poll</a>(</span><span class="m-doc-wrap">void)</span></span>
+            </h3>
+            <p>Run a pending activation or reload. Call from the ticking thread, with the tree lock held, before ticking.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>true if a tree was loaded or refused.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a24b5e1fd5b0e9d896e1a51be1e496cd8"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a24b5e1fd5b0e9d896e1a51be1e496cd8" class="m-doc-self">orchard_store_activate</a>(</span><span class="m-doc-wrap">const char* path,
+              bool persist,
+              k_timeout_t timeout,
+              struct <a href="structorchard__store__result.html" class="m-doc">orchard_<wbr />store_<wbr />result</a>* res)</span></span>
+            </h3>
+            <p>Load a tree file and make it the running tree (SMP activate).</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">path</td>
+                  <td>Tree document or JSON tree.</td>
+                </tr>
+                <tr>
+                  <td>persist</td>
+                  <td>Also make it the tree loaded at boot.</td>
+                </tr>
+                <tr>
+                  <td>timeout</td>
+                  <td>How long to wait for the load.</td>
+                </tr>
+                <tr>
+                  <td>res</td>
+                  <td>Outcome, may be NULL.</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>ORCHARD_RC_OK, ORCHARD_RC_BUSY if another request is pending, ORCHARD_RC_IN_PROGRESS on timeout (the outcome then shows in <a href="#a56c22a13583fd23dc623114b0bd85483" class="m-doc">orchard_<wbr />store_<wbr />status()</a>), or the load&#x27;s error.</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>Not from the ticking thread: it waits for <a href="#ac0e9dbfd73e7c437b8fd71d2832161ec" class="m-doc">orchard_<wbr />store_<wbr />poll()</a>.</p>
+          </div></section>
+          <section class="m-doc-details" id="a67db27391c0350b4c4d7f4aa72f4fb83"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a67db27391c0350b4c4d7f4aa72f4fb83" class="m-doc-self">orchard_store_delete</a>(</span><span class="m-doc-wrap">const char* path)</span></span>
+            </h3>
+            <p>Delete a tree document from the tree directory.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>ORCHARD_RC_OK, ORCHARD_RC_REFUSED for the active, running or last good tree and for files outside the tree directory, ORCHARD_RC_IO.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+        </section>
+        <section>
+          <h2>Define documentation</h2>
+          <section class="m-doc-details" id="a26fbf8e877a3a975ff3ac83875e45485"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a26fbf8e877a3a975ff3ac83875e45485" class="m-doc-self">ORCHARD_STORE_PATH_LEN</a></span>
+            </h3>
+<p>Longest path the store keeps</p>
+          </div></section>
+          <section class="m-doc-details" id="a113f1f7d1e0bf100743329d0f3507fec"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a113f1f7d1e0bf100743329d0f3507fec" class="m-doc-self">ORCHARD_ST_ACTIVE</a></span>
+            </h3>
+            <p>Bits of <a href="#a0bb88981ad2519a32f6944ac3d13519e" class="m-doc">orchard_<wbr />store_<wbr />flags()</a>, <code>st</code> of the trees command.</p>
+<p>loaded at boot</p>
+          </div></section>
+          <section class="m-doc-details" id="a25de1800f9ba5364b7fa6f33f56bcca6"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a25de1800f9ba5364b7fa6f33f56bcca6" class="m-doc-self">ORCHARD_ST_RUNNING</a></span>
+            </h3>
+<p>running now</p>
+          </div></section>
+          <section class="m-doc-details" id="a38ac5b395d8a8bfcee533b376554a1eb"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a38ac5b395d8a8bfcee533b376554a1eb" class="m-doc-self">ORCHARD_ST_GOOD</a></span>
+            </h3>
+<p>last tree that loaded</p>
+          </div></section>
+          <section class="m-doc-details" id="a3f64fc292bdeb18ee6dcf76e90521336"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a3f64fc292bdeb18ee6dcf76e90521336" class="m-doc-self">ORCHARD_ST_INVALID</a></span>
+            </h3>
+<p>header could not be read</p>
+          </div></section>
+        </section>
+      </div>
+    </div>
+  </div>
+</article></main>
+<div class="m-doc-search" id="search">
+  <a href="#!" onclick="return hideSearch()"></a>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-m-8 m-push-m-2">
+        <div class="m-doc-search-header m-text m-small">
+          <div><span class="m-label m-default">Tab</span> / <span class="m-label m-default">T</span> to search, <span class="m-label m-default">Esc</span> to close</div>
+          <div id="search-symbolcount">&hellip;</div>
+        </div>
+        <div class="m-doc-search-content">
+          <form>
+            <input type="search" name="q" id="search-input" placeholder="Loading &hellip;" disabled="disabled" autofocus="autofocus" autocomplete="off" spellcheck="false" />
+          </form>
+          <noscript class="m-text m-danger m-text-center">Unlike everything else in the docs, the search functionality <em>requires</em> JavaScript.</noscript>
+          <div id="search-help" class="m-text m-dim m-text-center">
+            <p class="m-noindent">Search for symbols, directories, files, pages or
+            modules. You can omit any prefix from the symbol or file path; adding a
+            <code>:</code> or <code>/</code> suffix lists all members of given symbol or
+            directory.</p>
+            <p class="m-noindent">Use <span class="m-label m-dim">&darr;</span>
+            / <span class="m-label m-dim">&uarr;</span> to navigate through the list,
+            <span class="m-label m-dim">Enter</span> to go.
+            <span class="m-label m-dim">Tab</span> autocompletes common prefix, you can
+            copy a link to the result using <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">L</span> while <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">M</span> produces a Markdown link.</p>
+          </div>
+          <div id="search-notfound" class="m-text m-warning m-text-center">Sorry, nothing was found.</div>
+          <ul id="search-results"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="search-v2.js"></script>
+<script src="searchdata-v2.js" async="async"></script>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>

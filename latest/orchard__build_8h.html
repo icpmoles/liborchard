@@ -161,6 +161,13 @@
               int32_t arg) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
             </dt>
             <dd><code>threaded</code> node running the threaded leaf registered as <code>name</code>.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a4b8aacc19411d12ae8d7e8e412e43584" class="m-doc">orchard_with_param</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              const char* param,
+              int32_t value) -&gt; struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>*</span>
+            </dt>
+            <dd>Set the leaf parameter <code>param</code> of a leaf node, like <code>&quot;param&quot;: value</code>.</dd>
           </dl>
         </section>
         <section id="define-members">
@@ -412,6 +419,24 @@
             </table>
 <p>The name is looked up in the table given to <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a>, which must have been called before.</p>
           </div></section>
+          <section class="m-doc-details" id="a4b8aacc19411d12ae8d7e8e412e43584"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a4b8aacc19411d12ae8d7e8e412e43584" class="m-doc-self">orchard_with_param</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__builder.html" class="m-doc">orchard_<wbr />builder</a>* b,
+              struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              const char* param,
+              int32_t value)</span></span>
+            </h3>
+            <p>Set the leaf parameter <code>param</code> of a leaf node, like <code>&quot;param&quot;: value</code>.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td><code>node</code>, or NULL on error (&quot;leaf has no such parameter&quot;, &quot;more leaf parameters than the parameter storage&quot;).</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>Needs storage, <a href="orchard_8h.html#a90cfbca62ff8af8c541155eb848f5663" class="m-doc">orchard_<wbr />set_<wbr />params()</a>.</p>
+          </div></section>
         </section>
       </div>
     </div>
@@ -457,7 +482,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

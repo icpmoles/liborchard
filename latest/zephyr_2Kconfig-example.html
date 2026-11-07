@@ -125,9 +125,157 @@
 <span class="w">      </span>files.<span class="w"> </span>Without<span class="w"> </span>them<span class="w"> </span>a<span class="w"> </span>tree<span class="w"> </span>file<span class="w"> </span>has<span class="w"> </span>a<span class="w"> </span><span class="s2">&quot;root&quot;</span><span class="w"> </span>only,<span class="w"> </span>and<span class="w"> </span>the<span class="w"> </span>loader
 <span class="w">      </span>is<span class="w"> </span>nearly<span class="w"> </span>half<span class="w"> </span>the<span class="w"> </span>size.
 
+<span class="k">menu</span><span class="w"> </span><span class="s2">&quot;Tree documents (CBOR)&quot;</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CBOR_MAX_DEPTH
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Deepest node after subtree expansion&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">24</span>
+<span class="w">    </span><span class="k">range</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">255</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Root<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>.<span class="w"> </span>Bounds<span class="w"> </span>the<span class="w"> </span>loader&#39;s<span class="w"> </span>stack<span class="w"> </span>of<span class="w"> </span>open<span class="w"> </span>parents.<span class="w"> </span>Published<span class="w"> </span>as
+<span class="w">      </span>catalog<span class="w"> </span>limit<span class="w"> </span><span class="mi">2</span>.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CBOR_MAX_DEFS
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Most definitions per tree&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">16</span>
+<span class="w">    </span><span class="k">range</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">255</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>The<span class="w"> </span>main<span class="w"> </span>tree<span class="w"> </span>and<span class="w"> </span>its<span class="w"> </span>subtree<span class="w"> </span>definitions.<span class="w"> </span>Catalog<span class="w"> </span>limit<span class="w"> </span><span class="mi">3</span>.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CBOR_MAX_NESTING
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Most subtrees inside subtrees&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">4</span>
+<span class="w">    </span><span class="k">range</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">32</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Each<span class="w"> </span>level<span class="w"> </span>keeps<span class="w"> </span>the<span class="w"> </span>instance&#39;s<span class="w"> </span>port<span class="w"> </span>bindings<span class="w"> </span>on<span class="w"> </span>the<span class="w"> </span>loader&#39;s
+<span class="w">      </span>stack.<span class="w"> </span>Catalog<span class="w"> </span>limit<span class="w"> </span><span class="mi">4</span>.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CBOR_MAX_PORTS
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Most ports of one subtree definition&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">8</span>
+<span class="w">    </span><span class="k">range</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">32</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Catalog<span class="w"> </span>limit<span class="w"> </span><span class="mi">5</span>.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CBOR_MAX_BB
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Most blackboard declarations per tree&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">32</span>
+<span class="w">    </span><span class="k">range</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">254</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Catalog<span class="w"> </span>limit<span class="w"> </span><span class="mi">7</span>.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CBOR_MAX_IMPORTS
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Most leaf imports per tree&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">32</span>
+<span class="w">    </span><span class="k">range</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">255</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Catalog<span class="w"> </span>limit<span class="w"> </span><span class="mi">9</span>.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CBOR_STRICT_CATALOG
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;Refuse trees validated against another catalog&quot;</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>A<span class="w"> </span>tree<span class="w"> </span>records<span class="w"> </span>the<span class="w"> </span>hash<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>catalog<span class="w"> </span>the<span class="w"> </span>host<span class="w"> </span>checked<span class="w"> </span>it
+<span class="w">      </span>against.<span class="w"> </span>With<span class="w"> </span>this<span class="w"> </span><span class="k">option</span><span class="w"> </span>a<span class="w"> </span>tree<span class="w"> </span>whose<span class="w"> </span>hash<span class="w"> </span>differs<span class="w"> </span>from<span class="w"> </span>the
+<span class="w">      </span>firmware&#39;s<span class="w"> </span>is<span class="w"> </span>refused<span class="w"> </span><span class="p">(</span>catalog_mismatch).<span class="w"> </span>Without<span class="w"> </span>it,<span class="w"> </span>the<span class="w"> </span>tree<span class="w"> </span>is
+<span class="w">      </span>loaded<span class="w"> </span><span class="k">if</span><span class="w"> </span>its<span class="w"> </span>references<span class="w"> </span>still<span class="w"> </span>resolve.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_CATALOG_DOCS
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;Documentation section in the catalog&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>y
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Leaf,<span class="w"> </span>port<span class="w"> </span>and<span class="w"> </span>blackboard<span class="w"> </span>documentation<span class="w"> </span>in<span class="w"> </span>the<span class="w"> </span>generated<span class="w"> </span>catalog
+<span class="w">      </span><span class="p">(</span>orchard_catalog()<span class="w"> </span>in<span class="w"> </span>CMake).<span class="w"> </span>Without<span class="w"> </span>it<span class="w"> </span>the<span class="w"> </span>host<span class="w"> </span>loads<span class="w"> </span>the
+<span class="w">      </span>documentation<span class="w"> </span>from<span class="w"> </span>the<span class="w"> </span>build&#39;s<span class="w"> </span>catalog.cbor.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_STORE
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;Tree files, activation and boot fallback&quot;</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>FILE_SYSTEM
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Keeps<span class="w"> </span>tree<span class="w"> </span>documents<span class="w"> </span>in<span class="w"> </span>a<span class="w"> </span>directory,<span class="w"> </span>loads<span class="w"> </span>the<span class="w"> </span>active<span class="w"> </span>tree<span class="w"> </span>at<span class="w"> </span>boot
+<span class="w">      </span>with<span class="w"> </span>a<span class="w"> </span>fallback<span class="w"> </span>to<span class="w"> </span>the<span class="w"> </span>last<span class="w"> </span>good<span class="w"> </span>one,<span class="w"> </span>and<span class="w"> </span>activates<span class="w"> </span>trees<span class="w"> </span>on
+<span class="w">      </span>request<span class="w"> </span>between<span class="w"> </span>two<span class="w"> </span>ticks<span class="w"> </span><span class="p">(</span>orchard_store.h).<span class="w"> </span>Needed<span class="w"> </span>by<span class="w"> </span>the<span class="w"> </span>SMP
+<span class="w">      </span>commands<span class="w"> </span>info,<span class="w"> </span>catalog,<span class="w"> </span>trees,<span class="w"> </span>activate,<span class="w"> </span>delete<span class="w"> </span>and<span class="w"> </span>bb.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_STORE_PATH_LEN
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Longest tree file path&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">64</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD_STORE
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Paths<span class="w"> </span>of<span class="w"> </span>tree<span class="w"> </span>files,<span class="w"> </span>including<span class="w"> </span>the<span class="w"> </span>terminating<span class="w"> </span>NUL.<span class="w"> </span>Match
+<span class="w">      </span>CONFIG_MCUMGR_GRP_FS_PATH_LEN.
+
+<span class="k">endmenu</span>
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;Leaves in WebAssembly (WAMR)&quot;</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>FILE_SYSTEM<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>WAMR<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>WAMR_INTERP
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Leaf<span class="w"> </span>types<span class="w"> </span>written<span class="w"> </span>in<span class="w"> </span>C,<span class="w"> </span>compiled<span class="w"> </span>to<span class="w"> </span>WebAssembly<span class="w"> </span><span class="p">(</span>wasm/orchard_leaf.h)
+<span class="w">      </span>and<span class="w"> </span>loaded<span class="w"> </span>at<span class="w"> </span>run<span class="w"> </span>time<span class="w"> </span>from<span class="w"> </span>a<span class="w"> </span>directory<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>file<span class="w"> </span>system.<span class="w"> </span>Their
+<span class="w">      </span>models<span class="w"> </span>are<span class="w"> </span>added<span class="w"> </span>to<span class="w"> </span>the<span class="w"> </span>catalog<span class="w"> </span>the<span class="w"> </span>device<span class="w"> </span>serves.<span class="w"> </span>The<span class="w"> </span>SMP<span class="w"> </span>command
+<span class="w">      </span><span class="s2">&quot;leaves&quot;</span><span class="w"> </span>asks<span class="w"> </span>for<span class="w"> </span>a<span class="w"> </span>new<span class="w"> </span>scan.<span class="w"> </span>See<span class="w"> </span>orchard_wasm.h.
+
+<span class="k">if</span><span class="w"> </span>ORCHARD_WASM
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM_MAX_LEAVES
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Most WebAssembly leaves&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">4</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Each<span class="w"> </span>loaded<span class="w"> </span>module<span class="w"> </span>takes<span class="w"> </span>a<span class="w"> </span>few<span class="w"> </span>KiB<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>runtime<span class="w"> </span>heap:<span class="w"> </span>its<span class="w"> </span>file,
+<span class="w">      </span>its<span class="w"> </span>instance<span class="w"> </span>with<span class="w"> </span>the<span class="w"> </span>module&#39;s<span class="w"> </span>memory,<span class="w"> </span>and<span class="w"> </span>an<span class="w"> </span>operand<span class="w"> </span>stack.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM_TABLE_SIZE
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Leaf table size&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">16</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>The<span class="w"> </span>application&#39;s<span class="w"> </span>own<span class="w"> </span>leaves<span class="w"> </span>plus<span class="w"> </span>the<span class="w"> </span>WebAssembly<span class="w"> </span>ones.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM_MAX_FILE
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Largest module file, bytes&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">16384</span>
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM_HEAP_SIZE
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Runtime heap, bytes&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">32768</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Statically<span class="w"> </span>reserved<span class="w"> </span>for<span class="w"> </span>the<span class="w"> </span><span class="nb">modules</span>:<span class="w"> </span>their<span class="w"> </span>files<span class="w"> </span><span class="p">(</span>the<span class="w"> </span>classic
+<span class="w">      </span>interpreter<span class="w"> </span>runs<span class="w"> </span>the<span class="w"> </span>code<span class="w"> </span>in<span class="w"> </span>place),<span class="w"> </span>instances,<span class="w"> </span>memories<span class="w"> </span>and
+<span class="w">      </span>stacks.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM_STACK_SIZE
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Stack of each module, bytes&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">1024</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>The<span class="w"> </span>interpreter&#39;s<span class="w"> </span>operand<span class="w"> </span>and<span class="w"> </span>frame<span class="w"> </span>stack,<span class="w"> </span>and<span class="w"> </span>the<span class="w"> </span>module&#39;s
+<span class="w">      </span>instance<span class="w"> </span>stack<span class="w"> </span>size.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM_CATALOG_SIZE
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Catalog buffer, bytes&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">4096</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Holds<span class="w"> </span>the<span class="w"> </span>generated<span class="w"> </span>catalog<span class="w"> </span>plus<span class="w"> </span>the<span class="w"> </span>WebAssembly<span class="w"> </span>leaves&#39;<span class="w"> </span>models<span class="w"> </span>and
+<span class="w">      </span>docs,<span class="w"> </span>about<span class="w"> </span><span class="mi">150</span><span class="w"> </span>bytes<span class="w"> </span>per<span class="w"> </span>leaf.<span class="w"> </span>When<span class="w"> </span>it<span class="w"> </span>is<span class="w"> </span>too<span class="w"> </span>small<span class="w"> </span>the<span class="w"> </span>leaves<span class="w"> </span>are
+<span class="w">      </span>not<span class="w"> </span>loaded.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_WASM_INSTRUCTION_LIMIT
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Instructions per tick of a leaf&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">100000</span>
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>A<span class="w"> </span>tick<span class="w"> </span>that<span class="w"> </span>runs<span class="w"> </span>longer<span class="w"> </span>fails,<span class="w"> </span>so<span class="w"> </span>a<span class="w"> </span>leaf<span class="w"> </span>that<span class="w"> </span>loops<span class="w"> </span>cannot<span class="w"> </span>stop<span class="w"> </span>the
+<span class="w">      </span>tree.<span class="w"> </span>Needs<span class="w"> </span>WAMR<span class="w"> </span>built<span class="w"> </span>with<span class="w"> </span>instruction<span class="w"> </span>metering<span class="w"> </span><span class="p">(</span>set
+<span class="w">      </span>WAMR_BUILD_INSTRUCTION_METERING=1<span class="w"> </span>before<span class="w"> </span>find_package(Zephyr)),
+<span class="w">      </span>otherwise<span class="w"> </span>ticks<span class="w"> </span>are<span class="w"> </span>not<span class="w"> </span>limited.<span class="w"> </span><span class="mi">0</span>:<span class="w"> </span>no<span class="w"> </span>limit.
+
+<span class="k">endif</span>
+
 <span class="k">config</span><span class="w"> </span>ORCHARD_MCUMGR
 <span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;MCUmgr (SMP) group for tree status&quot;</span>
 <span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>MCUMGR
+<span class="w">    </span><span class="c1"># The protocol&#39;s payloads use definite lengths (spec §3 rule 2); responses</span>
+<span class="w">    </span><span class="c1"># nest three containers deep (map, &quot;nodes&quot; list, node map)</span>
+<span class="w">    </span>imply<span class="w"> </span>ZCBOR_CANONICAL
+<span class="w">    </span><span class="k">select</span><span class="w"> </span>MCUMGR_SMP_CBOR_MIN_ENCODING_LEVEL_3<span class="w"> </span><span class="k">if</span><span class="w"> </span>ZCBOR_CANONICAL
 <span class="w">    </span><span class="k">help</span>
 <span class="w">      </span>SMP<span class="w"> </span>commands<span class="w"> </span>to<span class="w"> </span>read<span class="w"> </span>the<span class="w"> </span>loaded<span class="w"> </span>tree,<span class="w"> </span>the<span class="w"> </span>status<span class="w"> </span>of<span class="w"> </span>its<span class="w"> </span>last<span class="w"> </span>tick,
 <span class="w">      </span>and<span class="w"> </span>to<span class="w"> </span>ask<span class="w"> </span>the<span class="w"> </span>application<span class="w"> </span>to<span class="w"> </span>reload<span class="w"> </span>it.<span class="w"> </span>The<span class="w"> </span>application<span class="w"> </span>connects
@@ -157,6 +305,28 @@
 <span class="w">    </span><span class="k">help</span>
 <span class="w">      </span>Size<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>status<span class="w"> </span>buffer,<span class="w"> </span>one<span class="w"> </span>byte<span class="w"> </span>per<span class="w"> </span>node.<span class="w"> </span>Larger<span class="w"> </span>trees<span class="w"> </span>report
 <span class="w">      </span>only<span class="w"> </span>their<span class="w"> </span>first<span class="w"> </span>nodes.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_MCUMGR_CATALOG_CHUNK
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Catalog bytes per response&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">1024</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD_STORE
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>The<span class="w"> </span>catalog<span class="w"> </span>command<span class="w"> </span>returns<span class="w"> </span>at<span class="w"> </span>most<span class="w"> </span>this<span class="w"> </span>many<span class="w"> </span>bytes,<span class="w"> </span>and<span class="w"> </span>the<span class="w"> </span>host
+<span class="w">      </span>asks<span class="w"> </span>again<span class="w"> </span>with<span class="w"> </span>an<span class="w"> </span>offset.<span class="w"> </span>Keep<span class="w"> </span>it<span class="w"> </span>within
+<span class="w">      </span>CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_MCUMGR_TREES_PAGE
+<span class="w">    </span><span class="nb">int</span><span class="w"> </span><span class="s2">&quot;Tree files per trees response&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="mi">3</span>
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD_STORE
+<span class="w">    </span><span class="k">help</span>
+<span class="w">      </span>Each<span class="w"> </span>entry<span class="w"> </span>carries<span class="w"> </span>the<span class="w"> </span>file&#39;s<span class="w"> </span>header,<span class="w"> </span>up<span class="w"> </span>to<span class="w"> </span><span class="mi">512</span><span class="w"> </span>bytes.<span class="w"> </span>Keep<span class="w"> </span>a<span class="w"> </span>page
+<span class="w">      </span>within<span class="w"> </span>CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE.
+
+<span class="k">config</span><span class="w"> </span>ORCHARD_MCUMGR_BB
+<span class="w">    </span><span class="nb">bool</span><span class="w"> </span><span class="s2">&quot;bb command: blackboard values of the running tree&quot;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span>y
+<span class="w">    </span><span class="k">depends on</span><span class="w"> </span>ORCHARD_STORE<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ORCHARD_BLACKBOARD
 
 <span class="k">endif</span></pre>
       </div>
@@ -203,7 +373,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

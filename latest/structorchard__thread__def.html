@@ -76,7 +76,7 @@
 <pre class="m-code"><span class="n">ORCHARD_WORKER_DEFINE</span><span class="p">(</span><span class="n">fade_worker</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
 
 <span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_thread_def</span><span class="w"> </span><span class="n">threaded</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w"> </span><span class="p">{</span><span class="n">ORCHARD_LEAF</span><span class="p">(</span><span class="s">&quot;fade&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">),</span><span class="w"> </span><span class="n">fade_run</span><span class="p">,</span><span class="w"> </span><span class="n">fade_init</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fade_worker</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{</span><span class="n">ORCHARD_LEAF</span><span class="p">(</span><span class="s">&quot;fade&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">),</span><span class="w"> </span><span class="n">fade_run</span><span class="p">,</span><span class="w"> </span><span class="n">fade_init</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fade_worker</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">},</span>
 <span class="p">};</span></pre>
         <section id="pub-attribs">
           <h2><a href="#pub-attribs">Public variables</a></h2>
@@ -95,6 +95,10 @@
             <dd></dd>
             <dt>
               struct <a href="structorchard__worker.html" class="m-doc">orchard_<wbr />worker</a>* <a href="#ad064005563952a0903ad99574aa3ff1c" class="m-doc">worker</a>
+            </dt>
+            <dd></dd>
+            <dt>
+              size_t <a href="#afa67a57191b35d065a816964e18ae48e" class="m-doc">num_workers</a>
             </dt>
             <dd></dd>
           </dl>
@@ -123,7 +127,13 @@
             <h3>
               struct <a href="structorchard__worker.html" class="m-doc">orchard_<wbr />worker</a>* orchard_<wbr />thread_<wbr />def::<wbr /><a href="#ad064005563952a0903ad99574aa3ff1c" class="m-doc-self">worker</a>
             </h3>
-<p>Thread of this leaf, <a href="orchard__worker_8h.html#a64f0d26ec3951f56ecbfb87672613e73" class="m-doc">ORCHARD_<wbr />WORKER_<wbr />DEFINE()</a></p>
+<p>Thread of this leaf, <a href="orchard__worker_8h.html#a64f0d26ec3951f56ecbfb87672613e73" class="m-doc">ORCHARD_<wbr />WORKER_<wbr />DEFINE()</a>; or the first of <code><a href="#afa67a57191b35d065a816964e18ae48e" class="m-doc">num_<wbr />workers</a></code>, <a href="orchard__worker_8h.html#a6e32241ebf44992069443f48ca968698" class="m-doc">ORCHARD_<wbr />WORKERS_<wbr />DEFINE()</a></p>
+          </div></section>
+          <section class="m-doc-details" id="afa67a57191b35d065a816964e18ae48e"><div>
+            <h3>
+              size_t orchard_<wbr />thread_<wbr />def::<wbr /><a href="#afa67a57191b35d065a816964e18ae48e" class="m-doc-self">num_workers</a>
+            </h3>
+<p>Workers in <code><a href="#ad064005563952a0903ad99574aa3ff1c" class="m-doc">worker</a></code>: how many nodes of this leaf run at the same time, under a parallel node. 0 is 1. At most <a href="orchard__worker_8h.html#a8469e23cb2cc9f349d481eb133c67f05" class="m-doc">ORCHARD_<wbr />WORKERS_<wbr />MAX</a>.</p>
           </div></section>
         </section>
       </div>
@@ -170,7 +180,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

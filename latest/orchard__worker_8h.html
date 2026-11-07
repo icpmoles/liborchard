@@ -89,13 +89,17 @@
 <span class="n">ORCHARD_WORKER_DEFINE</span><span class="p">(</span><span class="n">fade_worker</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
 
 <span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_thread_def</span><span class="w"> </span><span class="n">threaded</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-<span class="w"> </span><span class="p">{{</span><span class="s">&quot;fade&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">},</span><span class="w"> </span><span class="n">fade_run</span><span class="p">,</span><span class="w"> </span><span class="n">fade_init</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fade_worker</span><span class="p">},</span>
+<span class="w"> </span><span class="p">{{</span><span class="s">&quot;fade&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">},</span><span class="w"> </span><span class="n">fade_run</span><span class="p">,</span><span class="w"> </span><span class="n">fade_init</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">fade_worker</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">},</span>
 <span class="p">};</span>
 
 <span class="n">orchard_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tree</span><span class="p">,</span><span class="w"> </span><span class="n">pool</span><span class="p">,</span><span class="w"> </span><span class="n">ARRAY_SIZE</span><span class="p">(</span><span class="n">pool</span><span class="p">),</span><span class="w"> </span><span class="n">leaves</span><span class="p">,</span><span class="w"> </span><span class="n">ARRAY_SIZE</span><span class="p">(</span><span class="n">leaves</span><span class="p">),</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span>
 <span class="w">         </span><span class="n">orchard_port_now_ms</span><span class="p">);</span>
 <span class="n">orchard_init_leaves</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tree</span><span class="p">,</span><span class="w"> </span><span class="n">threaded</span><span class="p">,</span><span class="w"> </span><span class="n">ARRAY_SIZE</span><span class="p">(</span><span class="n">threaded</span><span class="p">));</span>
-<span class="n">orchard_load_json_file</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tree</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span><span class="w">  </span><span class="c1">// { &quot;type&quot;: &quot;threaded&quot;, &quot;name&quot;: &quot;fade&quot;, &quot;arg&quot;: 4 }</span></pre><p>Stopping: when the node is halted (a reactive parent moves to another branch, <a href="orchard_8h.html#aaae8116e8e8ac768f051d28a9c1de829" class="m-doc">orchard_<wbr />halt()</a>, or the tree is reloaded or cleared), the worker is asked to stop. Stopping is cooperative: the thread is never killed, as that would leave locks held and outputs in an unknown state. The run function must check <a href="#a07f013e7cb1e54b021bca5cf281d51d1" class="m-doc">orchard_<wbr />worker_<wbr />stopping()</a> or wait with <a href="#a286fbceb13ca6787f243db98523be109" class="m-doc">orchard_<wbr />worker_<wbr />sleep()</a>, which returns early on a stop request. Halting does not wait for the thread: the node reads IDLE at once, and if the same leaf is started again before the old run returned, it reports RUNNING and starts once the thread is free.</p><p>Only one run per leaf at a time: two nodes of the same threaded leaf share its worker, the second one waits (RUNNING) for the first to finish. As at most one branch of a tree runs at a time, this only happens across a halt.</p>
+<span class="n">orchard_load_json_file</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tree</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span><span class="w">  </span><span class="c1">// { &quot;type&quot;: &quot;threaded&quot;, &quot;name&quot;: &quot;fade&quot;, &quot;arg&quot;: 4 }</span></pre><p>Stopping: when the node is halted (a reactive parent moves to another branch, <a href="orchard_8h.html#aaae8116e8e8ac768f051d28a9c1de829" class="m-doc">orchard_<wbr />halt()</a>, or the tree is reloaded or cleared), the worker is asked to stop. Stopping is cooperative: the thread is never killed, as that would leave locks held and outputs in an unknown state. The run function must check <a href="#a07f013e7cb1e54b021bca5cf281d51d1" class="m-doc">orchard_<wbr />worker_<wbr />stopping()</a> or wait with <a href="#a286fbceb13ca6787f243db98523be109" class="m-doc">orchard_<wbr />worker_<wbr />sleep()</a>, which returns early on a stop request. Halting does not wait for the thread: the node reads IDLE at once, and if the same leaf is started again before the old run returned, it reports RUNNING and starts once the thread is free.</p><p>Runs at the same time: a leaf runs as many nodes at once as it has workers. With one worker (<a href="#a64f0d26ec3951f56ecbfb87672613e73" class="m-doc">ORCHARD_<wbr />WORKER_<wbr />DEFINE()</a>), two nodes of the leaf that run together, under a parallel node, take turns: the second one waits (RUNNING) until the first finishes. Give the leaf a pool to run them side by side:</p><pre class="m-code"><span class="n">ORCHARD_WORKERS_DEFINE</span><span class="p">(</span><span class="n">fade_workers</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span><span class="w">   </span><span class="c1">// three fades at once</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_thread_def</span><span class="w"> </span><span class="n">threaded</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w"> </span><span class="p">{</span><span class="n">ORCHARD_LEAF</span><span class="p">(</span><span class="s">&quot;fade&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">),</span><span class="w"> </span><span class="n">fade_run</span><span class="p">,</span><span class="w"> </span><span class="n">fade_init</span><span class="p">,</span><span class="w"> </span><span class="n">fade_workers</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span>
+<span class="p">};</span></pre><p>A node takes a free worker when it starts; while none is free it waits.</p>
         <section id="nested-classes">
           <h2><a href="#nested-classes">Classes</a></h2>
           <dl class="m-doc">
@@ -122,6 +126,11 @@
               <span class="m-doc-wrap-bumper">auto <a href="#aa2149691ae7fd80e10bae078fcbd90d7" class="m-doc-self">orchard_worker_ctx</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__worker.html" class="m-doc">orchard_<wbr />worker</a>* worker) -&gt; void*</span>
             </dt>
             <dd>Per-node context of the node that started the current run (its leaf&#x27;s init hook may have set it). Call from the run function.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#aa8df4fb66e4cb8c4b0d252f026bcee23" class="m-doc">orchard_worker_param</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__worker.html" class="m-doc">orchard_<wbr />worker</a>* worker,
+              size_t i) -&gt; int32_t</span>
+            </dt>
+            <dd>Parameter <code>i</code> of the node that started the current run, as <a href="orchard_8h.html#a0c73474617450df4c3b2e1675ffe119b" class="m-doc">orchard_<wbr />node_<wbr />param()</a> read it when the run started. Call from the run function.</dd>
             <dt id="a07f013e7cb1e54b021bca5cf281d51d1">
               <span class="m-doc-wrap-bumper">auto <a href="#a07f013e7cb1e54b021bca5cf281d51d1" class="m-doc-self">orchard_worker_stopping</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__worker.html" class="m-doc">orchard_<wbr />worker</a>* worker) -&gt; bool</span>
             </dt>
@@ -136,12 +145,23 @@
         <section id="define-members">
           <h2><a href="#define-members">Defines</a></h2>
           <dl class="m-doc">
+            <dt id="a8469e23cb2cc9f349d481eb133c67f05">
+              <span class="m-doc-wrap-bumper">#define <a href="#a8469e23cb2cc9f349d481eb133c67f05" class="m-doc-self">ORCHARD_WORKERS_MAX</a></span>
+            </dt>
+            <dd>Most workers of one threaded leaf.</dd>
             <dt>
               <span class="m-doc-wrap-bumper">#define <a href="#a64f0d26ec3951f56ecbfb87672613e73" class="m-doc">ORCHARD_WORKER_DEFINE</a>(</span><span class="m-doc-wrap">name,
               stack_sz,
               prio)</span>
             </dt>
             <dd>Define a worker at file scope: <code>name</code> (and on Zephyr its stack).</dd>
+            <dt id="a6e32241ebf44992069443f48ca968698">
+              <span class="m-doc-wrap-bumper">#define <a href="#a6e32241ebf44992069443f48ca968698" class="m-doc-self">ORCHARD_WORKERS_DEFINE</a>(</span><span class="m-doc-wrap">name,
+              n,
+              stack_sz,
+              prio)</span>
+            </dt>
+            <dd>Define a pool of <code>n</code> workers at file scope: the array <code>name</code> (and on Zephyr their stacks). Give it to a threaded leaf with <code>num_workers</code> = <code>n</code>.</dd>
           </dl>
         </section>
         <section>
@@ -174,7 +194,7 @@
               <tfoot>
                 <tr>
                   <th>Returns</th>
-                  <td>0, or the first error: the init callback&#x27;s negative value, -EINVAL for an entry without <code>run</code> or <code>worker</code>, -EALREADY if the tree&#x27;s leaves were already initialized, or the thread creation&#x27;s negative errno value.</td>
+                  <td>0, or the first error: the init callback&#x27;s negative value, -EINVAL for an entry without <code>run</code> or <code>worker</code>, or with more than <a href="#a8469e23cb2cc9f349d481eb133c67f05" class="m-doc">ORCHARD_<wbr />WORKERS_<wbr />MAX</a> workers, -EALREADY if the tree&#x27;s leaves were already initialized, or the thread creation&#x27;s negative errno value.</td>
                 </tr>
               </tfoot>
             </table>
@@ -186,6 +206,21 @@
             </h3>
             <p>Halt the tree, stop the worker threads and wait for them to exit.</p>
 <p>For a clean shutdown, mainly on POSIX. The tree must not be ticked from another thread meanwhile. Afterwards threaded nodes fail when ticked, and <a href="#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a> may be called again.</p>
+          </div></section>
+          <section class="m-doc-details" id="aa8df4fb66e4cb8c4b0d252f026bcee23"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int32_t </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#aa8df4fb66e4cb8c4b0d252f026bcee23" class="m-doc-self">orchard_worker_param</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__worker.html" class="m-doc">orchard_<wbr />worker</a>* worker,
+              size_t i)</span></span>
+            </h3>
+            <p>Parameter <code>i</code> of the node that started the current run, as <a href="orchard_8h.html#a0c73474617450df4c3b2e1675ffe119b" class="m-doc">orchard_<wbr />node_<wbr />param()</a> read it when the run started. Call from the run function.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>The value, 0 if the leaf has no parameter <code>i</code>.</td>
+                </tr>
+              </tfoot>
+            </table>
           </div></section>
           <section class="m-doc-details" id="a286fbceb13ca6787f243db98523be109"><div>
             <h3>
@@ -279,7 +314,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

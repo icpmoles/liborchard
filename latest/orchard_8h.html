@@ -82,6 +82,10 @@
           <h2><a href="#nested-classes">Classes</a></h2>
           <dl class="m-doc">
             <dt>
+              struct <a href="structorchard__param__def.html" class="m-doc">orchard_param_def</a>
+            </dt>
+            <dd>A leaf parameter: an integer in port after the leaf&#x27;s &quot;arg&quot;.</dd>
+            <dt>
               struct <a href="structorchard__leaf__def.html" class="m-doc">orchard_leaf_def</a>
             </dt>
             <dd>Entry of the table that maps leaf names in the tree file to callbacks.</dd>
@@ -93,6 +97,10 @@
               struct <a href="structorchard__thread__ops.html" class="m-doc">orchard_thread_ops</a>
             </dt>
             <dd>Hooks of the threaded leaves, set by <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a>. Internal.</dd>
+            <dt>
+              struct <a href="structorchard__param.html" class="m-doc">orchard_param</a>
+            </dt>
+            <dd>Value of one leaf parameter of one node, in the storage given to <a href="orchard_8h.html#a90cfbca62ff8af8c541155eb848f5663" class="m-doc">orchard_<wbr />set_<wbr />params()</a>. Kept sorted by node, then parameter.</dd>
             <dt>
               struct <a href="structorchard__node.html" class="m-doc">orchard_node</a>
             </dt>
@@ -213,6 +221,23 @@
             </dt>
             <dd>Run the per-node init hooks of the loaded tree&#x27;s leaves.</dd>
             <dt>
+              <span class="m-doc-wrap-bumper">void <a href="#a90cfbca62ff8af8c541155eb848f5663" class="m-doc">orchard_set_params</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              struct <a href="structorchard__param.html" class="m-doc">orchard_<wbr />param</a>* params,
+              size_t n)</span>
+            </dt>
+            <dd>Give the tree storage for leaf parameters.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a0c73474617450df4c3b2e1675ffe119b" class="m-doc">orchard_node_param</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              size_t i) -&gt; int32_t</span>
+            </dt>
+            <dd>Parameter <code>i</code> of a leaf node: the literal the tree set, the current value of the blackboard entry it bound, or the leaf&#x27;s default.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#ad7ac6ff3f2b38056eaf57035aa30bbd0" class="m-doc">orchard_leaf_param</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              size_t i) -&gt; int32_t</span>
+            </dt>
+            <dd>Parameter <code>i</code> of the leaf being ticked, or whose per-node init hook runs.</dd>
+            <dt>
               <span class="m-doc-wrap-bumper">static auto <a href="#ae47f0ed464a609ab7aa9ba60a2ebbde6" class="m-doc">orchard_leaf_ctx</a>(</span><span class="m-doc-wrap">uint32_t* state) -&gt; void*</span>
             </dt>
             <dd>Per-node context of the leaf being ticked, from its <code>state</code> argument.</dd>
@@ -245,6 +270,10 @@
               <span class="m-doc-wrap-bumper">#define <a href="#a495c1a1ba7d3436195e9f012051a7e35" class="m-doc">ORCHARD_DEMAND</a></span>
             </dt>
             <dd>1 to build in demands (<a href="orchard__demand_8h.html" class="m-doc">orchard_<wbr />demand.h</a>), 0 to leave them out.</dd>
+            <dt id="ae8a10ea9c7618cd60ed0306999bc0bb2">
+              <span class="m-doc-wrap-bumper">#define <a href="#ae8a10ea9c7618cd60ed0306999bc0bb2" class="m-doc-self">ORCHARD_PARAMS_MAX</a></span>
+            </dt>
+            <dd>Most parameters of one leaf, see struct <a href="structorchard__param__def.html" class="m-doc">orchard_<wbr />param_<wbr />def</a>.</dd>
             <dt id="a6daab552bbb666eb731739c28e94bfbc">
               <span class="m-doc-wrap-bumper">#define <a href="#a6daab552bbb666eb731739c28e94bfbc" class="m-doc-self">ORCHARD_LEAF</a>(</span><span class="m-doc-wrap">name,
               fn)</span>
@@ -257,6 +286,14 @@
               deinit)</span>
             </dt>
             <dd>Table entry for a leaf with per-node init and deinit hooks (may be NULL).</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#adff7870e12cb49dc86e8ad561b61fdbb" class="m-doc">ORCHARD_LEAF_PARAMS</a>(</span><span class="m-doc-wrap">name,
+              fn,
+              init,
+              deinit,
+              params)</span>
+            </dt>
+            <dd>Table entry for a leaf with parameters, and hooks (may be NULL).</dd>
           </dl>
         </section>
         <section id="node-flags">
@@ -680,6 +717,47 @@
             </table>
 <p>The loaders call this after building a tree; call it only when filling the pool by hand. On failure the nodes initialized so far are deinitialized.</p>
           </div></section>
+          <section class="m-doc-details" id="a90cfbca62ff8af8c541155eb848f5663"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">void </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a90cfbca62ff8af8c541155eb848f5663" class="m-doc-self">orchard_set_params</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              struct <a href="structorchard__param.html" class="m-doc">orchard_<wbr />param</a>* params,
+              size_t n)</span></span>
+            </h3>
+            <p>Give the tree storage for leaf parameters.</p>
+<p>One entry per parameter a node of the tree sets (parameters left to their default take none). Without storage, or when it is full, a tree that sets parameters fails to load. Call after <a href="#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a>, before loading.</p>
+          </div></section>
+          <section class="m-doc-details" id="a0c73474617450df4c3b2e1675ffe119b"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int32_t </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a0c73474617450df4c3b2e1675ffe119b" class="m-doc-self">orchard_node_param</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__node.html" class="m-doc">orchard_<wbr />node</a>* node,
+              size_t i)</span></span>
+            </h3>
+            <p>Parameter <code>i</code> of a leaf node: the literal the tree set, the current value of the blackboard entry it bound, or the leaf&#x27;s default.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>The value, 0 if the leaf has no parameter <code>i</code>.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="ad7ac6ff3f2b38056eaf57035aa30bbd0"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int32_t </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ad7ac6ff3f2b38056eaf57035aa30bbd0" class="m-doc-self">orchard_leaf_param</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              size_t i)</span></span>
+            </h3>
+            <p>Parameter <code>i</code> of the leaf being ticked, or whose per-node init hook runs.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>As <a href="#a0c73474617450df4c3b2e1675ffe119b" class="m-doc">orchard_<wbr />node_<wbr />param()</a>; 0 outside a leaf.</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>Only from a leaf callback or init hook, in the thread that ticks or loads the tree; threaded leaves use <a href="orchard__worker_8h.html#aa8df4fb66e4cb8c4b0d252f026bcee23" class="m-doc">orchard_<wbr />worker_<wbr />param()</a>.</p>
+          </div></section>
           <section class="m-doc-details" id="ae47f0ed464a609ab7aa9ba60a2ebbde6"><div>
             <h3>
               <span class="m-doc-wrap-bumper">static void* </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ae47f0ed464a609ab7aa9ba60a2ebbde6" class="m-doc-self">orchard_leaf_ctx</a>(</span><span class="m-doc-wrap">uint32_t* state)</span></span>
@@ -710,6 +788,19 @@
             </h3>
             <p>1 to build in demands (<a href="orchard__demand_8h.html" class="m-doc">orchard_<wbr />demand.h</a>), 0 to leave them out.</p>
 <p>Without them there are no scope and renew nodes, and orchard_demand.c is not built, so the tick needs no mutex. Needs ORCHARD_BLACKBOARD, which holds the demands. Defined like ORCHARD_BLACKBOARD, from CONFIG_ORCHARD_DEMAND.</p>
+          </div></section>
+          <section class="m-doc-details" id="adff7870e12cb49dc86e8ad561b61fdbb"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#adff7870e12cb49dc86e8ad561b61fdbb" class="m-doc-self">ORCHARD_LEAF_PARAMS</a>(</span><span class="m-doc-wrap">name,
+              fn,
+              init,
+              deinit,
+              params)</span>
+            </h3>
+            <p>Table entry for a leaf with parameters, and hooks (may be NULL).</p>
+<p><code>params</code> is an array of struct <a href="structorchard__param__def.html" class="m-doc">orchard_<wbr />param_<wbr />def</a> (not a pointer):</p><pre class="m-code"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_param_def</span><span class="w"> </span><span class="n">fade_params</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{{</span><span class="s">&quot;max&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">&quot;period&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">2000</span><span class="p">}};</span>
+
+<span class="n">ORCHARD_LEAF_PARAMS</span><span class="p">(</span><span class="s">&quot;fade&quot;</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">fade_node_init</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">fade_params</span><span class="p">)</span></pre>
           </div></section>
           <section class="m-doc-details" id="a435689e858847ac1cf7ab8f7d973f98f"><div>
             <h3>
@@ -804,7 +895,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

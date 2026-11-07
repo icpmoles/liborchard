@@ -70,6 +70,7 @@
 <span class="w">  </span><span class="nb">zephyr_library_sources</span><span class="p">(</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_build.c</span>
+<span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_cbor.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_json.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_report.c</span>
 <span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_worker.c</span>
@@ -80,6 +81,48 @@
 <span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_BLACKBOARD</span><span class="w"> </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_blackboard.c</span><span class="p">)</span>
 <span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_DEMAND</span><span class="w"> </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_demand.c</span><span class="p">)</span>
 <span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_MCUMGR</span><span class="w"> </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_mgmt.c</span><span class="p">)</span>
+<span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_STORE</span><span class="w"> </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_store.c</span><span class="p">)</span>
+<span class="w">  </span><span class="nb">zephyr_library_sources_ifdef</span><span class="p">(</span><span class="s">CONFIG_ORCHARD_WASM</span>
+<span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_wasm.c</span>
+<span class="w">    </span><span class="o">${</span><span class="nv">ORCHARD_DIR</span><span class="o">}</span><span class="s">/src/orchard_wasm_catalog.c</span>
+<span class="w">  </span><span class="p">)</span>
+
+<span class="w">  </span><span class="c"># orchard_catalog(&lt;description.yaml&gt;): generate the application&#39;s catalog</span>
+<span class="w">  </span><span class="c"># (protocol §4.8) from the description, the devicetree and Kconfig. Adds</span>
+<span class="w">  </span><span class="c"># app_catalog.c to the app, puts app_catalog.h on its include path and</span>
+<span class="w">  </span><span class="c"># writes zephyr/catalog.cbor next to the image.</span>
+<span class="w">  </span><span class="nb">function</span><span class="p">(</span><span class="s">orchard_catalog</span><span class="w"> </span><span class="s">description</span><span class="p">)</span>
+<span class="w">    </span><span class="nb">get_filename_component</span><span class="p">(</span><span class="s">description</span><span class="w"> </span><span class="o">${</span><span class="nv">description</span><span class="o">}</span><span class="w"> </span><span class="s">ABSOLUTE</span><span class="p">)</span>
+<span class="w">    </span><span class="nb">set</span><span class="p">(</span><span class="s">script</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_CURRENT_FUNCTION_LIST_DIR</span><span class="o">}</span><span class="s">/../scripts/orchard_catalog.py</span><span class="p">)</span>
+<span class="w">    </span><span class="nb">set</span><span class="p">(</span><span class="s">out_dir</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_BINARY_DIR</span><span class="o">}</span><span class="s">/orchard</span><span class="p">)</span>
+<span class="w">    </span><span class="nb">set</span><span class="p">(</span><span class="s">out_cbor</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_BINARY_DIR</span><span class="o">}</span><span class="s">/zephyr/catalog.cbor</span><span class="p">)</span>
+<span class="w">    </span><span class="c"># rpi_pico/rp2040/mcuboot: BOARD_QUALIFIERS has no leading &quot;/&quot; in every version</span>
+<span class="w">    </span><span class="nb">set</span><span class="p">(</span><span class="s">board</span><span class="w"> </span><span class="o">${</span><span class="nv">BOARD</span><span class="o">}</span><span class="p">)</span>
+<span class="w">    </span><span class="nb">if</span><span class="p">(</span><span class="s">BOARD_QUALIFIERS</span><span class="p">)</span>
+<span class="w">      </span><span class="nb">string</span><span class="p">(</span><span class="s">REGEX</span><span class="w"> </span><span class="s">REPLACE</span><span class="w"> </span><span class="s2">&quot;^/&quot;</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="w"> </span><span class="s">qualifiers</span><span class="w"> </span><span class="s2">&quot;${BOARD_QUALIFIERS}&quot;</span><span class="p">)</span>
+<span class="w">      </span><span class="nb">set</span><span class="p">(</span><span class="s">board</span><span class="w"> </span><span class="o">${</span><span class="nv">BOARD</span><span class="o">}</span><span class="s">/</span><span class="o">${</span><span class="nv">qualifiers</span><span class="o">}</span><span class="p">)</span>
+<span class="w">    </span><span class="nb">endif</span><span class="p">()</span>
+<span class="w">    </span><span class="nb">add_custom_command</span><span class="p">(</span>
+<span class="w">      </span><span class="s">OUTPUT</span><span class="w"> </span><span class="o">${</span><span class="nv">out_dir</span><span class="o">}</span><span class="s">/app_catalog.c</span><span class="w"> </span><span class="o">${</span><span class="nv">out_dir</span><span class="o">}</span><span class="s">/app_catalog.h</span><span class="w"> </span><span class="o">${</span><span class="nv">out_cbor</span><span class="o">}</span>
+<span class="w">      </span><span class="s">COMMAND</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_COMMAND</span><span class="o">}</span><span class="w"> </span><span class="s">-E</span><span class="w"> </span><span class="s">env</span>
+<span class="w">              </span><span class="s">PYTHONPATH=</span><span class="o">${</span><span class="nv">ZEPHYR_BASE</span><span class="o">}</span><span class="s">/scripts/dts/python-devicetree/src</span>
+<span class="w">              </span><span class="o">${</span><span class="nv">PYTHON_EXECUTABLE</span><span class="o">}</span><span class="w"> </span><span class="o">${</span><span class="nv">script</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--description</span><span class="w"> </span><span class="o">${</span><span class="nv">description</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--edt-pickle</span><span class="w"> </span><span class="o">${</span><span class="nv">EDT_PICKLE</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--config</span><span class="w"> </span><span class="o">${</span><span class="nv">DOTCONFIG</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--app</span><span class="w"> </span><span class="o">${</span><span class="nv">PROJECT_NAME</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--version=</span><span class="o">${</span><span class="nv">APP_VERSION_STRING</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--os-version=</span><span class="o">${</span><span class="nv">KERNEL_VERSION_STRING</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--board=</span><span class="o">${</span><span class="nv">board</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--out-dir</span><span class="w"> </span><span class="o">${</span><span class="nv">out_dir</span><span class="o">}</span>
+<span class="w">              </span><span class="s">--out-cbor</span><span class="w"> </span><span class="o">${</span><span class="nv">out_cbor</span><span class="o">}</span>
+<span class="w">      </span><span class="s">DEPENDS</span><span class="w"> </span><span class="o">${</span><span class="nv">description</span><span class="o">}</span><span class="w"> </span><span class="o">${</span><span class="nv">script</span><span class="o">}</span><span class="w"> </span><span class="o">${</span><span class="nv">EDT_PICKLE</span><span class="o">}</span><span class="w"> </span><span class="o">${</span><span class="nv">DOTCONFIG</span><span class="o">}</span>
+<span class="w">      </span><span class="s">COMMENT</span><span class="w"> </span><span class="s2">&quot;Generating the orchard catalog&quot;</span>
+<span class="w">      </span><span class="s">VERBATIM</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">    </span><span class="nb">target_sources</span><span class="p">(</span><span class="s">app</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="o">${</span><span class="nv">out_dir</span><span class="o">}</span><span class="s">/app_catalog.c</span><span class="p">)</span>
+<span class="w">    </span><span class="nb">target_include_directories</span><span class="p">(</span><span class="s">app</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="o">${</span><span class="nv">out_dir</span><span class="o">}</span><span class="p">)</span>
+<span class="w">  </span><span class="nb">endfunction</span><span class="p">()</span>
 <span class="nb">endif</span><span class="p">()</span></pre>
       </div>
     </div>
@@ -125,7 +168,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

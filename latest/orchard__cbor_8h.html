@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>include/orchard/orchard_cbor.h file | liborchard Small behavior tree runtime for Zephyr and POSIX</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="m-dark+documentation.compiled.css" />
+  <link rel="stylesheet" href="mcss-figures.css" />
+  <link rel="icon" href="favicon.ico" type="image/vnd.microsoft.icon" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#22272e" />
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="index.html" id="m-navbar-brand" class="m-col-t-8 m-col-m-none m-left-m"><img src="orchard_hero.png" alt="" />liborchard <span class="m-thin">Small behavior tree runtime for Zephyr and POSIX</span></a>
+      <div class="m-col-t-4 m-hide-m m-text-right m-nopadr">
+        <a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+          <path id="m-doc-search-icon-path" d="m6 0c-3.31 0-6 2.69-6 6 0 3.31 2.69 6 6 6 1.49 0 2.85-0.541 3.89-1.44-0.0164 0.338 0.147 0.759 0.5 1.15l3.22 3.79c0.552 0.614 1.45 0.665 2 0.115 0.55-0.55 0.499-1.45-0.115-2l-3.79-3.22c-0.392-0.353-0.812-0.515-1.15-0.5 0.895-1.05 1.44-2.41 1.44-3.89 0-3.31-2.69-6-6-6zm0 1.56a4.44 4.44 0 0 1 4.44 4.44 4.44 4.44 0 0 1-4.44 4.44 4.44 4.44 0 0 1-4.44-4.44 4.44 4.44 0 0 1 4.44-4.44z"/>
+        </svg></a>
+        <a id="m-navbar-show" href="#navigation" title="Show navigation"></a>
+        <a id="m-navbar-hide" href="#" title="Hide navigation"></a>
+      </div>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
+            <li>
+              <a href="md_examples_2zephyr_2README.html">Examples</a>
+              <ol>
+                <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
+                <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
+                <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
+                <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
+              </ol>
+            </li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="5">
+            <li><a href="pages.html">Pages</a></li>
+            <li><a href="files.html">Files</a></li>
+            <li><a href="annotated.html">Classes</a></li>
+            <li><a href="orchard.pdf">PDF</a></li>
+            <li class="m-show-m"><a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+              <use href="#m-doc-search-icon-path" />
+            </svg></a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main><article>
+  <div class="m-container m-container-inflatable">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <h1>
+          <span class="m-breadcrumb"><a href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a>/</span><span class="m-breadcrumb"><a href="dir_2483cdfc56be78aad704012058275f58.html">orchard</a>/</span>orchard_cbor.h <span class="m-thin">file</span>
+        </h1>
+        <p>Load tree documents (<code>.obt</code>, CBOR) of the orchard device protocol.</p>
+        <nav class="m-block m-default">
+          <h3>Contents</h3>
+          <ul>
+            <li>
+              Reference
+              <ul>
+                <li><a href="#nested-classes">Classes</a></li>
+                <li><a href="#enum-members">Enums</a></li>
+                <li><a href="#func-members">Functions</a></li>
+                <li><a href="#define-members">Defines</a></li>
+                <li><a href="#loader-limits">Loader limits</a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+<p>A tree document is a CBOR Sequence: a header, the body and an optional editor section (protocol specification §5). The device reads the header, then the body into a buffer, and never the editor section.</p><p>Loading has two passes (§6.1). The check pass decodes the whole body, resolves leaves and blackboard entries, expands the subtrees without allocating, and checks every limit. It does not touch the running tree, so a refused tree leaves the old one in place. The build pass then clears the tree and builds the new one in the same expansion order (§5.8), runs the leaves&#x27; init hooks and applies the blackboard initialization.</p><p>Leaves and entries referenced by id need the firmware&#x27;s catalog (§4), which maps ids to names. Without a catalog, references by name still work: a leaf then has the generic ports 0 <code>arg</code> (in) and 1 <code>out</code> (out), as in JSON trees.</p><pre class="m-code"><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_load_error</span><span class="w"> </span><span class="n">err</span><span class="p">;</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">orchard_cbor_opts</span><span class="w"> </span><span class="n">opts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">app_catalog</span><span class="p">};</span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">orchard_load_doc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tree</span><span class="p">,</span><span class="w"> </span><span class="n">doc</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">opts</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">err</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">&quot;rc %d at def %d node %d: %s</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="p">.</span><span class="n">rc</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="p">.</span><span class="n">def</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="p">.</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="p">.</span><span class="n">msg</span><span class="p">);</span>
+<span class="p">}</span></pre>
+        <section id="nested-classes">
+          <h2><a href="#nested-classes">Classes</a></h2>
+          <dl class="m-doc">
+            <dt>
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_load_error</a>
+            </dt>
+            <dd>Where and why loading failed. Fields the loader does not know are -1.</dd>
+            <dt>
+              struct <a href="structorchard__catalog.html" class="m-doc">orchard_catalog</a>
+            </dt>
+            <dd>The firmware&#x27;s catalog document (§4), header included.</dd>
+            <dt>
+              struct <a href="structorchard__doc__header.html" class="m-doc">orchard_doc_header</a>
+            </dt>
+            <dd>What the device keeps of a tree document&#x27;s header (§5.2).</dd>
+            <dt>
+              struct <a href="structorchard__cbor__table.html" class="m-doc">orchard_cbor_table</a>
+            </dt>
+            <dd>Blackboard table of the loaded tree: index in the tree&#x27;s table to firmware slot. Used to report the table&#x27;s values (SMP command bb).</dd>
+            <dt>
+              struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_cbor_opts</a>
+            </dt>
+            <dd>Options of <a href="orchard__cbor_8h.html#a6835b5f211390d172270f3cd8ce1fc7f" class="m-doc">orchard_<wbr />load_<wbr />cbor()</a>, all optional.</dd>
+          </dl>
+        </section>
+        <section id="enum-members">
+          <h2><a href="#enum-members">Enums</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">enum <a href="#a3bb527f77179b119d1d146d64b1f2c16" class="m-doc">orchard_rc</a> { </span><span class="m-doc-wrap"><a href="#a3bb527f77179b119d1d146d64b1f2c16a8409e51b0ccbe850c4fc47c547c40fec" class="m-doc">ORCHARD_RC_OK</a> = 0,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a316623d7b7e9cf5bb39a183bf4965bd1" class="m-doc">ORCHARD_RC_UNKNOWN</a> = 1,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16ad7359f4b74c16c7a70e90d9c9e26e24b" class="m-doc">ORCHARD_RC_BAD_DOCUMENT</a> = 2,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a7cc8eedf464480422c2d93c215d50906" class="m-doc">ORCHARD_RC_BAD_VERSION</a> = 3,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16aa509ed87833821be04417711fcc1e6e5" class="m-doc">ORCHARD_RC_BAD_CRC</a> = 4,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16aae511edc539fe2049accdb9c2597eb9c" class="m-doc">ORCHARD_RC_TOO_LARGE</a> = 5,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a754f33267456a5f292d0d7636a79205f" class="m-doc">ORCHARD_RC_MALFORMED</a> = 6,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16ab0a4ca11ea557186f1ced8d85f93c6c0" class="m-doc">ORCHARD_RC_UNKNOWN_MODEL</a> = 7,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16abb1031c2e2c587fdd2873668d6a5b318" class="m-doc">ORCHARD_RC_UNKNOWN_LEAF</a> = 8,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16af6e56b0265b8a357b197ec0ce398553f" class="m-doc">ORCHARD_RC_UNKNOWN_ENTRY</a> = 9,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16aa28b04c1e69baf5f8d9ee17eea51de6f" class="m-doc">ORCHARD_RC_TYPE_MISMATCH</a> = 10,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a53bbdc55621a646de9c47148ab649428" class="m-doc">ORCHARD_RC_BAD_CHILDREN</a> = 11,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a5ea8e736e5a80b8540b12f3601cd511e" class="m-doc">ORCHARD_RC_BAD_ARGUMENT</a> = 12,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a25bb6702df61cac14154c4220a3637d4" class="m-doc">ORCHARD_RC_BAD_SUBTREE</a> = 13,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a15a2fba98403cb72677201ee5d35a450" class="m-doc">ORCHARD_RC_NO_LOCAL_ENTRIES</a> = 14,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a24a44b198fd6a05f4550bf950f4d6211" class="m-doc">ORCHARD_RC_INIT_FAILED</a> = 15,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16aa950ac6fb3a037270118c593c7e5d2b2" class="m-doc">ORCHARD_RC_CATALOG_MISMATCH</a> = 16,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a85c1bb4e8aab877dd00a8ef161fc3cc0" class="m-doc">ORCHARD_RC_IO</a> = 17,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16ac3d9b7f1373a7ea00b63c7c5b93883e4" class="m-doc">ORCHARD_RC_BUSY</a> = 18,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16adf0e8e1ad37f48ab7c1e571a34d63b48" class="m-doc">ORCHARD_RC_IN_PROGRESS</a> = 19,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a30c86820cb695e6f170fe2afcc9a13e6" class="m-doc">ORCHARD_RC_REFUSED</a> = 20,
+              <a href="#a3bb527f77179b119d1d146d64b1f2c16a704a77774f44459e39ca3ff0495b473f" class="m-doc">ORCHARD_RC_NO_TREE</a> = 21 }</span>
+            </dt>
+            <dd>Result codes of loading and of the SMP group 64 commands (§6.3).</dd>
+          </dl>
+        </section>
+        <section id="func-members">
+          <h2><a href="#func-members">Functions</a></h2>
+          <dl class="m-doc">
+            <dt id="a234c989c56363990723f8e8d3a848cce">
+              <span class="m-doc-wrap-bumper">auto <a href="#a234c989c56363990723f8e8d3a848cce" class="m-doc-self">orchard_crc32</a>(</span><span class="m-doc-wrap">uint32_t crc,
+              const void* data,
+              size_t len) -&gt; uint32_t</span>
+            </dt>
+            <dd>CRC-32/ISO-HDLC (zlib&#x27;s crc32()), continued from <code>crc</code> (0 to start).</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a6f37331877ab3b0d5992f43f8a840ed3" class="m-doc">orchard_doc_read_header</a>(</span><span class="m-doc-wrap">const uint8_t* buf,
+              size_t len,
+              struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr) -&gt; int</span>
+            </dt>
+            <dd>Decode the header at the start of a document.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a6835b5f211390d172270f3cd8ce1fc7f" class="m-doc">orchard_load_cbor</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const uint8_t* body,
+              size_t len,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err) -&gt; int</span>
+            </dt>
+            <dd>Load a tree body (§5.3, §5.4) into <code>tree</code>.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a016d2bc6a7f38c4b0b5c4b1ec1a60f50" class="m-doc">orchard_load_doc_body</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr,
+              const uint8_t* body,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err) -&gt; int</span>
+            </dt>
+            <dd>Check a decoded header against the loader&#x27;s limits, check the body&#x27;s CRC, then load the body.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a9d255d57b44def8abb886d3e3544deb2" class="m-doc">orchard_load_doc</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const uint8_t* doc,
+              size_t len,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err) -&gt; int</span>
+            </dt>
+            <dd>Load a whole tree document held in memory.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#ab4c6d0d0de0f1e3120d544d630a26229" class="m-doc">orchard_catalog_hash</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* cat,
+              uint8_t hash[8]) -&gt; bool</span>
+            </dt>
+            <dd>The catalog hash (§3 rule 8), from the catalog&#x27;s header.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#ab1f8b86286bbb896e5bb09be0b41efc2" class="m-doc">orchard_catalog_check</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* cat,
+              const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err) -&gt; int</span>
+            </dt>
+            <dd>Check that every leaf and blackboard entry of the catalog exists in the tree&#x27;s tables, with the same kind and type.</dd>
+            <dt id="a1fd32d7633baceb147f66217f21487bc">
+              <span class="m-doc-wrap-bumper">auto <a href="#a1fd32d7633baceb147f66217f21487bc" class="m-doc-self">orchard_rc_name</a>(</span><span class="m-doc-wrap">int rc) -&gt; const char*</span>
+            </dt>
+            <dd>Name of a result code, e.g. &quot;unknown_leaf&quot;.</dd>
+          </dl>
+        </section>
+        <section id="define-members">
+          <h2><a href="#define-members">Defines</a></h2>
+          <dl class="m-doc">
+            <dt id="abeaecc195fb3034860066fd93cd274e1">
+              <span class="m-doc-wrap-bumper">#define <a href="#abeaecc195fb3034860066fd93cd274e1" class="m-doc-self">ORCHARD_CBOR_STRICT_CATALOG</a></span>
+            </dt>
+            <dd>1 to refuse trees validated against another catalog (§6.2).</dd>
+          </dl>
+        </section>
+        <section id="loader-limits">
+          <h2><a href="#loader-limits">Loader limits</a></h2>
+<p>Published in the catalog (§4.2). On Zephyr they follow Kconfig.</p>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a9c91db60dc71ce696be47c552c60b5cb" class="m-doc">ORCHARD_CBOR_MAX_DEPTH</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a3f8f55ec017ea678bc2c4756b80fbe55" class="m-doc">ORCHARD_CBOR_MAX_DEFS</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a09b6b13ac861e7962161f90c827a2754" class="m-doc">ORCHARD_CBOR_MAX_NESTING</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a4ec43e4d98aef26a77d3c4ebfb211149" class="m-doc">ORCHARD_CBOR_MAX_PORTS</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#ab4761a406b72cd288694cabea364c651" class="m-doc">ORCHARD_CBOR_MAX_BB</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#a99a46ceae4cdcf82f92df8b4ea5cd29c" class="m-doc">ORCHARD_CBOR_MAX_IMPORTS</a></span>
+            </dt>
+            <dd></dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">#define <a href="#adb7d306aae176d7819d29244baddefc6" class="m-doc">ORCHARD_DOC_HEADER_MAX</a></span>
+            </dt>
+            <dd></dd>
+          </dl>
+        </section>
+        <section>
+          <h2>Enum documentation</h2>
+          <section class="m-doc-details" id="a3bb527f77179b119d1d146d64b1f2c16"><div>
+            <h3>
+              enum <a href="#a3bb527f77179b119d1d146d64b1f2c16" class="m-doc-self">orchard_rc</a>
+            </h3>
+            <p>Result codes of loading and of the SMP group 64 commands (§6.3).</p>
+            <table class="m-table m-fullwidth m-flat m-doc">
+              <thead><tr><th style="width: 1%">Enumerators</th><th></th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a8409e51b0ccbe850c4fc47c547c40fec" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a8409e51b0ccbe850c4fc47c547c40fec">ORCHARD_RC_OK</a></td>
+                  <td>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a316623d7b7e9cf5bb39a183bf4965bd1" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a316623d7b7e9cf5bb39a183bf4965bd1">ORCHARD_RC_UNKNOWN</a></td>
+                  <td>
+<p>other error</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16ad7359f4b74c16c7a70e90d9c9e26e24b" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16ad7359f4b74c16c7a70e90d9c9e26e24b">ORCHARD_RC_BAD_DOCUMENT</a></td>
+                  <td>
+<p>not a tree document (tag, type)</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a7cc8eedf464480422c2d93c215d50906" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a7cc8eedf464480422c2d93c215d50906">ORCHARD_RC_BAD_VERSION</a></td>
+                  <td>
+<p>format version not supported</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16aa509ed87833821be04417711fcc1e6e5" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16aa509ed87833821be04417711fcc1e6e5">ORCHARD_RC_BAD_CRC</a></td>
+                  <td>
+<p>a section&#x27;s CRC does not match</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16aae511edc539fe2049accdb9c2597eb9c" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16aae511edc539fe2049accdb9c2597eb9c">ORCHARD_RC_TOO_LARGE</a></td>
+                  <td>
+<p>larger than the buffer, or a limit exceeded</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a754f33267456a5f292d0d7636a79205f" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a754f33267456a5f292d0d7636a79205f">ORCHARD_RC_MALFORMED</a></td>
+                  <td>
+<p>not well-formed, or not as in the CDDL</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16ab0a4ca11ea557186f1ced8d85f93c6c0" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16ab0a4ca11ea557186f1ced8d85f93c6c0">ORCHARD_RC_UNKNOWN_MODEL</a></td>
+                  <td>
+<p>built-in code unknown or not compiled in</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16abb1031c2e2c587fdd2873668d6a5b318" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16abb1031c2e2c587fdd2873668d6a5b318">ORCHARD_RC_UNKNOWN_LEAF</a></td>
+                  <td>
+<p>leaf id or name not in the firmware</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16af6e56b0265b8a357b197ec0ce398553f" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16af6e56b0265b8a357b197ec0ce398553f">ORCHARD_RC_UNKNOWN_ENTRY</a></td>
+                  <td>
+<p>blackboard id or name not in the firmware</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16aa28b04c1e69baf5f8d9ee17eea51de6f" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16aa28b04c1e69baf5f8d9ee17eea51de6f">ORCHARD_RC_TYPE_MISMATCH</a></td>
+                  <td>
+<p>declared type differs, or a demand misused</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a53bbdc55621a646de9c47148ab649428" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a53bbdc55621a646de9c47148ab649428">ORCHARD_RC_BAD_CHILDREN</a></td>
+                  <td>
+<p>child count, or the list is not one tree</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a5ea8e736e5a80b8540b12f3601cd511e" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a5ea8e736e5a80b8540b12f3601cd511e">ORCHARD_RC_BAD_ARGUMENT</a></td>
+                  <td>
+<p>port index, required port, binding</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a25bb6702df61cac14154c4220a3637d4" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a25bb6702df61cac14154c4220a3637d4">ORCHARD_RC_BAD_SUBTREE</a></td>
+                  <td>
+<p>subtree index breaks the order rule</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a15a2fba98403cb72677201ee5d35a450" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a15a2fba98403cb72677201ee5d35a450">ORCHARD_RC_NO_LOCAL_ENTRIES</a></td>
+                  <td>
+<p>tree-local entries are not supported</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a24a44b198fd6a05f4550bf950f4d6211" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a24a44b198fd6a05f4550bf950f4d6211">ORCHARD_RC_INIT_FAILED</a></td>
+                  <td>
+<p>a leaf&#x27;s init hook failed</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16aa950ac6fb3a037270118c593c7e5d2b2" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16aa950ac6fb3a037270118c593c7e5d2b2">ORCHARD_RC_CATALOG_MISMATCH</a></td>
+                  <td>
+<p>strict mode, and the catalog hash differs</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a85c1bb4e8aab877dd00a8ef161fc3cc0" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a85c1bb4e8aab877dd00a8ef161fc3cc0">ORCHARD_RC_IO</a></td>
+                  <td>
+<p>file not found or not readable</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16ac3d9b7f1373a7ea00b63c7c5b93883e4" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16ac3d9b7f1373a7ea00b63c7c5b93883e4">ORCHARD_RC_BUSY</a></td>
+                  <td>
+<p>the tree lock was not available in time</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16adf0e8e1ad37f48ab7c1e571a34d63b48" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16adf0e8e1ad37f48ab7c1e571a34d63b48">ORCHARD_RC_IN_PROGRESS</a></td>
+                  <td>
+<p>activation not finished</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a30c86820cb695e6f170fe2afcc9a13e6" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a30c86820cb695e6f170fe2afcc9a13e6">ORCHARD_RC_REFUSED</a></td>
+                  <td>
+<p>the file is the active or last good tree</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td><a href="#a3bb527f77179b119d1d146d64b1f2c16a704a77774f44459e39ca3ff0495b473f" class="m-doc-self" id="a3bb527f77179b119d1d146d64b1f2c16a704a77774f44459e39ca3ff0495b473f">ORCHARD_RC_NO_TREE</a></td>
+                  <td>
+<p>no tree is running</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div></section>
+        </section>
+        <section>
+          <h2>Function documentation</h2>
+          <section class="m-doc-details" id="a6f37331877ab3b0d5992f43f8a840ed3"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a6f37331877ab3b0d5992f43f8a840ed3" class="m-doc-self">orchard_doc_read_header</a>(</span><span class="m-doc-wrap">const uint8_t* buf,
+              size_t len,
+              struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr)</span></span>
+            </h3>
+            <p>Decode the header at the start of a document.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">buf</td>
+                  <td>At least the header; ORCHARD_DOC_HEADER_MAX bytes always suffice.</td>
+                </tr>
+                <tr>
+                  <td>len</td>
+                  <td>Bytes in <code>buf</code>.</td>
+                </tr>
+                <tr>
+                  <td>hdr</td>
+                  <td>Decoded header.</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>ORCHARD_RC_OK, ORCHARD_RC_BAD_DOCUMENT without the magic, or ORCHARD_RC_MALFORMED.</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>Checks only the magic and the CBOR structure, not the type or version.</p>
+          </div></section>
+          <section class="m-doc-details" id="a6835b5f211390d172270f3cd8ce1fc7f"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a6835b5f211390d172270f3cd8ce1fc7f" class="m-doc-self">orchard_load_cbor</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const uint8_t* body,
+              size_t len,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err)</span></span>
+            </h3>
+            <p>Load a tree body (§5.3, §5.4) into <code>tree</code>.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">tree</td>
+                  <td>Tree set up with <a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a>, with its blackboard and threaded leaves set up as for JSON trees.</td>
+                </tr>
+                <tr>
+                  <td>body</td>
+                  <td>The body, with no header.</td>
+                </tr>
+                <tr>
+                  <td>len</td>
+                  <td>Its length.</td>
+                </tr>
+                <tr>
+                  <td>opts</td>
+                  <td>Options, may be NULL.</td>
+                </tr>
+                <tr>
+                  <td>err</td>
+                  <td>Error location, may be NULL.</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>ORCHARD_RC_OK, or an enum <a href="#a3bb527f77179b119d1d146d64b1f2c16" class="m-doc">orchard_<wbr />rc</a>. On ORCHARD_RC_INIT_FAILED the tree is empty; on any other error it is unchanged.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a016d2bc6a7f38c4b0b5c4b1ec1a60f50"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a016d2bc6a7f38c4b0b5c4b1ec1a60f50" class="m-doc-self">orchard_load_doc_body</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr,
+              const uint8_t* body,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err)</span></span>
+            </h3>
+            <p>Check a decoded header against the loader&#x27;s limits, check the body&#x27;s CRC, then load the body.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">tree</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>hdr</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>body</td>
+                  <td><code>hdr-&gt;body_len</code> bytes.</td>
+                </tr>
+                <tr>
+                  <td>opts</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>err</td>
+                  <td></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>As <a href="#a6835b5f211390d172270f3cd8ce1fc7f" class="m-doc">orchard_<wbr />load_<wbr />cbor()</a>, plus the header errors.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a9d255d57b44def8abb886d3e3544deb2"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a9d255d57b44def8abb886d3e3544deb2" class="m-doc-self">orchard_load_doc</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const uint8_t* doc,
+              size_t len,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err)</span></span>
+            </h3>
+            <p>Load a whole tree document held in memory.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">tree</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>doc</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>len</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>opts</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>hdr</td>
+                  <td>Decoded header on return, may be NULL.</td>
+                </tr>
+                <tr>
+                  <td>err</td>
+                  <td></td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>As <a href="#a016d2bc6a7f38c4b0b5c4b1ec1a60f50" class="m-doc">orchard_<wbr />load_<wbr />doc_<wbr />body()</a>.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="ab4c6d0d0de0f1e3120d544d630a26229"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">bool </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ab4c6d0d0de0f1e3120d544d630a26229" class="m-doc-self">orchard_catalog_hash</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* cat,
+              uint8_t hash[8])</span></span>
+            </h3>
+            <p>The catalog hash (§3 rule 8), from the catalog&#x27;s header.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">cat</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>hash</td>
+                  <td>Set to the 8 bytes of the hash.</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>false if the catalog is not valid or has no hash.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="ab1f8b86286bbb896e5bb09be0b41efc2"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#ab1f8b86286bbb896e5bb09be0b41efc2" class="m-doc-self">orchard_catalog_check</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* cat,
+              const struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err)</span></span>
+            </h3>
+            <p>Check that every leaf and blackboard entry of the catalog exists in the tree&#x27;s tables, with the same kind and type.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>ORCHARD_RC_OK, or the first mismatch (<code>err-&gt;msg</code>, <code>err-&gt;name</code>).</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>Run it once at startup: a catalog generated from a description that does not match the C tables would make trees fail to load.</p>
+          </div></section>
+        </section>
+        <section>
+          <h2>Define documentation</h2>
+          <section class="m-doc-details" id="a9c91db60dc71ce696be47c552c60b5cb"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a9c91db60dc71ce696be47c552c60b5cb" class="m-doc-self">ORCHARD_CBOR_MAX_DEPTH</a></span>
+            </h3>
+<p>Deepest runtime node after expansion, root = 1 (catalog limit 2)</p>
+          </div></section>
+          <section class="m-doc-details" id="a3f8f55ec017ea678bc2c4756b80fbe55"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a3f8f55ec017ea678bc2c4756b80fbe55" class="m-doc-self">ORCHARD_CBOR_MAX_DEFS</a></span>
+            </h3>
+<p>Most definitions, main tree included (catalog limit 3)</p>
+          </div></section>
+          <section class="m-doc-details" id="a09b6b13ac861e7962161f90c827a2754"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a09b6b13ac861e7962161f90c827a2754" class="m-doc-self">ORCHARD_CBOR_MAX_NESTING</a></span>
+            </h3>
+<p>Most subtrees inside subtrees (catalog limit 4)</p>
+          </div></section>
+          <section class="m-doc-details" id="a4ec43e4d98aef26a77d3c4ebfb211149"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a4ec43e4d98aef26a77d3c4ebfb211149" class="m-doc-self">ORCHARD_CBOR_MAX_PORTS</a></span>
+            </h3>
+<p>Most ports of one definition (catalog limit 5)</p>
+          </div></section>
+          <section class="m-doc-details" id="ab4761a406b72cd288694cabea364c651"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#ab4761a406b72cd288694cabea364c651" class="m-doc-self">ORCHARD_CBOR_MAX_BB</a></span>
+            </h3>
+<p>Most blackboard declarations of a tree (catalog limit 7)</p>
+          </div></section>
+          <section class="m-doc-details" id="a99a46ceae4cdcf82f92df8b4ea5cd29c"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#a99a46ceae4cdcf82f92df8b4ea5cd29c" class="m-doc-self">ORCHARD_CBOR_MAX_IMPORTS</a></span>
+            </h3>
+<p>Most leaf imports of a tree (catalog limit 9)</p>
+          </div></section>
+          <section class="m-doc-details" id="adb7d306aae176d7819d29244baddefc6"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">#define <a href="#adb7d306aae176d7819d29244baddefc6" class="m-doc-self">ORCHARD_DOC_HEADER_MAX</a></span>
+            </h3>
+<p>Longest header the device reads (§5.1)</p>
+          </div></section>
+        </section>
+      </div>
+    </div>
+  </div>
+</article></main>
+<div class="m-doc-search" id="search">
+  <a href="#!" onclick="return hideSearch()"></a>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-m-8 m-push-m-2">
+        <div class="m-doc-search-header m-text m-small">
+          <div><span class="m-label m-default">Tab</span> / <span class="m-label m-default">T</span> to search, <span class="m-label m-default">Esc</span> to close</div>
+          <div id="search-symbolcount">&hellip;</div>
+        </div>
+        <div class="m-doc-search-content">
+          <form>
+            <input type="search" name="q" id="search-input" placeholder="Loading &hellip;" disabled="disabled" autofocus="autofocus" autocomplete="off" spellcheck="false" />
+          </form>
+          <noscript class="m-text m-danger m-text-center">Unlike everything else in the docs, the search functionality <em>requires</em> JavaScript.</noscript>
+          <div id="search-help" class="m-text m-dim m-text-center">
+            <p class="m-noindent">Search for symbols, directories, files, pages or
+            modules. You can omit any prefix from the symbol or file path; adding a
+            <code>:</code> or <code>/</code> suffix lists all members of given symbol or
+            directory.</p>
+            <p class="m-noindent">Use <span class="m-label m-dim">&darr;</span>
+            / <span class="m-label m-dim">&uarr;</span> to navigate through the list,
+            <span class="m-label m-dim">Enter</span> to go.
+            <span class="m-label m-dim">Tab</span> autocompletes common prefix, you can
+            copy a link to the result using <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">L</span> while <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">M</span> produces a Markdown link.</p>
+          </div>
+          <div id="search-notfound" class="m-text m-warning m-text-center">Sorry, nothing was found.</div>
+          <ul id="search-results"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="search-v2.js"></script>
+<script src="searchdata-v2.js" async="async"></script>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>

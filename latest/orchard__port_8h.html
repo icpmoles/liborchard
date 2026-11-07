@@ -87,6 +87,23 @@
             </dt>
             <dd>Read a whole file into a buffer.</dd>
             <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#adb3db9c12eb44f6e31fa3071174aee85" class="m-doc">orchard_port_read_file_at</a>(</span><span class="m-doc-wrap">const char* path,
+              size_t off,
+              char* buf,
+              size_t cap) -&gt; long</span>
+            </dt>
+            <dd>Read part of a file.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#acdf8fce338cbd9244c1610b49d654911" class="m-doc">orchard_load_doc_file</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const char* path,
+              char* buf,
+              size_t cap,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err) -&gt; int</span>
+            </dt>
+            <dd>Load a tree document (<code>.obt</code>) from a file (protocol §5.1).</dd>
+            <dt>
               <span class="m-doc-wrap-bumper">auto <a href="#a6e98fbb2ea796925da82bf5553084a0a" class="m-doc">orchard_load_json_file</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
               const char* path,
               char* buf,
@@ -137,6 +154,98 @@
                 </tr>
               </tfoot>
             </table>
+          </div></section>
+          <section class="m-doc-details" id="adb3db9c12eb44f6e31fa3071174aee85"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">long </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#adb3db9c12eb44f6e31fa3071174aee85" class="m-doc-self">orchard_port_read_file_at</a>(</span><span class="m-doc-wrap">const char* path,
+              size_t off,
+              char* buf,
+              size_t cap)</span></span>
+            </h3>
+            <p>Read part of a file.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">path</td>
+                  <td>File to read.</td>
+                </tr>
+                <tr>
+                  <td>off</td>
+                  <td>Offset of the first byte.</td>
+                </tr>
+                <tr>
+                  <td>buf</td>
+                  <td>Destination buffer.</td>
+                </tr>
+                <tr>
+                  <td>cap</td>
+                  <td>Bytes to read at most.</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>Number of bytes read, fewer than <code>cap</code> at the end of the file, or a negative errno value.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="acdf8fce338cbd9244c1610b49d654911"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#acdf8fce338cbd9244c1610b49d654911" class="m-doc-self">orchard_load_doc_file</a>(</span><span class="m-doc-wrap">struct <a href="structorchard__tree.html" class="m-doc">orchard_<wbr />tree</a>* tree,
+              const char* path,
+              char* buf,
+              size_t cap,
+              const struct <a href="structorchard__cbor__opts.html" class="m-doc">orchard_<wbr />cbor_<wbr />opts</a>* opts,
+              struct <a href="structorchard__doc__header.html" class="m-doc">orchard_<wbr />doc_<wbr />header</a>* hdr,
+              struct <a href="structorchard__load__error.html" class="m-doc">orchard_<wbr />load_<wbr />error</a>* err)</span></span>
+            </h3>
+            <p>Load a tree document (<code>.obt</code>) from a file (protocol §5.1).</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">tree</td>
+                  <td>Tree set up with <a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a>.</td>
+                </tr>
+                <tr>
+                  <td>path</td>
+                  <td>Tree document to load.</td>
+                </tr>
+                <tr>
+                  <td>buf</td>
+                  <td>Load buffer: holds the body, so its size is the body limit.</td>
+                </tr>
+                <tr>
+                  <td>cap</td>
+                  <td>Size of <code>buf</code> in bytes, at least ORCHARD_DOC_HEADER_MAX.</td>
+                </tr>
+                <tr>
+                  <td>opts</td>
+                  <td>Loader options, may be NULL.</td>
+                </tr>
+                <tr>
+                  <td>hdr</td>
+                  <td>The document&#x27;s header on return, may be NULL.</td>
+                </tr>
+                <tr>
+                  <td>err</td>
+                  <td>Error location, may be NULL.</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>As <a href="orchard__cbor_8h.html#a6835b5f211390d172270f3cd8ce1fc7f" class="m-doc">orchard_<wbr />load_<wbr />cbor()</a>, or ORCHARD_RC_IO if the file cannot be read.</td>
+                </tr>
+              </tfoot>
+            </table>
+<p>Reads the header, then the body into <code>buf</code>; the editor section is not read.</p>
           </div></section>
           <section class="m-doc-details" id="a6e98fbb2ea796925da82bf5553084a0a"><div>
             <h3>
@@ -226,7 +335,7 @@
   <div class="m-container">
     <div class="m-row">
       <div class="m-col-l-10 m-push-l-1">
-        <p>liborchard v0.1.0-22-gdfcdf43, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
       </div>
     </div>
   </div>

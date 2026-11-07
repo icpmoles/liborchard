@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>include/orchard/orchard_wasm.h file | liborchard Small behavior tree runtime for Zephyr and POSIX</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="m-dark+documentation.compiled.css" />
+  <link rel="stylesheet" href="mcss-figures.css" />
+  <link rel="icon" href="favicon.ico" type="image/vnd.microsoft.icon" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#22272e" />
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="index.html" id="m-navbar-brand" class="m-col-t-8 m-col-m-none m-left-m"><img src="orchard_hero.png" alt="" />liborchard <span class="m-thin">Small behavior tree runtime for Zephyr and POSIX</span></a>
+      <div class="m-col-t-4 m-hide-m m-text-right m-nopadr">
+        <a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+          <path id="m-doc-search-icon-path" d="m6 0c-3.31 0-6 2.69-6 6 0 3.31 2.69 6 6 6 1.49 0 2.85-0.541 3.89-1.44-0.0164 0.338 0.147 0.759 0.5 1.15l3.22 3.79c0.552 0.614 1.45 0.665 2 0.115 0.55-0.55 0.499-1.45-0.115-2l-3.79-3.22c-0.392-0.353-0.812-0.515-1.15-0.5 0.895-1.05 1.44-2.41 1.44-3.89 0-3.31-2.69-6-6-6zm0 1.56a4.44 4.44 0 0 1 4.44 4.44 4.44 4.44 0 0 1-4.44 4.44 4.44 4.44 0 0 1-4.44-4.44 4.44 4.44 0 0 1 4.44-4.44z"/>
+        </svg></a>
+        <a id="m-navbar-show" href="#navigation" title="Show navigation"></a>
+        <a id="m-navbar-hide" href="#" title="Hide navigation"></a>
+      </div>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
+            <li>
+              <a href="md_examples_2zephyr_2README.html">Examples</a>
+              <ol>
+                <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
+                <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
+                <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
+                <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
+              </ol>
+            </li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="5">
+            <li><a href="pages.html">Pages</a></li>
+            <li><a href="files.html">Files</a></li>
+            <li><a href="annotated.html">Classes</a></li>
+            <li><a href="orchard.pdf">PDF</a></li>
+            <li class="m-show-m"><a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+              <use href="#m-doc-search-icon-path" />
+            </svg></a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main><article>
+  <div class="m-container m-container-inflatable">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <h1>
+          <span class="m-breadcrumb"><a href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a>/</span><span class="m-breadcrumb"><a href="dir_2483cdfc56be78aad704012058275f58.html">orchard</a>/</span>orchard_wasm.h <span class="m-thin">file</span>
+        </h1>
+        <p>Leaves written in C, compiled to WebAssembly and loaded at run time.</p>
+        <nav class="m-block m-default">
+          <h3>Contents</h3>
+          <ul>
+            <li>
+              Reference
+              <ul>
+                <li><a href="#nested-classes">Classes</a></li>
+                <li><a href="#func-members">Functions</a></li>
+                <li><a href="#var-members">Variables</a></li>
+                <li><a href="#define-members">Defines</a></li>
+                <li><a href="#platform-neutral-parts-orchard_wasm_catalogc">Platform-neutral parts (orchard_wasm_catalog.c)</a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+<p>Needs CONFIG_ORCHARD_WASM (Zephyr, WAMR). Each <code>.wasm</code> file in a directory of the device is one leaf type, written with <code>wasm/orchard_leaf.h</code>. Scanning the directory loads the modules with WAMR, adds the leaves to the tree&#x27;s leaf table after the application&#x27;s own, and rebuilds the catalog the device serves (protocol §4): the application&#x27;s generated catalog plus one leaf model per module, with a new catalog hash. A host uploads a module with the file system group, then asks for a scan with the SMP command <code>leaves</code> (§7.11), and reads the new catalog.</p><pre class="m-code"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_wasm_config</span><span class="w"> </span><span class="n">wasm_cfg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w"> </span><span class="p">.</span><span class="n">tree</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">bt_tree</span><span class="p">,</span>
+<span class="w"> </span><span class="p">.</span><span class="n">leaves</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bt_leaves</span><span class="p">,</span>
+<span class="w"> </span><span class="p">.</span><span class="n">num_leaves</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ARRAY_SIZE</span><span class="p">(</span><span class="n">bt_leaves</span><span class="p">),</span>
+<span class="w"> </span><span class="p">.</span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">orchard_app_catalog</span><span class="p">,</span>
+<span class="w"> </span><span class="p">.</span><span class="n">dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;/lfs1/leaves&quot;</span><span class="p">,</span>
+<span class="w"> </span><span class="p">.</span><span class="n">hw_get</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">board_hw_get</span><span class="p">,</span>
+<span class="w"> </span><span class="p">.</span><span class="n">hw_set</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">board_hw_set</span><span class="p">,</span>
+<span class="p">};</span>
+<span class="c1">// the store serves orchard_wasm_catalog instead of the generated catalog</span>
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_store_config</span><span class="w"> </span><span class="n">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">orchard_wasm_catalog</span><span class="p">,</span><span class="w"> </span><span class="p">...};</span>
+
+<span class="c1">// in the ticking thread, with the tree lock held:</span>
+<span class="n">orchard_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bt_tree</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
+<span class="n">orchard_init_leaves</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bt_tree</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
+<span class="n">orchard_wasm_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">wasm_cfg</span><span class="p">);</span><span class="w">       </span><span class="c1">// first scan, before the store loads a tree</span>
+<span class="n">orchard_store_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">store</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+<span class="w"> </span><span class="n">orchard_wasm_poll</span><span class="p">();</span><span class="w">             </span><span class="c1">// scans asked for over SMP, then reloads the tree</span>
+<span class="w"> </span><span class="n">orchard_store_poll</span><span class="p">();</span>
+<span class="w"> </span><span class="n">orchard_tick</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bt_tree</span><span class="p">);</span>
+<span class="p">}</span></pre><p>Leaves are actions and conditions, ticked in the tree&#x27;s thread. A tick runs at most CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT instructions (if WAMR is built with instruction metering); a trap or the limit makes the node fail.</p>
+        <section id="nested-classes">
+          <h2><a href="#nested-classes">Classes</a></h2>
+          <dl class="m-doc">
+            <dt>
+              struct <a href="structorchard__wasm__port.html" class="m-doc">orchard_wasm_port</a>
+            </dt>
+            <dd>A port of a WebAssembly leaf, decoded from its module.</dd>
+            <dt>
+              struct <a href="structorchard__wasm__leaf.html" class="m-doc">orchard_wasm_leaf</a>
+            </dt>
+            <dd>The model of a WebAssembly leaf, decoded from its module (<code>orchard_leaf_info</code>).</dd>
+            <dt>
+              struct <a href="structorchard__wasm__config.html" class="m-doc">orchard_wasm_config</a>
+            </dt>
+            <dd>Configuration of <a href="orchard__wasm_8h.html#aa7a32f369c103be0244127624c0919b4" class="m-doc">orchard_<wbr />wasm_<wbr />init()</a>.</dd>
+            <dt>
+              struct <a href="structorchard__wasm__status.html" class="m-doc">orchard_wasm_status</a>
+            </dt>
+            <dd>What became of one file of the last scan.</dd>
+          </dl>
+        </section>
+        <section id="func-members">
+          <h2><a href="#func-members">Functions</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#aa7a32f369c103be0244127624c0919b4" class="m-doc">orchard_wasm_init</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__wasm__config.html" class="m-doc">orchard_<wbr />wasm_<wbr />config</a>* cfg) -&gt; int</span>
+            </dt>
+            <dd>Start the runtime and load the modules of <code>cfg-&gt;dir</code>. Call from the thread that ticks the tree, with the tree lock held, after <a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a> and <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a> and before a tree is loaded.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a5c3d8885d6c098daee20017de617ca07" class="m-doc">orchard_wasm_scan</a>(</span><span class="m-doc-wrap">void) -&gt; int</span>
+            </dt>
+            <dd>Load the directory again: unload every module, clear the tree, load the files there now and rebuild the catalog. Same thread and lock as <a href="#aa7a32f369c103be0244127624c0919b4" class="m-doc">orchard_<wbr />wasm_<wbr />init()</a>. The tree is empty afterwards: reload it (<a href="#a0b8a2a17cf2a37a5b990692451b7f364" class="m-doc">orchard_<wbr />wasm_<wbr />poll()</a> asks the store to).</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a225f33dc975e9cb9762264821668dda8" class="m-doc">orchard_wasm_request_scan</a>(</span><span class="m-doc-wrap">int32_t timeout_ms) -&gt; int</span>
+            </dt>
+            <dd>Ask the ticking thread for a scan, and wait until it is done. From another thread (the SMP handler), without the tree lock.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a0b8a2a17cf2a37a5b990692451b7f364" class="m-doc">orchard_wasm_poll</a>(</span><span class="m-doc-wrap">void) -&gt; bool</span>
+            </dt>
+            <dd>Run a scan asked for with <a href="#a225f33dc975e9cb9762264821668dda8" class="m-doc">orchard_<wbr />wasm_<wbr />request_<wbr />scan()</a>, then ask the store to reload the running tree. Call between ticks, with the tree lock held.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a5177ffd2db9dc68cfd9d5a477a986299" class="m-doc">orchard_wasm_results</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__wasm__status.html" class="m-doc">orchard_<wbr />wasm_<wbr />status</a>** out) -&gt; size_t</span>
+            </dt>
+            <dd>Results of the last scan, one per <code>.wasm</code> file. Read with the tree lock held.</dd>
+            <dt id="afb78959b779edd10262a86d34427c054">
+              <span class="m-doc-wrap-bumper">auto <a href="#afb78959b779edd10262a86d34427c054" class="m-doc-self">orchard_wasm_dir</a>(</span><span class="m-doc-wrap">void) -&gt; const char*</span>
+            </dt>
+            <dd>The directory of the modules, NULL before <a href="#aa7a32f369c103be0244127624c0919b4" class="m-doc">orchard_<wbr />wasm_<wbr />init()</a>.</dd>
+            <dt id="ad9fc1ce87323d4f58c2ace1f190d4926">
+              <span class="m-doc-wrap-bumper">void <a href="#ad9fc1ce87323d4f58c2ace1f190d4926" class="m-doc-self">orchard_wasm_heap</a>(</span><span class="m-doc-wrap">uint32_t* used,
+              uint32_t* total)</span>
+            </dt>
+            <dd>Bytes of the runtime&#x27;s heap in use and in all, for reports.</dd>
+          </dl>
+        </section>
+        <section id="var-members">
+          <h2><a href="#var-members">Variables</a></h2>
+          <dl class="m-doc">
+            <dt id="a60535e4acbdf265cab211c07f8f80778">
+              struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a> <a href="#a60535e4acbdf265cab211c07f8f80778" class="m-doc-self">orchard_wasm_catalog</a>
+            </dt>
+            <dd>The catalog to serve: the generated one plus the WebAssembly leaves. Point <a href="structorchard__store__config.html#a09a4f36d26d20449be3c0df6f86287a0" class="m-doc">orchard_store_config::<wbr />catalog</a> at it. Before <a href="#aa7a32f369c103be0244127624c0919b4" class="m-doc">orchard_<wbr />wasm_<wbr />init()</a>, and if the runtime fails to start, it is empty.</dd>
+          </dl>
+        </section>
+        <section id="define-members">
+          <h2><a href="#define-members">Defines</a></h2>
+          <dl class="m-doc">
+            <dt id="abd6871843868053888b54a5dd68722db">
+              <span class="m-doc-wrap-bumper">#define <a href="#abd6871843868053888b54a5dd68722db" class="m-doc-self">ORCHARD_WASM_MAX_PORTS</a></span>
+            </dt>
+            <dd>Most ports of a WebAssembly leaf (<code>ORCHARD_LEAF_MAX_PORTS</code> in orchard_leaf.h).</dd>
+            <dt id="aee9b453ba5234310515575b757b7185b">
+              <span class="m-doc-wrap-bumper">#define <a href="#aee9b453ba5234310515575b757b7185b" class="m-doc-self">ORCHARD_WASM_INFO_SIZE</a></span>
+            </dt>
+            <dd>Size of <code>struct orchard_leaf_info</code> in the module&#x27;s memory.</dd>
+          </dl>
+        </section>
+        <section id="platform-neutral-parts-orchard_wasm_catalogc">
+          <h2><a href="#platform-neutral-parts-orchard_wasm_catalogc">Platform-neutral parts (orchard_wasm_catalog.c)</a></h2>
+          <dl class="m-doc">
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a115a848d9e24a61b976c15405e7d0ad8" class="m-doc">orchard_wasm_leaf_decode</a>(</span><span class="m-doc-wrap">const uint8_t* raw,
+              size_t len,
+              struct <a href="structorchard__wasm__leaf.html" class="m-doc">orchard_<wbr />wasm_<wbr />leaf</a>* leaf,
+              const char** msg) -&gt; int</span>
+            </dt>
+            <dd>Decode and check a leaf model read from a module&#x27;s memory.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#a5f9e9929dffd6bc448cfdff737696266" class="m-doc">orchard_wasm_catalog_has</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* base,
+              uint16_t id,
+              const char* name) -&gt; int</span>
+            </dt>
+            <dd>Whether the catalog has a leaf with this id or this name.</dd>
+            <dt>
+              <span class="m-doc-wrap-bumper">auto <a href="#aab121b37416054578567a22428623383" class="m-doc">orchard_wasm_catalog_build</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* base,
+              const struct <a href="structorchard__wasm__leaf.html" class="m-doc">orchard_<wbr />wasm_<wbr />leaf</a>* leaves,
+              size_t num_leaves,
+              uint8_t* buf,
+              size_t cap,
+              size_t* len) -&gt; int</span>
+            </dt>
+            <dd>Write <code>base</code> with <code>leaves</code> added to its leaf models (body key 5) and their documentation (docs key 0), a new body CRC and catalog hash.</dd>
+          </dl>
+        </section>
+        <section>
+          <h2>Function documentation</h2>
+          <section class="m-doc-details" id="aa7a32f369c103be0244127624c0919b4"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#aa7a32f369c103be0244127624c0919b4" class="m-doc-self">orchard_wasm_init</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__wasm__config.html" class="m-doc">orchard_<wbr />wasm_<wbr />config</a>* cfg)</span></span>
+            </h3>
+            <p>Start the runtime and load the modules of <code>cfg-&gt;dir</code>. Call from the thread that ticks the tree, with the tree lock held, after <a href="orchard_8h.html#aae5bfcb689a189d9d8cae0d1a4128d62" class="m-doc">orchard_<wbr />init()</a> and <a href="orchard__worker_8h.html#a55077d10b2b9fd6a5958f4fc2cd9ee58" class="m-doc">orchard_<wbr />init_<wbr />leaves()</a> and before a tree is loaded.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>Number of leaves loaded, or a negative errno if the runtime did not start (the tree then has the application&#x27;s leaves only).</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a5c3d8885d6c098daee20017de617ca07"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a5c3d8885d6c098daee20017de617ca07" class="m-doc-self">orchard_wasm_scan</a>(</span><span class="m-doc-wrap">void)</span></span>
+            </h3>
+            <p>Load the directory again: unload every module, clear the tree, load the files there now and rebuild the catalog. Same thread and lock as <a href="#aa7a32f369c103be0244127624c0919b4" class="m-doc">orchard_<wbr />wasm_<wbr />init()</a>. The tree is empty afterwards: reload it (<a href="#a0b8a2a17cf2a37a5b990692451b7f364" class="m-doc">orchard_<wbr />wasm_<wbr />poll()</a> asks the store to).</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>Number of leaves loaded, or a negative errno.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a225f33dc975e9cb9762264821668dda8"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a225f33dc975e9cb9762264821668dda8" class="m-doc-self">orchard_wasm_request_scan</a>(</span><span class="m-doc-wrap">int32_t timeout_ms)</span></span>
+            </h3>
+            <p>Ask the ticking thread for a scan, and wait until it is done. From another thread (the SMP handler), without the tree lock.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">timeout_ms</td>
+                  <td>how long to wait</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>0 when the scan ran, -EAGAIN if it did not in time.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a0b8a2a17cf2a37a5b990692451b7f364"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">bool </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a0b8a2a17cf2a37a5b990692451b7f364" class="m-doc-self">orchard_wasm_poll</a>(</span><span class="m-doc-wrap">void)</span></span>
+            </h3>
+            <p>Run a scan asked for with <a href="#a225f33dc975e9cb9762264821668dda8" class="m-doc">orchard_<wbr />wasm_<wbr />request_<wbr />scan()</a>, then ask the store to reload the running tree. Call between ticks, with the tree lock held.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>true if a scan ran.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a5177ffd2db9dc68cfd9d5a477a986299"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">size_t </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a5177ffd2db9dc68cfd9d5a477a986299" class="m-doc-self">orchard_wasm_results</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__wasm__status.html" class="m-doc">orchard_<wbr />wasm_<wbr />status</a>** out)</span></span>
+            </h3>
+            <p>Results of the last scan, one per <code>.wasm</code> file. Read with the tree lock held.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>Number of entries in <code>*out</code>.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a115a848d9e24a61b976c15405e7d0ad8"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a115a848d9e24a61b976c15405e7d0ad8" class="m-doc-self">orchard_wasm_leaf_decode</a>(</span><span class="m-doc-wrap">const uint8_t* raw,
+              size_t len,
+              struct <a href="structorchard__wasm__leaf.html" class="m-doc">orchard_<wbr />wasm_<wbr />leaf</a>* leaf,
+              const char** msg)</span></span>
+            </h3>
+            <p>Decode and check a leaf model read from a module&#x27;s memory.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">raw</td>
+                  <td>ORCHARD_WASM_INFO_SIZE bytes, <code>struct orchard_leaf_info</code> of orchard_leaf.h</td>
+                </tr>
+                <tr>
+                  <td>len</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>leaf</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>msg</td>
+                  <td>why it is refused</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>ORCHARD_RC_OK, or ORCHARD_RC_MALFORMED with <code>*msg</code>.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="a5f9e9929dffd6bc448cfdff737696266"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#a5f9e9929dffd6bc448cfdff737696266" class="m-doc-self">orchard_wasm_catalog_has</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* base,
+              uint16_t id,
+              const char* name)</span></span>
+            </h3>
+            <p>Whether the catalog has a leaf with this id or this name.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <tfoot>
+                <tr>
+                  <th style="width: 1%">Returns</th>
+                  <td>1 id taken, 2 name taken, 0 neither, negative if the catalog is malformed.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+          <section class="m-doc-details" id="aab121b37416054578567a22428623383"><div>
+            <h3>
+              <span class="m-doc-wrap-bumper">int </span><span class="m-doc-wrap"><span class="m-doc-wrap-bumper"><a href="#aab121b37416054578567a22428623383" class="m-doc-self">orchard_wasm_catalog_build</a>(</span><span class="m-doc-wrap">const struct <a href="structorchard__catalog.html" class="m-doc">orchard_<wbr />catalog</a>* base,
+              const struct <a href="structorchard__wasm__leaf.html" class="m-doc">orchard_<wbr />wasm_<wbr />leaf</a>* leaves,
+              size_t num_leaves,
+              uint8_t* buf,
+              size_t cap,
+              size_t* len)</span></span>
+            </h3>
+            <p>Write <code>base</code> with <code>leaves</code> added to its leaf models (body key 5) and their documentation (docs key 0), a new body CRC and catalog hash.</p>
+            <table class="m-table m-fullwidth m-flat">
+              <thead>
+                <tr><th colspan="2">Parameters</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="width: 1%">base</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>leaves</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>num_leaves</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>buf</td>
+                  <td>output, at least base-&gt;len plus the size of the new models</td>
+                </tr>
+                <tr>
+                  <td>cap</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>len</td>
+                  <td>set to the length written</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>Returns</th>
+                  <td>ORCHARD_RC_OK, ORCHARD_RC_TOO_LARGE if <code>buf</code> is too small, or ORCHARD_RC_MALFORMED if <code>base</code> cannot be read.</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div></section>
+        </section>
+      </div>
+    </div>
+  </div>
+</article></main>
+<div class="m-doc-search" id="search">
+  <a href="#!" onclick="return hideSearch()"></a>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-m-8 m-push-m-2">
+        <div class="m-doc-search-header m-text m-small">
+          <div><span class="m-label m-default">Tab</span> / <span class="m-label m-default">T</span> to search, <span class="m-label m-default">Esc</span> to close</div>
+          <div id="search-symbolcount">&hellip;</div>
+        </div>
+        <div class="m-doc-search-content">
+          <form>
+            <input type="search" name="q" id="search-input" placeholder="Loading &hellip;" disabled="disabled" autofocus="autofocus" autocomplete="off" spellcheck="false" />
+          </form>
+          <noscript class="m-text m-danger m-text-center">Unlike everything else in the docs, the search functionality <em>requires</em> JavaScript.</noscript>
+          <div id="search-help" class="m-text m-dim m-text-center">
+            <p class="m-noindent">Search for symbols, directories, files, pages or
+            modules. You can omit any prefix from the symbol or file path; adding a
+            <code>:</code> or <code>/</code> suffix lists all members of given symbol or
+            directory.</p>
+            <p class="m-noindent">Use <span class="m-label m-dim">&darr;</span>
+            / <span class="m-label m-dim">&uarr;</span> to navigate through the list,
+            <span class="m-label m-dim">Enter</span> to go.
+            <span class="m-label m-dim">Tab</span> autocompletes common prefix, you can
+            copy a link to the result using <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">L</span> while <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">M</span> produces a Markdown link.</p>
+          </div>
+          <div id="search-notfound" class="m-text m-warning m-text-center">Sorry, nothing was found.</div>
+          <ul id="search-results"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="search-v2.js"></script>
+<script src="searchdata-v2.js" async="async"></script>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>

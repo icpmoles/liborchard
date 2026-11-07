@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Leaves in WebAssembly | liborchard Small behavior tree runtime for Zephyr and POSIX</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:400,400i,600,600i%7CSource+Code+Pro:400,400i,600" />
+  <link rel="stylesheet" href="m-dark+documentation.compiled.css" />
+  <link rel="stylesheet" href="mcss-figures.css" />
+  <link rel="icon" href="favicon.ico" type="image/vnd.microsoft.icon" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#22272e" />
+</head>
+<body>
+<header><nav id="navigation">
+  <div class="m-container">
+    <div class="m-row">
+      <a href="index.html" id="m-navbar-brand" class="m-col-t-8 m-col-m-none m-left-m"><img src="orchard_hero.png" alt="" />liborchard <span class="m-thin">Small behavior tree runtime for Zephyr and POSIX</span></a>
+      <div class="m-col-t-4 m-hide-m m-text-right m-nopadr">
+        <a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+          <path id="m-doc-search-icon-path" d="m6 0c-3.31 0-6 2.69-6 6 0 3.31 2.69 6 6 6 1.49 0 2.85-0.541 3.89-1.44-0.0164 0.338 0.147 0.759 0.5 1.15l3.22 3.79c0.552 0.614 1.45 0.665 2 0.115 0.55-0.55 0.499-1.45-0.115-2l-3.79-3.22c-0.392-0.353-0.812-0.515-1.15-0.5 0.895-1.05 1.44-2.41 1.44-3.89 0-3.31-2.69-6-6-6zm0 1.56a4.44 4.44 0 0 1 4.44 4.44 4.44 4.44 0 0 1-4.44 4.44 4.44 4.44 0 0 1-4.44-4.44 4.44 4.44 0 0 1 4.44-4.44z"/>
+        </svg></a>
+        <a id="m-navbar-show" href="#navigation" title="Show navigation"></a>
+        <a id="m-navbar-hide" href="#" title="Hide navigation"></a>
+      </div>
+      <div id="m-navbar-collapse" class="m-col-t-12 m-show-m m-col-m-none m-right-m">
+        <div class="m-row">
+          <ol class="m-col-t-6 m-col-m-none">
+            <li><a href="md_docs_205__introduction.html">Introduction</a></li>
+            <li><a href="md_docs_210__api.html">C API</a></li>
+            <li><a href="md_docs_250__tree__format.html">Tree format</a></li>
+            <li>
+              <a href="md_examples_2zephyr_2README.html">Examples</a>
+              <ol>
+                <li><a href="md_examples_2zephyr_2README.html">Zephyr example</a></li>
+                <li><a href="md_examples_2blink__naive_2README.html">Zephyr blink example</a></li>
+                <li><a href="md_examples_2posix_2README.html">POSIX example</a></li>
+                <li><a href="md_examples_2cpp_2README.html">C++ example</a></li>
+                <li><a href="md_examples_2common_2README.html">Example tree in C</a></li>
+              </ol>
+            </li>
+          </ol>
+          <ol class="m-col-t-6 m-col-m-none" start="5">
+            <li><a href="pages.html">Pages</a></li>
+            <li><a href="files.html">Files</a></li>
+            <li><a href="annotated.html">Classes</a></li>
+            <li><a href="orchard.pdf">PDF</a></li>
+            <li class="m-show-m"><a href="#search" class="m-doc-search-icon" title="Search" onclick="return showSearch()"><svg style="height: 0.9rem;" viewBox="0 0 16 16">
+              <use href="#m-doc-search-icon-path" />
+            </svg></a></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav></header>
+<main><article>
+  <div class="m-container m-container-inflatable">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <h1>
+          Leaves in WebAssembly
+        </h1>
+<p><a name="autotoc_md7"></a></p><p>With <code>CONFIG_ORCHARD_WASM</code> a Zephyr application loads leaf types at run time: each <code>.wasm</code> file in a directory of its file system is one leaf, written in C, compiled to WebAssembly, and run by <a href="https://github.com/bytecodealliance/wasm-micro-runtime">WAMR</a>&#x27;s interpreter. The device adds the leaves to its catalog, so a host sees them with the firmware&#x27;s own, and trees use them like any other leaf. No firmware update is needed.</p><section id="docs_wasm_writing-a-leaf"><h2><a href="#docs_wasm_writing-a-leaf">Writing a leaf</a></h2><p>A leaf is one C file that includes <code>wasm/orchard_leaf.h</code>. It has no C library and no OS: it gets what it needs from the device through the functions the header declares.</p><pre class="m-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&quot;orchard_leaf.h&quot;</span>
+
+<span class="cm">/* RUNNING for &quot;ticks&quot; ticks, then SUCCESS; writes the ticks so far to &quot;out&quot; */</span>
+<span class="k">static</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">orchard_status</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="kt">int32_t</span><span class="w"> </span><span class="n">arg</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="o">*</span><span class="n">state</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="o">*</span><span class="n">state</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">orchard_out_int</span><span class="p">((</span><span class="kt">int32_t</span><span class="p">)</span><span class="o">*</span><span class="n">state</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">*</span><span class="n">state</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="p">)</span><span class="n">orchard_param</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">ORCHARD_SUCCESS</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">ORCHARD_RUNNING</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="n">ORCHARD_LEAF_DEFINE</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;count&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">ORCHARD_ACTION</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;RUNNING for a number of ticks, then SUCCESS.&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="n">count</span><span class="p">,</span>
+<span class="w">            </span><span class="n">ORCHARD_ARG</span><span class="p">(</span><span class="n">ORCHARD_DEFAULT</span><span class="p">(</span><span class="mi">0</span><span class="p">)),</span>
+<span class="w">            </span><span class="n">ORCHARD_PARAM</span><span class="p">(</span><span class="s">&quot;ticks&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">ORCHARD_DEFAULT</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="n">ORCHARD_RANGE</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">100000</span><span class="p">)),</span>
+<span class="w">            </span><span class="n">ORCHARD_OUT</span><span class="p">(</span><span class="n">ORCHARD_DOC</span><span class="p">(</span><span class="s">&quot;ticks so far&quot;</span><span class="p">)))</span></pre><ul><li>The callback is a C leaf&#x27;s (<code><a href="orchard_8h.html#ad82bceba539080a456cbc92394201073" class="m-doc">orchard_<wbr />leaf_<wbr />fn</a></code> without <code>user</code>): <code>arg</code> is the node&#x27;s argument, <code>state</code> 32 bits of per-node scratch, zeroed when the node starts.</li><li><code>ORCHARD_LEAF_DEFINE</code> gives the leaf&#x27;s model as the catalog has it (protocol §4.5): a stable id, a name, the kind (<code>ORCHARD_ACTION</code> or <code>ORCHARD_CONDITION</code>), a doc, and the ports: the argument first, up to 6 parameters (<code>ORCHARD_PARAM</code>, <code>ORCHARD_PARAM_BOOL</code>, read with <code><a href="structorchard__param.html" class="m-doc">orchard_<wbr />param(i)</a></code> in declaration order) and at most one <code>ORCHARD_OUT</code>.</li><li>Device functions: <code><a href="structorchard__param.html" class="m-doc">orchard_<wbr />param()</a></code>, <code>orchard_now_ms()</code>, <code>orchard_log()</code>, <code>orchard_out_int()</code> / <code>_bool()</code> / <code>_float()</code>, and <code>orchard_hw_get()</code> / <code>orchard_hw_set()</code>, which address an item of a hardware group of the catalog (the LEDs, the buttons). The application decides what the values mean (app/basic: an LED is 0 off, 1 on, 2 to 1000 a brightness in per mille).</li><li>Global variables are shared by every node of the leaf. A tick must not wait: return <code><a href="orchard_8h.html#aac4d1d20f23d0acdf18f3162e8b2ef82ac2eeafde4cfd25965f436ff94c1b56f7" class="m-doc">ORCHARD_<wbr />RUNNING</a></code> and look again on the next tick. A tick that runs more than <code>CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT</code> instructions fails.</li></ul><p>Examples: <code>wasm/examples/count.c</code>, <code>wasm/examples/chase.c</code> (an LED chase for app/basic).</p></section><section id="docs_wasm_compiling"><h2><a href="#docs_wasm_compiling">Compiling</a></h2><p>Any clang with the WebAssembly target, without a C library:</p><pre class="m-code">clang<span class="w"> </span>--target<span class="o">=</span>wasm32<span class="w"> </span>-mcpu<span class="o">=</span>mvp<span class="w"> </span>-mbulk-memory<span class="w"> </span>-msign-ext<span class="w"> </span>-O2<span class="w"> </span>-nostdlib<span class="w"> </span>-I<span class="w"> </span>wasm<span class="w"> </span>-c<span class="w"> </span>-o<span class="w"> </span>count.o<span class="w"> </span>count.c
+wasm-ld<span class="w"> </span>--no-entry<span class="w"> </span>--strip-all<span class="w"> </span>--export<span class="o">=</span>__heap_base<span class="w"> </span>--export<span class="o">=</span>__data_end<span class="w"> </span>-z<span class="w"> </span>stack-size<span class="o">=</span><span class="m">1024</span><span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>-o<span class="w"> </span>count.wasm<span class="w"> </span>count.o</pre><p><code>wasm-ld</code> comes with lld, and with the Zephyr SDK (<code>llvm/bin</code>). The tree editor compiles leaves in the browser the same way (clang 16 in the Wasmer SDK), and <code>mage leaf &lt;file.c&gt;</code> does it from the workspace. A leaf is about 1 KiB.</p></section><section id="docs_wasm_loading"><h2><a href="#docs_wasm_loading">Loading</a></h2><p>Upload the file into the leaves directory with the MCUmgr file system group, then ask for a scan with the SMP command <code>leaves</code> (9): the device loads every module of the directory, rebuilds its catalog and reloads the running tree. It also scans at boot. A module is refused (and reported, with why) if it is not a valid leaf, if its id or name is already used by the firmware or another module, or if the runtime is full.</p></section><section id="docs_wasm_setting-it-up"><h2><a href="#docs_wasm_setting-it-up">Setting it up</a></h2><pre class="m-code"><span class="n">CONFIG_WAMR</span><span class="o">=</span><span class="n">y</span>
+<span class="n">CONFIG_WAMR_AOT</span><span class="o">=</span><span class="n">n</span>
+<span class="n">CONFIG_WAMR_LIBC_BUILTIN</span><span class="o">=</span><span class="n">n</span>
+<span class="n">CONFIG_ORCHARD_WASM</span><span class="o">=</span><span class="n">y</span></pre><p>and, to bound the ticks, <code>set(WAMR_BUILD_INSTRUCTION_METERING 1)</code> in the application&#x27;s <code>CMakeLists.txt</code> before <code>find_package(Zephyr)</code>. Then, in the thread that ticks the tree:</p><pre class="m-code"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;orchard/orchard_wasm.h&gt;</span>
+
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_wasm_config</span><span class="w"> </span><span class="n">wasm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">.</span><span class="n">tree</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">tree</span><span class="p">,</span>
+<span class="w">    </span><span class="p">.</span><span class="n">leaves</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">leaves</span><span class="p">,</span><span class="w">                  </span><span class="cm">/* the table given to orchard_init() */</span>
+<span class="w">    </span><span class="p">.</span><span class="n">num_leaves</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ARRAY_SIZE</span><span class="p">(</span><span class="n">leaves</span><span class="p">),</span>
+<span class="w">    </span><span class="p">.</span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">orchard_app_catalog</span><span class="p">,</span><span class="w">      </span><span class="cm">/* the generated catalog */</span>
+<span class="w">    </span><span class="p">.</span><span class="n">dir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;/lfs1/leaves&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="p">.</span><span class="n">hw_get</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hw_get</span><span class="p">,</span><span class="w">                  </span><span class="cm">/* optional */</span>
+<span class="w">    </span><span class="p">.</span><span class="n">hw_set</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hw_set</span><span class="p">,</span>
+<span class="p">};</span>
+<span class="cm">/* the store serves the catalog with the WebAssembly leaves */</span>
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">orchard_store_config</span><span class="w"> </span><span class="n">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">orchard_wasm_catalog</span><span class="p">,</span><span class="w"> </span><span class="p">...};</span>
+
+<span class="n">orchard_wasm_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">wasm</span><span class="p">);</span><span class="w">              </span><span class="cm">/* after orchard_init_leaves(), lock held */</span>
+<span class="n">orchard_store_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">store</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">orchard_wasm_poll</span><span class="p">();</span><span class="w">               </span><span class="cm">/* scans asked for over SMP */</span>
+<span class="w">    </span><span class="n">orchard_store_poll</span><span class="p">();</span>
+<span class="w">    </span><span class="n">orchard_tick</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tree</span><span class="p">);</span>
+<span class="p">}</span></pre><table class="m-table"><thead><tr><th>Kconfig</th><th>default</th><th></th></tr></thead><tbody><tr><td><code>CONFIG_ORCHARD_WASM_MAX_LEAVES</code></td><td>4</td><td>modules loaded at once</td></tr><tr><td><code>CONFIG_ORCHARD_WASM_HEAP_SIZE</code></td><td>32768</td><td>the runtime&#x27;s memory: about 10 KiB per module measured on 64-bit native_sim, less on a 32-bit CPU</td></tr><tr><td><code>CONFIG_ORCHARD_WASM_STACK_SIZE</code></td><td>1024</td><td>interpreter stack of each module</td></tr><tr><td><code>CONFIG_ORCHARD_WASM_MAX_FILE</code></td><td>16384</td><td>largest module</td></tr><tr><td><code>CONFIG_ORCHARD_WASM_CATALOG_SIZE</code></td><td>4096</td><td>the catalog with the modules&#x27; leaves</td></tr><tr><td><code>CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT</code></td><td>100000</td><td>per tick, with instruction metering</td></tr></tbody></table><p>On the RP2040 (app/basic) the runtime adds about 90 KiB of flash and, with a 40 KiB heap, about 55 KiB of RAM.</p></section><section id="docs_wasm_tests"><h2><a href="#docs_wasm_tests">Tests</a></h2><p><code>tests/protocol/wasm_run.py</code> runs the native_sim build of <code>tests/protocol</code> with <code>wasm.conf</code>: it uploads the modules of <code>tests/data/wasm</code>, scans, checks the results, the catalog the device serves, trees using the leaves, the instruction limit, a rescan and a reboot. <code>tests/data/wasm/build.sh</code> rebuilds the modules.</p><pre class="m-code">west<span class="w"> </span>build<span class="w"> </span>-b<span class="w"> </span>native_sim/native/64<span class="w"> </span>tests/protocol<span class="w"> </span>-d<span class="w"> </span>build/protocol-wasm<span class="w"> </span>--<span class="w"> </span>-DEXTRA_CONF_FILE<span class="o">=</span>wasm.conf
+python3<span class="w"> </span>tests/protocol/wasm_run.py<span class="w"> </span>build/protocol-wasm</pre></section>
+      </div>
+    </div>
+  </div>
+</article></main>
+<div class="m-doc-search" id="search">
+  <a href="#!" onclick="return hideSearch()"></a>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-m-8 m-push-m-2">
+        <div class="m-doc-search-header m-text m-small">
+          <div><span class="m-label m-default">Tab</span> / <span class="m-label m-default">T</span> to search, <span class="m-label m-default">Esc</span> to close</div>
+          <div id="search-symbolcount">&hellip;</div>
+        </div>
+        <div class="m-doc-search-content">
+          <form>
+            <input type="search" name="q" id="search-input" placeholder="Loading &hellip;" disabled="disabled" autofocus="autofocus" autocomplete="off" spellcheck="false" />
+          </form>
+          <noscript class="m-text m-danger m-text-center">Unlike everything else in the docs, the search functionality <em>requires</em> JavaScript.</noscript>
+          <div id="search-help" class="m-text m-dim m-text-center">
+            <p class="m-noindent">Search for symbols, directories, files, pages or
+            modules. You can omit any prefix from the symbol or file path; adding a
+            <code>:</code> or <code>/</code> suffix lists all members of given symbol or
+            directory.</p>
+            <p class="m-noindent">Use <span class="m-label m-dim">&darr;</span>
+            / <span class="m-label m-dim">&uarr;</span> to navigate through the list,
+            <span class="m-label m-dim">Enter</span> to go.
+            <span class="m-label m-dim">Tab</span> autocompletes common prefix, you can
+            copy a link to the result using <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">L</span> while <span class="m-label m-dim">⌘</span>
+            <span class="m-label m-dim">M</span> produces a Markdown link.</p>
+          </div>
+          <div id="search-notfound" class="m-text m-warning m-text-center">Sorry, nothing was found.</div>
+          <ul id="search-results"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="search-v2.js"></script>
+<script src="searchdata-v2.js" async="async"></script>
+<footer><nav>
+  <div class="m-container">
+    <div class="m-row">
+      <div class="m-col-l-10 m-push-l-1">
+        <p>liborchard v0.1.0-28-gd336f27, MIT license. Created with <a href="https://doxygen.org/">Doxygen</a> 1.15.0 and <a href="https://mcss.mosra.cz/">m.css</a>.</p>
+      </div>
+    </div>
+  </div>
+</nav></footer>
+</body>
+</html>
