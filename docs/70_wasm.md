@@ -59,7 +59,7 @@ wasm-ld --no-entry --strip-all --export=__heap_base --export=__data_end -z stack
 ```
 
 `wasm-ld` comes with lld, and with the Zephyr SDK (`llvm/bin`). The tree editor
-compiles leaves in the browser the same way (clang 16 in the Wasmer SDK), and
+compiles leaves in the browser the same way (clang 22 from `@yowasp/clang`), and
 `mage leaf <file.c>` does it from the workspace. A leaf is about 1 KiB.
 
 ## Loading
