@@ -5,7 +5,8 @@
 Starts the native_sim build of tests/protocol with wasm.conf, uploads the
 modules of tests/data/wasm, asks for a scan, and checks the scan results, the
 catalog the device then serves, trees using the new leaves, the instruction
-limit, and that the leaves are loaded again after a reboot.
+limit, a leaf written in AssemblyScript, and that the leaves are loaded again
+after a reboot.
 
   west build -b native_sim/native/64 tests/protocol -d build/protocol-wasm \\
       -- -DEXTRA_CONF_FILE=wasm.conf
@@ -134,6 +135,30 @@ def scenario(exe, flash):
         check(st['s'][1] & 3 == 1 and st['s'][2] & 3 == 2,
               f'instruction limit: spin FAILURE, probe RUNNING (status {list(st["s"])})')
 
+        # A leaf in AssemblyScript (probe_as.ts, orchard.ts): it loads like a C one, and
+        # its memory is cut to its static data as for C (__heap_base), not a 64 KiB page
+        smp.upload('/lfs1/leaves/probe_as.wasm', module('probe_as.wasm'))
+        rsp = smp.request(OP_WRITE, GROUP, LEAVES, timeout=10)
+        res = {x['file']: x for x in rsp['leaves']}
+        check(res['probe_as.wasm']['rc'] == 0 and res['probe_as.wasm']['name'] == 'probe_as' and
+              res['probe_as.wasm']['id'] == 1102, f'AssemblyScript: probe_as loaded ({res["probe_as.wasm"]})')
+        check(res['probe.wasm']['rc'] == 0 and res['spin.wasm']['rc'] == 0,
+              'AssemblyScript: probe and spin are still loaded')
+        used_as = rsp['heap']['used'] - used
+        check(0 < used_as < used, f'AssemblyScript: probe_as takes {used_as} bytes of heap, '
+              f'less than the two C modules ({used}): its memory is not a 64 KiB page')
+        used = rsp['heap']['used']
+        h1, body1, docs1 = catalog(smp)
+        leaves = {x[1]: x for x in body1[5]}
+        check(leaves.get('probe_as') == [1102, 'probe_as'] + leaves['probe'][2:],
+              f'AssemblyScript: the same model as probe ({leaves.get("probe_as")})')
+        docs = {x[0]: x for x in docs1[0]}
+        check(docs.get(1102, [])[1:] == docs[1100][1:], 'AssemblyScript: the same docs as probe')
+        run_json(dev, b'{"root": {"type": "action", "name": "probe_as", "arg": 2, '
+                      b'"limit": 3, "out": "{fade_level}"}}')
+        dev.wait_for(rb'leaf probe_as: done at ms (\d+)', timeout=5)
+        check(True, 'AssemblyScript: probe_as ran to success, wrote LED 2 and read it back, and logged')
+
         # A second scan with the same files: the running tree is loaded again
         g = info(dev)['run']['gen']
         rsp = smp.request(OP_WRITE, GROUP, LEAVES, timeout=10)
@@ -150,7 +175,8 @@ def scenario(exe, flash):
     smp = dev.smp
     try:
         rsp = smp.request(OP_READ, GROUP, LEAVES)
-        check(sorted(x['name'] for x in rsp['leaves'] if x['rc'] == 0) == ['probe', 'spin'],
+        check(sorted(x['name'] for x in rsp['leaves'] if x['rc'] == 0) ==
+              ['probe', 'probe_as', 'spin'],
               'reboot: the modules are loaded at boot')
         h2, _, _ = catalog(smp)
         check(h2 == h1, 'reboot: same catalog hash for the same files')

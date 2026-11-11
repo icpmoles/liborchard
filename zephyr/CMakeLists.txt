@@ -18,6 +18,7 @@ if(CONFIG_ORCHARD)
   )
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_BLACKBOARD ${ORCHARD_DIR}/src/orchard_blackboard.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_DEMAND ${ORCHARD_DIR}/src/orchard_demand.c)
+  zephyr_library_sources_ifdef(CONFIG_ORCHARD_MATH ${ORCHARD_DIR}/src/orchard_math.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_MCUMGR ${ORCHARD_DIR}/src/orchard_mgmt.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_STORE ${ORCHARD_DIR}/src/orchard_store.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_WASM

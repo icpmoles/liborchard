@@ -51,6 +51,15 @@ const struct orchard_type_desc orchard_type_descs[] = {
 #if ORCHARD_DEMAND
 	{"renew", ORCHARD_RENEW, 0, 0, KEY_RESOURCE, KEY_RESOURCE, NONE, "renew needs a \"resource\""},
 #endif
+#if ORCHARD_MATH
+	/* math1 is "math" with a one-operand op: the loaders pick the type from the op */
+	{"math", ORCHARD_MATH2, 0, 0, KEY_OPERANDS | KEY_OP | KEY_OUT, KEY_OPERANDS | KEY_OUT, NONE,
+	 "math needs \"a\" and an \"out\""},
+	{"math", ORCHARD_MATH1, 0, 0, KEY_OPERANDS | KEY_OP | KEY_OUT, KEY_OPERANDS | KEY_OUT, NONE,
+	 "math needs \"a\" and an \"out\""},
+	{"math_condition", ORCHARD_MATH_CONDITION, 0, 0, KEY_OPERANDS | KEY_OP, KEY_OPERANDS, NONE,
+	 "math_condition needs \"a\" and \"b\""},
+#endif
 	{"always_success", ORCHARD_ALWAYS_SUCCESS, 0, 0, 0, 0, NONE, NULL},
 	{"always_failure", ORCHARD_ALWAYS_FAILURE, 0, 0, 0, 0, NONE, NULL},
 };

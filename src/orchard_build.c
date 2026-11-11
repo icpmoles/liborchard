@@ -385,6 +385,91 @@ struct orchard_node *orchard_bind_out(struct orchard_builder *b, struct orchard_
 }
 #endif /* ORCHARD_BLACKBOARD */
 
+#if ORCHARD_MATH
+struct orchard_node *orchard_new_math(struct orchard_builder *b, enum orchard_math_op op,
+				      const char *out, int32_t a, int32_t bv)
+{
+	int slot = find_entry(b, out);
+	struct orchard_node *node;
+
+	if (slot < 0) {
+		return NULL;
+	}
+	node = new_node(b, ORCHARD_MATH2);
+	if (node != NULL) {
+		node->slot = (uint8_t)(slot + 1);
+		/* an op that is not compiled in (ORCHARD_MATH_FUNCTIONS) is unknown too */
+		if (orchard_math_set_op(node, (unsigned int)op) != 0) {
+			return fail(b, "unknown math op");
+		}
+		orchard_math_out_type(node, b->tree->bb->entries[slot].type);
+		orchard_math_set_int(node, 0, a);
+		orchard_math_set_int(node, 1, (op < ORCHARD_MATH_UNARY) ? bv : 0);
+	}
+	return node;
+}
+
+struct orchard_node *orchard_new_math_condition(struct orchard_builder *b, enum orchard_check_op op,
+						int32_t a, int32_t bv)
+{
+	struct orchard_node *node;
+
+	if ((unsigned int)op > ORCHARD_OP_GE) {
+		return fail(b, "unknown op");
+	}
+	node = new_node(b, ORCHARD_MATH_CONDITION);
+	if (node != NULL) {
+		node->flags = (uint8_t)(op << ORCHARD_FLAG_OP_SHIFT);
+		orchard_math_set_int(node, 0, a);
+		orchard_math_set_int(node, 1, bv);
+	}
+	return node;
+}
+
+static bool is_math(const struct orchard_node *node)
+{
+	return node->type == ORCHARD_MATH2 || node->type == ORCHARD_MATH1 ||
+	       node->type == ORCHARD_MATH_CONDITION;
+}
+
+struct orchard_node *orchard_bind_operand(struct orchard_builder *b, struct orchard_node *node,
+					  int which, const char *name)
+{
+	int slot;
+
+	if (node == NULL) {
+		return NULL;
+	}
+	if (!is_math(node) || which < 0 || which > 1 || (which == 1 && node->type == ORCHARD_MATH1)) {
+		return fail(b, "node has no such operand");
+	}
+	slot = find_entry(b, name);
+	if (slot < 0) {
+		return NULL;
+	}
+	if (orchard_math_set_entry(node, which, slot, b->tree->bb->entries[slot].type) != 0) {
+		b->err_name = name;
+		return fail(b, "math_condition compares integers");
+	}
+	return node;
+}
+
+struct orchard_node *orchard_with_float_operand(struct orchard_builder *b,
+						struct orchard_node *node, int which, float v)
+{
+	if (node == NULL) {
+		return NULL;
+	}
+	if (!is_math(node) || which < 0 || which > 1 || (which == 1 && node->type == ORCHARD_MATH1)) {
+		return fail(b, "node has no such operand");
+	}
+	if (orchard_math_set_float(node, which, v) != 0) {
+		return fail(b, "math_condition compares integers");
+	}
+	return node;
+}
+#endif /* ORCHARD_MATH */
+
 struct orchard_node *orchard_new_decorator(struct orchard_builder *b, int type, int32_t value,
 					   struct orchard_node *child)
 {

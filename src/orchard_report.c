@@ -3,6 +3,7 @@
  */
 
 #include <stdio.h>
+#include <string.h>
 
 #include <orchard/orchard_blackboard.h>
 #include <orchard/orchard_report.h>
@@ -123,6 +124,40 @@ static size_t advance(int n, size_t cap)
 	return ((size_t)n < cap) ? (size_t)n : cap - 1U;
 }
 
+#if ORCHARD_MATH
+/*
+ * Operand `which` of a math node: "{name}", "42" or "0.5". Floats are written by
+ * hand, to three decimals, as printf may be built without them (Zephyr).
+ */
+static int print_operand(char *buf, size_t cap, const struct orchard_tree *tree,
+			 const struct orchard_node *node, int which)
+{
+	uint8_t bit = (which == 0) ? ORCHARD_FLAG_ARG_BB : ORCHARD_FLAG_ARG2_BB;
+	int32_t v = orchard_math_operand(node, which);
+	float f;
+	long whole, milli;
+	char frac[12];
+
+	if ((node->flags & bit) != 0U) {
+		return snprintf(buf, cap, "{%s}", tree->bb != NULL ? tree->bb->entries[v].name : "?");
+	}
+	if ((node->flags & ORCHARD_FLAG_FLOAT) == 0U) {
+		return snprintf(buf, cap, "%ld", (long)v);
+	}
+	memcpy(&f, &v, sizeof(f));
+	if (!(f > -1e9f && f < 1e9f)) {
+		return snprintf(buf, cap, "%s", f < 0.0f ? "-big" : "big");
+	}
+	milli = (long)((f < 0.0f ? -f : f) * 1000.0f + 0.5f);
+	whole = milli / 1000;
+	(void)snprintf(frac, sizeof(frac), "%03ld", milli % 1000);
+	for (int i = 2; i > 0 && frac[i] == '0'; i--) {
+		frac[i] = '\0'; /* 0.500 -> 0.5, 2.000 -> 2.0 */
+	}
+	return snprintf(buf, cap, "%s%ld.%s", f < 0.0f ? "-" : "", whole, frac);
+}
+#endif
+
 /* " name=42" or " name={entry}" per parameter the tree set; defaults are left out */
 static size_t print_params(char *buf, size_t cap, const struct orchard_tree *tree,
 			   const struct orchard_node *node)
@@ -181,6 +216,33 @@ size_t orchard_node_label(const struct orchard_tree *tree, const struct orchard_
 	case ORCHARD_RENEW:
 		n += advance(snprintf(buf + n, cap - n, " {%s}", slot != NULL ? slot : "?"), cap - n);
 		break;
+#if ORCHARD_MATH
+	case ORCHARD_MATH2:
+	case ORCHARD_MATH1: {
+		const char *op = orchard_math_op_name(orchard_math_op(node));
+		bool infix = node->type == ORCHARD_MATH2 && (op[0] < 'a' || op[0] > 'z');
+
+		n += advance(snprintf(buf + n, cap - n, " {%s} = %s", slot != NULL ? slot : "?",
+				      infix ? "" : op),
+			     cap - n);
+		n += advance(snprintf(buf + n, cap - n, "%s", infix ? "" : "("), cap - n);
+		n += advance(print_operand(buf + n, cap - n, tree, node, 0), cap - n);
+		if (node->type == ORCHARD_MATH2) {
+			n += advance(snprintf(buf + n, cap - n, "%s%s%s", infix ? " " : ", ",
+					      infix ? op : "", infix ? " " : ""),
+				     cap - n);
+			n += advance(print_operand(buf + n, cap - n, tree, node, 1), cap - n);
+		}
+		n += advance(snprintf(buf + n, cap - n, "%s", infix ? "" : ")"), cap - n);
+		break;
+	}
+	case ORCHARD_MATH_CONDITION:
+		n += advance(snprintf(buf + n, cap - n, " "), cap - n);
+		n += advance(print_operand(buf + n, cap - n, tree, node, 0), cap - n);
+		n += advance(snprintf(buf + n, cap - n, " %s ", orchard_check_op_name(node)), cap - n);
+		n += advance(print_operand(buf + n, cap - n, tree, node, 1), cap - n);
+		break;
+#endif
 	case ORCHARD_SET:
 	case ORCHARD_CHECK: {
 		bool is_bool = slot != NULL &&

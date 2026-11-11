@@ -131,7 +131,8 @@ static void deinit_nodes(struct orchard_tree *tree, size_t end)
 	while (end-- > 0) {
 		struct orchard_node *node = &tree->pool[end];
 
-		if ((node->flags & ORCHARD_FLAG_INIT) != 0U) {
+		/* The bit means something else on other nodes (math: ORCHARD_FLAG_FLOAT) */
+		if (orchard_type_is_leaf(node->type) && (node->flags & ORCHARD_FLAG_INIT) != 0U) {
 			if (node->leaf->deinit != NULL) {
 				node->leaf->deinit(tree->user, node->ctx);
 			}
@@ -546,6 +547,13 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 		break;
 	case ORCHARD_CHECK:
 		s = tick_check(tree, node);
+		break;
+#endif
+#if ORCHARD_MATH
+	case ORCHARD_MATH2:
+	case ORCHARD_MATH1:
+	case ORCHARD_MATH_CONDITION:
+		s = orchard_math_tick(tree, node);
 		break;
 #endif
 	case ORCHARD_PARALLEL:

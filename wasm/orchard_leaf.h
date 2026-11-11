@@ -4,7 +4,7 @@
 
 /**
  * @file
- * @brief Write an orchard leaf in C and compile it to WebAssembly.
+ * @brief Write an orchard leaf in C or C++ and compile it to WebAssembly.
  *
  * The device loads `.wasm` files from its leaves directory (`/lfs1/leaves` in
  * app/basic) with WAMR, and adds each one to its catalog as a new leaf type
@@ -13,7 +13,7 @@
  * @code{.c}
  * #include "orchard_leaf.h"
  *
- * // RUNNING for "n" ticks, then SUCCESS; writes the ticks so far to "out"
+ * // RUNNING for "ticks" ticks, then SUCCESS; writes the ticks so far to "out"
  * static enum orchard_status count(int32_t arg, uint32_t *state)
  * {
  *	*state += 1;
@@ -21,9 +21,9 @@
  *	return *state >= (uint32_t)orchard_param(0) ? ORCHARD_SUCCESS : ORCHARD_RUNNING;
  * }
  *
- * ORCHARD_LEAF_DEFINE(1000, "count", ORCHARD_ACTION, "Counts ticks up to n.", count,
+ * ORCHARD_LEAF_DEFINE(1000, "count", ORCHARD_ACTION, "Counts ticks.", count,
  *		       ORCHARD_ARG(ORCHARD_DEFAULT(0)),
- *		       ORCHARD_PARAM("n", ORCHARD_DEFAULT(10), ORCHARD_RANGE(1, 1000)),
+ *		       ORCHARD_PARAM("ticks", ORCHARD_DEFAULT(10), ORCHARD_RANGE(1, 1000)),
  *		       ORCHARD_OUT(ORCHARD_DOC("ticks so far")));
  * @endcode
  *
@@ -32,6 +32,12 @@
  *     clang --target=wasm32 -mcpu=mvp -mbulk-memory -msign-ext -O2 -nostdlib \
  *           -Wl,--no-entry -Wl,--strip-all -Wl,--export=__heap_base \
  *           -Wl,--export=__data_end -z stack-size=1024 -o count.wasm count.c
+ *
+ * C++ (C++20, clang++ with -fno-exceptions -fno-rtti -fno-threadsafe-statics) uses the
+ * same macros: the model is built at compile time by constexpr functions instead of C
+ * initializers. There is no C++ library at run time: no new, exceptions or RTTI, but
+ * classes, templates, constexpr and lambdas. Constructors of global objects run when the
+ * device first calls orchard_leaf_info.
  *
  * The callback has the signature of a C leaf (orchard.h): `arg` is the node's
  * argument (a blackboard entry's value if the tree binds it), `state` is the
@@ -123,6 +129,8 @@ struct orchard_leaf_info {
 	struct orchard_leaf_port ports[ORCHARD_LEAF_MAX_PORTS];
 };
 
+#ifndef __cplusplus
+
 /** @name Port constraints, inside ORCHARD_ARG(), ORCHARD_PARAM() and ORCHARD_OUT() @{ */
 #define ORCHARD_DEFAULT(v)     .has_default = 1, .def = (v)
 #define ORCHARD_RANGE(lo, hi)  .has_min = 1, .min = (lo), .has_max = 1, .max = (hi)
@@ -185,6 +193,155 @@ struct orchard_leaf_info {
 		enum orchard_status r = fn_(arg, &s);                                              \
 		return (int64_t)(((uint64_t)s << 32) | (uint32_t)r);                               \
 	}
+#else /* __cplusplus */
+
+/*
+ * C++: the same macros. Designated initializers out of declaration order and compound
+ * literals are C only, so the model is built by constexpr functions instead, at compile
+ * time, into the same struct. A string too long for its field fails the build in
+ * string_too_long_for_its_field().
+ */
+void __wasm_call_ctors(void);
+
+extern "C++" {
+namespace orchard_detail {
+
+struct constraint {
+	enum what_t : uint8_t { DEF, MIN, MAX, HW, UNIT, DOC } what;
+	int32_t v;
+	const char *s;
+};
+
+/* Not constexpr, and never defined: reaching it while building the model fails the build */
+void string_too_long_for_its_field();
+
+template <decltype(sizeof 0) N> constexpr void put(char (&dst)[N], const char *s)
+{
+	for (decltype(N) i = 0; s[i] != '\0'; i++) {
+		if (i + 1 >= N) {
+			string_too_long_for_its_field();
+		}
+		dst[i] = s[i];
+	}
+}
+
+constexpr void apply(struct orchard_leaf_port &p, constraint c)
+{
+	switch (c.what) {
+	case constraint::DEF:
+		p.has_default = 1;
+		p.def = c.v;
+		break;
+	case constraint::MIN:
+		p.has_min = 1;
+		p.min = c.v;
+		break;
+	case constraint::MAX:
+		p.has_max = 1;
+		p.max = c.v;
+		break;
+	case constraint::HW:
+		p.has_hw = 1;
+		p.hw = c.v;
+		break;
+	case constraint::UNIT:
+		put(p.unit, c.s);
+		break;
+	case constraint::DOC:
+		put(p.doc, c.s);
+		break;
+	}
+}
+
+template <typename... C>
+constexpr struct orchard_leaf_port port(const char *name, uint8_t dir, uint8_t type, uint8_t bind,
+					C... cs)
+{
+	struct orchard_leaf_port p{};
+
+	put(p.name, name);
+	p.dir = dir;
+	p.type = type;
+	p.bind = bind;
+	(apply(p, cs), ...);
+	return p;
+}
+
+template <typename... P>
+constexpr struct orchard_leaf_info leaf(uint16_t id, const char *name, uint8_t kind,
+					const char *doc, P... ports)
+{
+	static_assert(sizeof...(P) >= 1 && sizeof...(P) <= ORCHARD_LEAF_MAX_PORTS,
+		      "a leaf has 1 to 8 ports");
+	struct orchard_leaf_info l{};
+	const struct orchard_leaf_port ps[] = {ports...};
+
+	l.magic[0] = 'O';
+	l.magic[1] = 'W';
+	l.magic[2] = 'L';
+	l.magic[3] = '1';
+	l.version = ORCHARD_LEAF_INFO_VERSION;
+	l.id = id;
+	l.kind = kind;
+	l.num_ports = sizeof...(P);
+	put(l.name, name);
+	put(l.doc, doc);
+	for (decltype(sizeof 0) i = 0; i < sizeof...(P); i++) {
+		l.ports[i] = ps[i];
+	}
+	return l;
+}
+
+} /* namespace orchard_detail */
+} /* extern "C++" */
+
+#define ORCHARD_CONSTRAINT_(w, v, s) orchard_detail::constraint{orchard_detail::constraint::w, (v), s}
+#define ORCHARD_DEFAULT(v)     ORCHARD_CONSTRAINT_(DEF, v, nullptr)
+#define ORCHARD_MIN(lo)        ORCHARD_CONSTRAINT_(MIN, lo, nullptr)
+#define ORCHARD_MAX(hi)        ORCHARD_CONSTRAINT_(MAX, hi, nullptr)
+#define ORCHARD_RANGE(lo, hi)  ORCHARD_MIN(lo), ORCHARD_MAX(hi)
+#define ORCHARD_HW(g)          ORCHARD_CONSTRAINT_(HW, g, nullptr)
+#define ORCHARD_UNIT(u)        ORCHARD_CONSTRAINT_(UNIT, 0, u)
+#define ORCHARD_DOC(d)         ORCHARD_CONSTRAINT_(DOC, 0, d)
+
+#define ORCHARD_PORT_(nm, dir, type, bind, ...)                                                    \
+	orchard_detail::port(nm, dir, type, bind __VA_OPT__(, ) __VA_ARGS__)
+#define ORCHARD_ARG(...)                                                                           \
+	ORCHARD_PORT_("arg", ORCHARD_DIR_IN, ORCHARD_TYPE_INT,                                     \
+		      ORCHARD_BIND_LITERAL | ORCHARD_BIND_REF __VA_OPT__(, ) __VA_ARGS__)
+#define ORCHARD_PARAM(nm, ...)                                                                     \
+	ORCHARD_PORT_(nm, ORCHARD_DIR_IN, ORCHARD_TYPE_INT,                                        \
+		      ORCHARD_BIND_LITERAL | ORCHARD_BIND_REF __VA_OPT__(, ) __VA_ARGS__)
+#define ORCHARD_PARAM_BOOL(nm, ...)                                                                \
+	ORCHARD_PORT_(nm, ORCHARD_DIR_IN, ORCHARD_TYPE_BOOL,                                       \
+		      ORCHARD_BIND_LITERAL | ORCHARD_BIND_REF __VA_OPT__(, ) __VA_ARGS__)
+#define ORCHARD_OUT(...)                                                                           \
+	ORCHARD_PORT_("out", ORCHARD_DIR_OUT, ORCHARD_TYPE_SCALAR,                                 \
+		      ORCHARD_BIND_REF __VA_OPT__(, ) __VA_ARGS__)
+
+/*
+ * orchard_leaf_info also runs the constructors of global objects: a module without an entry
+ * point has nobody else to call them, and the device calls orchard_leaf_info once, first.
+ */
+#define ORCHARD_LEAF_DEFINE(id_, name_, kind_, doc_, fn_, ...)                                     \
+	static constexpr struct orchard_leaf_info orchard_leaf_info_ =                             \
+		orchard_detail::leaf((id_), name_, (kind_), doc_, __VA_ARGS__);                    \
+	extern "C" __attribute__((export_name("orchard_leaf_info"))) const struct orchard_leaf_info \
+		*orchard_leaf_info(void)                                                           \
+	{                                                                                          \
+		__wasm_call_ctors();                                                               \
+		return &orchard_leaf_info_;                                                        \
+	}                                                                                          \
+	extern "C" __attribute__((export_name("orchard_tick"))) int64_t orchard_tick(int32_t arg, \
+										   int32_t state) \
+	{                                                                                          \
+		uint32_t s = static_cast<uint32_t>(state);                                         \
+		enum orchard_status r = fn_(arg, &s);                                              \
+		return static_cast<int64_t>((static_cast<uint64_t>(s) << 32) |                    \
+					    static_cast<uint32_t>(r));                             \
+	}
+
+#endif /* __cplusplus */
 
 /** @name Functions of the device (import module "orchard") @{ */
 #define ORCHARD_IMPORT_(n) __attribute__((import_module("orchard"), import_name(n)))

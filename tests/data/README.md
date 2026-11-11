@@ -4,7 +4,7 @@ Written by the tree editor's reference generator (`manager/editor/scripts/gen_ve
 Python `cbor2`), independently of the C loader:
 
 - `catalog-basic.cbor`: the app/basic catalog of the protocol specification (§4), hash
-  `E50875B2ADCA16E7`.
+  `CDEEA568803D5C58`.
 - `tree-ids.obt`, `tree-names.obt`: the app/basic tree of the specification's appendix
   (§14), leaves and entries by id and by name.
 - `tree-basic.json`: the same tree in the JSON format, for comparing the two loaders.

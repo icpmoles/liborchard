@@ -230,6 +230,42 @@ struct orchard_node *orchard_bind_param(struct orchard_builder *b, struct orchar
 /** @} */
 #endif
 
+#if ORCHARD_MATH
+/**
+ * @name Math (enum orchard_math_op)
+ * The operands start as int literals; orchard_bind_operand() and
+ * orchard_with_float_operand() change them.
+ * @{
+ */
+
+/**
+ * @brief `math` node: writes `a` `op` `bv` to the entry `out`, or op(`a`) for a
+ * one-operand op (`bv` is then ignored), like
+ * `{"type": "math", "op": "*", "a": 3, "b": 4, "out": "{x}"}`.
+ */
+struct orchard_node *orchard_new_math(struct orchard_builder *b, enum orchard_math_op op,
+				      const char *out, int32_t a, int32_t bv);
+
+/** @brief `math_condition` node: SUCCESS if `a` `op` `bv` holds. */
+struct orchard_node *orchard_new_math_condition(struct orchard_builder *b, enum orchard_check_op op,
+						int32_t a, int32_t bv);
+
+/**
+ * @brief Take operand `which` (0: "a", 1: "b") from the entry `name`, like
+ * `"a": "{name}"`. @return `node`, or NULL on error.
+ */
+struct orchard_node *orchard_bind_operand(struct orchard_builder *b, struct orchard_node *node,
+					  int which, const char *name);
+
+/**
+ * @brief Operand `which` as a float literal, like `"b": 0.5`: the node computes in
+ * float. Not for math_condition, which compares integers. @return `node`, or NULL.
+ */
+struct orchard_node *orchard_with_float_operand(struct orchard_builder *b,
+						struct orchard_node *node, int which, float v);
+/** @} */
+#endif
+
 #ifdef __cplusplus
 }
 #endif

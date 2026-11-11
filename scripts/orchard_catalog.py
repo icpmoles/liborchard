@@ -377,6 +377,11 @@ def build(desc, cfg, edt, args):
         builtins = [c for c in builtins if c not in (7, 19, 20)]
     if not cfg_bool(cfg, 'ORCHARD_DEMAND'):
         builtins = [c for c in builtins if c not in (17, 21)]
+    if cfg_bool(cfg, 'ORCHARD_MATH'):
+        builtins += [25, 26]  # math, math_condition
+        if not cfg_bool(cfg, 'ORCHARD_MATH_FUNCTIONS'):
+            # + - * / % min max, neg abs sqrt, floor ceil round (orchard.h)
+            lim[14] = sum(1 << op for op in (0, 1, 2, 3, 4, 5, 6, 16, 17, 18, 28, 29, 30))
 
     fw = {0: desc.get('app', args.app), 1: args.version or '0.0.0', 3: 0}
     for key, val in ((4, args.os_version), (5, args.board), (6, cfg.get('SOC')),

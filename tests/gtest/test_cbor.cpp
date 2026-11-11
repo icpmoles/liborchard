@@ -281,7 +281,7 @@ TEST_F(CborTest, DecodesTheHeader)
 	orchard_doc_header h;
 	const uint8_t uuid[16] = {0x6F, 0x1C, 0x0B, 0x3E, 0x8A, 0x2D, 0x4F, 0x7B,
 				  0x9C, 0x1E, 0x5A, 0x3D, 0x7B, 0x2F, 0x8E, 0x40};
-	const uint8_t hash[8] = {0xE5, 0x08, 0x75, 0xB2, 0xAD, 0xCA, 0x16, 0xE7};
+	const uint8_t hash[8] = {0xCD, 0xEE, 0xA5, 0x68, 0x80, 0x3D, 0x5C, 0x58};
 
 	ASSERT_EQ(orchard_doc_read_header(doc.data(), doc.size(), &h), ORCHARD_RC_OK);
 	EXPECT_EQ(h.type, 2u);
@@ -302,7 +302,7 @@ TEST_F(CborTest, DecodesTheHeader)
 TEST_F(CborTest, CatalogHashAndCheck)
 {
 	uint8_t hash[8];
-	const uint8_t want[8] = {0xE5, 0x08, 0x75, 0xB2, 0xAD, 0xCA, 0x16, 0xE7};
+	const uint8_t want[8] = {0xCD, 0xEE, 0xA5, 0x68, 0x80, 0x3D, 0x5C, 0x58};
 
 	ASSERT_TRUE(orchard_catalog_hash(&catalog, hash));
 	EXPECT_EQ(std::memcmp(hash, want, 8), 0);
@@ -575,6 +575,67 @@ TEST_F(CborTest, BindingRules)
 		<< where();
 	EXPECT_STREQ(orchard_check_op_name(node(2)), ">");
 }
+
+#if ORCHARD_MATH
+TEST_F(CborTest, MathNodes)
+{
+	/* [0] blink_ms = 5 at activation, [1] fade_level, [2] sampler */
+	const C bbt = A({A({I(0), I(4), I(0), I(5)}), A({I(0), T("fade_level"), I(0)}),
+			 A({I(0), I(7), I(4)})});
+	const C MATH = I(25), MATH_COND = I(26);
+	char label[64];
+
+	/* fade_level = blink_ms * 0.5 (2.5, rounded to 3); then ln(1) into it; blink_ms > 4 */
+#if ORCHARD_MATH_FUNCTIONS
+	ASSERT_EQ(load_main(bbt, {A({SEQ, I(3)}),
+				  A({MATH, I(0),
+				     M({{I(0), I(2)}, {I(1), bbref(0)}, {I(2), F(0.5f)}, {I(3), bbref(1)}})}),
+				  A({MATH, I(0), M({{I(0), I(26)}, {I(1), I(1)}, {I(3), bbref(1)}})}),
+				  A({MATH_COND, I(0), M({{I(0), I(4)}, {I(1), bbref(0)}, {I(2), I(4)}})})}),
+		  ORCHARD_RC_OK)
+		<< where();
+	orchard_node_label(&tree, node(1), label, sizeof(label));
+	EXPECT_STREQ(label, "math {fade_level} = {blink_ms} * 0.5");
+	orchard_node_label(&tree, node(2), label, sizeof(label));
+	EXPECT_STREQ(label, "math {fade_level} = ln(1.0)");
+	orchard_node_label(&tree, node(3), label, sizeof(label));
+	EXPECT_STREQ(label, "math_condition {blink_ms} > 4");
+	EXPECT_EQ(tick(), ORCHARD_SUCCESS);
+	EXPECT_EQ(orchard_bb_get_int(&bb, 4), 0);
+#else
+	/* ln is one of the float functions, not built in */
+	EXPECT_EQ(load_main(bbt, {A({MATH, I(0), M({{I(0), I(26)}, {I(1), I(1)}, {I(3), bbref(1)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	(void)MATH_COND;
+	(void)label;
+#endif
+	/* Without the ln node: the product */
+	ASSERT_EQ(load_main(bbt, {A({MATH, I(0), M({{I(0), I(2)}, {I(1), bbref(0)}, {I(2), F(0.5f)},
+						    {I(3), bbref(1)}})})}),
+		  ORCHARD_RC_OK)
+		<< where();
+	EXPECT_EQ(tick(), ORCHARD_SUCCESS);
+	EXPECT_EQ(orchard_bb_get_int(&bb, 4), 3);
+
+	/* The op decides about b */
+	EXPECT_EQ(load_main(bbt, {A({MATH, I(0), M({{I(0), I(19)}, {I(1), I(1)}, {I(2), I(2)},
+						    {I(3), bbref(1)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(load_main(bbt, {A({MATH, I(0), M({{I(1), I(1)}, {I(3), bbref(1)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(lerr.port, 2);
+	/* Unknown op, a literal out, a float into math_condition, a demand operand */
+	EXPECT_EQ(load_main(bbt, {A({MATH, I(0), M({{I(0), I(12)}, {I(1), I(1)}, {I(2), I(1)},
+						    {I(3), bbref(1)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(load_main(bbt, {A({MATH, I(0), M({{I(1), I(1)}, {I(2), I(1)}, {I(3), I(0)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(load_main(bbt, {A({MATH_COND, I(0), M({{I(1), F(1.5f)}, {I(2), I(1)}})})}),
+		  ORCHARD_RC_TYPE_MISMATCH);
+	EXPECT_EQ(load_main(bbt, {A({MATH, I(0), M({{I(1), bbref(2)}, {I(2), I(1)}, {I(3), bbref(1)}})})}),
+		  ORCHARD_RC_TYPE_MISMATCH);
+}
+#endif
 
 TEST_F(CborTest, ParallelThresholds)
 {

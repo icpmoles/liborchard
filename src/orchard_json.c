@@ -12,6 +12,7 @@
  * nothing is looked up by name while ticking. All state is on the C stack.
  */
 
+#include <math.h>
 #include <string.h>
 
 #include <orchard/orchard_blackboard.h>
@@ -413,13 +414,9 @@ static bool parse_value(struct parser *ps, struct orchard_node *node)
 #if ORCHARD_BLACKBOARD
 static const char *const op_names[] = {"==", "!=", "<", "<=", ">", ">="};
 
-static bool parse_op(struct parser *ps, struct orchard_node *node)
+/* "op" of check and math_condition, read once the node's type is known */
+static bool apply_check_op(struct parser *ps, struct orchard_node *node, struct str s)
 {
-	struct str s;
-
-	if (!parse_string(ps, &s)) {
-		return false;
-	}
 	for (size_t i = 0; i < sizeof(op_names) / sizeof(op_names[0]); i++) {
 		if (str_eq(s, op_names[i])) {
 			node->flags = (uint8_t)((node->flags & ~ORCHARD_FLAG_OP_MASK) |
@@ -429,6 +426,106 @@ static bool parse_op(struct parser *ps, struct orchard_node *node)
 	}
 	ps->p = s.s;
 	return fail(ps, "unknown op");
+}
+#endif
+
+#if ORCHARD_MATH
+/* "a" or "b" of math and math_condition, kept until the node's type is known */
+struct operand {
+	const char *at; /* NULL: not given */
+	bool entry;
+	bool flt;
+	int32_t v; /* literal, or slot */
+	float f;
+	uint8_t type; /* entry: ORCHARD_BB_TYPE_* */
+};
+
+/* A JSON number with a fraction or an exponent, as a float */
+static bool parse_fraction(struct parser *ps, const char *start, struct operand *o)
+{
+	const char *p = start;
+	bool neg = false, frac = false;
+	int64_t mant = 0;
+	int scale = 0; /* mant times 10^scale */
+
+	if (*p == '-') {
+		neg = true;
+		p++;
+	}
+	for (; p < ps->end; p++) {
+		if (*p == '.' && !frac) {
+			frac = true;
+			continue;
+		}
+		if (*p < '0' || *p > '9') {
+			break;
+		}
+		if (mant < 100000000000000000LL) {
+			mant = mant * 10 + (*p - '0');
+			scale -= frac ? 1 : 0;
+		} else if (!frac) {
+			scale++; /* beyond the precision of a float anyway */
+		}
+	}
+	ps->p = p;
+	if (p < ps->end && (*p == 'e' || *p == 'E')) {
+		int32_t e;
+
+		ps->p++;
+		if (ps->p < ps->end && *ps->p == '+') {
+			ps->p++;
+		}
+		if (!parse_int(ps, &e) || e < -60 || e > 60) {
+			return fail(ps, "exponent out of range");
+		}
+		scale += (int)e;
+	}
+	o->f = (float)mant * powf(10.0f, (float)scale);
+	if (neg) {
+		o->f = -o->f;
+	}
+	if (!isfinite(o->f)) {
+		ps->p = start;
+		return fail(ps, "number out of range");
+	}
+	o->flt = true;
+	return true;
+}
+
+/* "a" / "b": a number, true / false, or "{name}" */
+static bool parse_operand(struct parser *ps, struct operand *o)
+{
+	struct ref r;
+
+	skip_ws(ps);
+	memset(o, 0, sizeof(*o));
+	o->at = ps->p;
+	if (ps->p < ps->end && *ps->p == '"') {
+		if (ps->p + 1 >= ps->end || ps->p[1] != '{') {
+			return fail(ps, "expected a number or \"{name}\"");
+		}
+		if (!parse_ref(ps, USE_READ, &r)) {
+			return false;
+		}
+		o->v = r.value;
+		o->entry = !r.literal;
+		if (o->entry) {
+			o->type = ps->tree->bb->entries[r.value].type;
+		}
+		return true;
+	}
+	{
+		const char *start = ps->p;
+		const char *p = (*start == '-') ? start + 1 : start;
+
+		while (p < ps->end && *p >= '0' && *p <= '9') {
+			p++;
+		}
+		if (p < ps->end && (*p == '.' || *p == 'e' || *p == 'E')) {
+			return parse_fraction(ps, start, o);
+		}
+	}
+	return parse_literal(ps, &o->v);
 }
 #endif
 
@@ -550,11 +647,70 @@ struct node_keys {
 	int16_t success;
 	int16_t failure;
 	struct str name;
+#if ORCHARD_BLACKBOARD
+	struct str op; /* "op", len 0 if none */
+#endif
+#if ORCHARD_MATH
+	struct operand operand[2];
+#endif
 #if ORCHARD_JSON_SUBTREES
 	struct str id;           /* subtree: the definition */
 	const char *ports_at;    /* subtree: the "ports" object */
 #endif
 };
+
+#if ORCHARD_MATH
+/* math and math_condition: the op, then the operands, which it decides about */
+static bool math_node(struct parser *ps, struct orchard_node *node, const struct node_keys *k)
+{
+	const struct operand *o = k->operand;
+	bool cond = (node->type == ORCHARD_MATH_CONDITION);
+	bool two = true;
+
+	if (cond) {
+		if (k->op.len != 0 && !apply_check_op(ps, node, k->op)) {
+			return false;
+		}
+	} else {
+		int op = (k->op.len != 0) ? orchard_math_op_find(k->op.s, k->op.len) : 0;
+
+		if (op < 0) {
+			ps->p = k->op.s;
+			return fail(ps, "unknown math op");
+		}
+		(void)orchard_math_set_op(node, (unsigned int)op);
+		two = op < ORCHARD_MATH_UNARY;
+		orchard_math_out_type(node, ps->tree->bb->entries[node->slot - 1U].type);
+	}
+	if (o[0].at == NULL) {
+		return fail(ps, cond ? "math_condition needs \"a\" and \"b\"" : "math needs \"a\"");
+	}
+	if (two && o[1].at == NULL) {
+		return fail(ps, cond ? "math_condition needs \"a\" and \"b\""
+				     : "this math op needs \"b\"");
+	}
+	if (!two && o[1].at != NULL) {
+		ps->p = o[1].at;
+		return fail(ps, "this math op takes no \"b\"");
+	}
+	for (int i = 0; i < (two ? 2 : 1); i++) {
+		int rc = 0;
+
+		if (o[i].entry) {
+			rc = orchard_math_set_entry(node, i, (int)o[i].v, o[i].type);
+		} else if (o[i].flt) {
+			rc = orchard_math_set_float(node, i, o[i].f);
+		} else {
+			orchard_math_set_int(node, i, o[i].v);
+		}
+		if (rc != 0) {
+			ps->p = o[i].at;
+			return fail(ps, "math_condition compares integers");
+		}
+	}
+	return true;
+}
+#endif
 
 static bool check_node(struct parser *ps, struct orchard_node *node, const struct node_keys *k)
 {
@@ -582,10 +738,10 @@ static bool check_node(struct parser *ps, struct orchard_node *node, const struc
 		return fail(ps, "this node takes no \"key\"");
 	}
 	if (extra & KEY_OUT) {
-		return fail(ps, "only leaves have an \"out\"");
+		return fail(ps, "only leaves and math have an \"out\"");
 	}
 	if (extra & KEY_OP) {
-		return fail(ps, "only check has an \"op\"");
+		return fail(ps, "only check, math and math_condition have an \"op\"");
 	}
 	if (extra & KEY_RESOURCE) {
 		return fail(ps, "only scope and renew have a \"resource\"");
@@ -593,6 +749,9 @@ static bool check_node(struct parser *ps, struct orchard_node *node, const struc
 #endif
 	if (extra & KEY_THRESH) {
 		return fail(ps, "only parallel has \"success\" and \"failure\"");
+	}
+	if (extra & KEY_OPERANDS) {
+		return fail(ps, "only math and math_condition have \"a\" and \"b\"");
 	}
 	if ((d->required & ~k->seen) != 0U) {
 		return fail(ps, d->missing_msg);
@@ -611,6 +770,13 @@ static bool check_node(struct parser *ps, struct orchard_node *node, const struc
 #if ORCHARD_BLACKBOARD
 	case ORCHARD_SET:
 		return !k->key_input || fail(ps, "input port is written");
+	case ORCHARD_CHECK:
+		return k->op.len == 0 || apply_check_op(ps, node, k->op);
+#endif
+#if ORCHARD_MATH
+	case ORCHARD_MATH2:
+	case ORCHARD_MATH_CONDITION:
+		return math_node(ps, node, k);
 #endif
 	case ORCHARD_PARALLEL:
 		/* Defaults: all must succeed, one failure fails */
@@ -730,10 +896,21 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 #endif
 #if ORCHARD_BLACKBOARD
 			} else if (str_eq(key, "op")) {
-				if (!parse_op(ps, node)) {
+				if (!parse_string(ps, &k.op)) {
 					return false;
 				}
+				if (k.op.len == 0) {
+					ps->p = k.op.s;
+					return fail(ps, "unknown op");
+				}
 				k.seen |= KEY_OP;
+#endif
+#if ORCHARD_MATH
+			} else if (str_eq(key, "a") || str_eq(key, "b")) {
+				if (!parse_operand(ps, &k.operand[str_eq(key, "b") ? 1 : 0])) {
+					return false;
+				}
+				k.seen |= KEY_OPERANDS;
 #endif
 			} else if (str_eq(key, "success") || str_eq(key, "failure")) {
 				bool success = str_eq(key, "success");

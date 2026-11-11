@@ -63,6 +63,41 @@ extern "C" {
 #endif
 
 /**
+ * @def ORCHARD_MATH
+ * @brief 1 to build in the math and math_condition nodes, 0 to leave them out.
+ *
+ * They replace a scripting language for small calculations and comparisons on
+ * blackboard entries. The float ops link the C library's math functions
+ * (libm). Needs ORCHARD_BLACKBOARD. Defined like ORCHARD_BLACKBOARD, from
+ * CONFIG_ORCHARD_MATH.
+ */
+#ifndef ORCHARD_MATH
+#if (defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_MATH)) || !ORCHARD_BLACKBOARD
+#define ORCHARD_MATH 0
+#else
+#define ORCHARD_MATH 1
+#endif
+#endif
+
+/**
+ * @def ORCHARD_MATH_FUNCTIONS
+ * @brief 1 for the math ops that need the C library's float functions: pow,
+ * atan2, hypot, sin, cos, tan, asin, acos, atan, exp, ln and log10.
+ *
+ * They cost about 15 KiB of flash on a Cortex-M0+ (the argument reduction of
+ * the trigonometric functions and powf() are most of it). Without them the
+ * loaders refuse those ops; arithmetic, min, max, abs, sqrt and the roundings
+ * stay. Defined like ORCHARD_MATH, from CONFIG_ORCHARD_MATH_FUNCTIONS.
+ */
+#ifndef ORCHARD_MATH_FUNCTIONS
+#if (defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_MATH_FUNCTIONS)) || !ORCHARD_MATH
+#define ORCHARD_MATH_FUNCTIONS 0
+#else
+#define ORCHARD_MATH_FUNCTIONS 1
+#endif
+#endif
+
+/**
  * @def ORCHARD_DEMAND
  * @brief 1 to build in demands (orchard_demand.h), 0 to leave them out.
  *
@@ -162,6 +197,12 @@ enum orchard_node_type {
 	ORCHARD_ALWAYS_SUCCESS,
 	/** FAILURE */
 	ORCHARD_ALWAYS_FAILURE,
+	/** Writes "a" op "b" to the entry "out" (two-operand ops), see enum orchard_math_op */
+	ORCHARD_MATH2,
+	/** Writes op("a") to the entry "out" (one-operand ops); "math" in JSON too */
+	ORCHARD_MATH1,
+	/** Compares the integers "a" and "b" with "op": SUCCESS or FAILURE */
+	ORCHARD_MATH_CONDITION,
 };
 
 /** @brief Comparison of a `check` node, its JSON "op". */
@@ -173,6 +214,50 @@ enum orchard_check_op {
 	ORCHARD_OP_GT, /**< ">" */
 	ORCHARD_OP_GE, /**< ">=" */
 };
+
+/**
+ * @brief Operation of a `math` node, its JSON "op" (in quotes). The values are the
+ * tree document's codes (protocol specification §5.5): 0..15 take two operands,
+ * "a" and "b"; 16..31 take one, "a".
+ *
+ * The node computes in int32 when both operands and "out" are int or bool, and in
+ * float as soon as one of them is a float entry or a float literal, or the op is
+ * one of the float-only ops (pow, atan2, hypot, sqrt and the trigonometric,
+ * exponential and logarithmic ones). Ints saturate; integer division truncates.
+ * The result is written converted to the type of "out" (to an int: rounded to the
+ * nearest, saturated). A division or remainder by zero, or a result that is not a
+ * finite number, makes the node FAILURE and leaves "out" as it was.
+ */
+enum orchard_math_op {
+	ORCHARD_MATH_ADD = 0,   /**< "+" */
+	ORCHARD_MATH_SUB = 1,   /**< "-" */
+	ORCHARD_MATH_MUL = 2,   /**< "*" */
+	ORCHARD_MATH_DIV = 3,   /**< "/" */
+	ORCHARD_MATH_MOD = 4,   /**< "%", the sign of "a" (C fmod) */
+	ORCHARD_MATH_MIN = 5,   /**< "min" */
+	ORCHARD_MATH_MAX = 6,   /**< "max" */
+	ORCHARD_MATH_POW = 7,   /**< "pow", float */
+	ORCHARD_MATH_ATAN2 = 8, /**< "atan2": atan2(a, b), float, radians */
+	ORCHARD_MATH_HYPOT = 9, /**< "hypot": sqrt(a² + b²), float */
+	ORCHARD_MATH_NEG = 16,  /**< "neg": -a */
+	ORCHARD_MATH_ABS = 17,  /**< "abs" */
+	ORCHARD_MATH_SQRT = 18, /**< "sqrt", float */
+	ORCHARD_MATH_SIN = 19,  /**< "sin", float, radians */
+	ORCHARD_MATH_COS = 20,  /**< "cos", float */
+	ORCHARD_MATH_TAN = 21,  /**< "tan", float */
+	ORCHARD_MATH_ASIN = 22, /**< "asin", float */
+	ORCHARD_MATH_ACOS = 23, /**< "acos", float */
+	ORCHARD_MATH_ATAN = 24, /**< "atan", float */
+	ORCHARD_MATH_EXP = 25,  /**< "exp", float */
+	ORCHARD_MATH_LN = 26,   /**< "ln", float */
+	ORCHARD_MATH_LOG10 = 27, /**< "log10", float */
+	ORCHARD_MATH_FLOOR = 28, /**< "floor" (ints are left as they are) */
+	ORCHARD_MATH_CEIL = 29,  /**< "ceil" */
+	ORCHARD_MATH_ROUND = 30, /**< "round", halves away from zero */
+};
+
+/** @brief First one-operand op of enum orchard_math_op */
+#define ORCHARD_MATH_UNARY 16
 
 /**
  * @brief Leaf callback.
@@ -339,6 +424,12 @@ struct orchard_thread_ops {
 #define ORCHARD_FLAG_OP_MASK 0x70U  /**< check nodes: bits of the op */
 #define ORCHARD_FLAG_DONE 0x10U     /**< run_once: the child finished */
 #define ORCHARD_FLAG_PASSED 0x20U   /**< run_once: ... with SUCCESS */
+/** math, math_condition: the second operand (in `ctx`) is a blackboard slot */
+#define ORCHARD_FLAG_ARG2_BB 0x02U
+/** math: computes in float; the literal operands hold float bits */
+#define ORCHARD_FLAG_FLOAT 0x08U
+#define ORCHARD_FLAG_MATH_OP_SHIFT 4U /**< math: the op in bits 4..7, minus 16 for ORCHARD_MATH1 */
+#define ORCHARD_FLAG_MATH_OP_MASK 0xF0U
 /** @} */
 
 /**
@@ -359,7 +450,11 @@ struct orchard_node {
 	struct orchard_node *cur;   /**< composites: child that returned RUNNING */
 	/** leaves: resolved callback; threaded: the orchard_thread_def's `leaf` */
 	const struct orchard_leaf_def *leaf;
-	void *ctx;      /**< leaves: per-node context, set by the leaf's init hook */
+	/**
+	 * leaves: per-node context, set by the leaf's init hook; math and
+	 * math_condition: the second operand (int32 stored as an intptr_t)
+	 */
+	void *ctx;
 	/**
 	 * Leaf argument, wait / timeout / delay ms, repeat / retry count, set /
 	 * check value, or a blackboard slot with ORCHARD_FLAG_ARG_BB; parallel:

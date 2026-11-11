@@ -1,8 +1,8 @@
 # Leaves in WebAssembly
 
 With `CONFIG_ORCHARD_WASM` a Zephyr application loads leaf types at run time: each
-`.wasm` file in a directory of its file system is one leaf, written in C, compiled to
-WebAssembly, and run by [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime)'s
+`.wasm` file in a directory of its file system is one leaf, written in C, C++ or
+AssemblyScript, compiled to WebAssembly, and run by [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime)'s
 interpreter. The device adds the leaves to its catalog, so a host sees them with the
 firmware's own, and trees use them like any other leaf. No firmware update is needed.
 
@@ -61,6 +61,90 @@ wasm-ld --no-entry --strip-all --export=__heap_base --export=__data_end -z stack
 `wasm-ld` comes with lld, and with the Zephyr SDK (`llvm/bin`). The tree editor
 compiles leaves in the browser the same way (clang 22 from `@yowasp/clang`), and
 `mage leaf <file.c>` does it from the workspace. A leaf is about 1 KiB.
+
+## Writing a leaf in C++
+
+The same header and macros work in C++20. The C macros rely on compound literals and
+designated initializers in any order, which C++ does not have, so in C++ the header builds
+the same `struct orchard_leaf_info` with `constexpr` functions, at compile time. A string
+too long for its field, or more than 8 ports, fails the build. The C examples compile
+unchanged as C++.
+
+```sh
+clang++ --target=wasm32 -mcpu=mvp -mbulk-memory -msign-ext -O2 -nostdlib -std=c++20 \
+        -fno-exceptions -fno-rtti -fno-threadsafe-statics -I wasm -c -o breathe.o breathe.cpp
+wasm-ld ...   # as for C
+```
+
+There is no C++ library at run time: no `new` (the link fails on `operator new`),
+exceptions or RTTI. Classes, templates, `constexpr`, lambdas and namespaces work.
+Constructors of global objects run when the device first calls `orchard_leaf_info`: a
+module without an entry point has no one else to call them. The callback can live in an
+anonymous namespace. Example: [`wasm/examples/breathe.cpp`](../wasm/examples/breathe.cpp)
+(an LED fading in and out, with its brightness curve computed by the compiler). The
+editor compiles C++ with the same toolchain as C (`clang++`), so it downloads nothing more,
+and `mage leaf <file.cpp>` uses `$CXX` (default `clang++`).
+
+## Writing a leaf in AssemblyScript
+
+[AssemblyScript](https://www.assemblyscript.org) is a TypeScript-like language compiled
+to WebAssembly. [`wasm/orchard.ts`](../wasm/orchard.ts) is the counterpart of
+`orchard_leaf.h`: the compiler takes it as a library (`--lib`), so what it exports is
+global in the leaf and the leaf imports nothing. The leaf exports the two functions the
+device calls:
+
+```ts
+export function orchard_leaf_info(): Leaf {
+  return defineLeaf(1002, "count_as", Kind.Action, "RUNNING for a number of ticks, then SUCCESS.")
+    .arg().default(0).doc("unused")
+    .param("ticks").default(10).range(1, 100000).doc("ticks to run")
+    .out().doc("ticks so far");
+}
+
+export function orchard_tick(arg: i32, state: u32): i64 {
+  state += 1;
+  orchard_out_int(state);
+  return result(state >= <u32>orchard_param(0) ? Status.Success : Status.Running, state);
+}
+```
+
+- `defineLeaf()` writes the same `struct orchard_leaf_info` the C macro does, in a static
+  buffer; the port methods (`arg`, `param`, `paramBool`, `out`) and the constraints
+  (`default`, `range`, `min`, `max`, `hw`, `unit`, `doc`) apply as in C, to the port
+  declared last. `result(status, state)` packs what `orchard_tick` returns.
+- The device's functions have their C names (`orchard_param`, `orchard_log`...).
+  `orchard_log` takes a string and converts it to UTF-8; `orchard_log_int(msg, v)` adds a
+  number.
+- **A leaf must not allocate**: no `new`, arrays, or strings built with `+` or templates.
+  The allocator grows the memory, and WAMR then keeps a whole 64 KiB page for the module,
+  more than app/basic has for all its leaves. The build fails if the leaf allocates.
+  Keep data in globals, `memory.data()` buffers or the node's `state`; string literals
+  are static and fine.
+- Characters outside the BMP (emoji) in names and docs become `?`.
+
+Compile with asc 0.28 and the transform
+[`wasm/orchard-asc.mjs`](../wasm/orchard-asc.mjs), which exports `__heap_base` and
+`__data_end` (wasm-ld does this for C; without them WAMR keeps the 64 KiB page) and
+refuses allocating leaves:
+
+```sh
+asc count_as.ts --lib wasm/orchard.ts --transform $PWD/wasm/orchard-asc.mjs \
+    --runtime stub --noAssert --use abort= -O3 --memoryBase 8 --disable nontrapping-f2i \
+    -o count_as.wasm
+```
+
+`--runtime stub --use abort=` keep the allocator and the `env.abort` import out,
+`--memoryBase 8` puts the static data at the bottom of the memory (1024 by default),
+and `-O3` inlines enough that the leaf fits the 1 KiB interpreter stack. The tree editor
+compiles AssemblyScript in the browser the same way, and `mage leaf <file.ts>` does it
+from the workspace. A leaf is about 1.5 to 2.5 KiB and costs the device about as much
+RAM as a C one. Examples: [`wasm/examples/count_as.ts`](../wasm/examples/count_as.ts),
+[`wasm/examples/chase_as.ts`](../wasm/examples/chase_as.ts).
+
+The source can travel with the tree: a tree document's editor section can carry the
+source of each WebAssembly leaf the tree uses (protocol specification §5.6.1). The
+device never reads it; the tree editor adds it when it sends a leaf, and a host that
+retrieves the tree gets the leaves' sources with it.
 
 ## Loading
 
@@ -122,8 +206,11 @@ heap, about 55 KiB of RAM.
 
 `tests/protocol/wasm_run.py` runs the native_sim build of `tests/protocol` with
 `wasm.conf`: it uploads the modules of `tests/data/wasm`, scans, checks the results, the
-catalog the device serves, trees using the leaves, the instruction limit, a rescan and a
-reboot. `tests/data/wasm/build.sh` rebuilds the modules.
+catalog the device serves, trees using the leaves, the instruction limit, a leaf in
+AssemblyScript (`probe_as.ts`, the same model as `probe.c`), a rescan and a reboot.
+`tests/data/wasm/build.sh` rebuilds the modules (C with clang, C++ with clang++,
+AssemblyScript with the editor's asc). `probe_cpp.cpp` is `probe.c` in C++; the editor's
+unit tests check that its model is probe's and that its global constructors ran.
 
 ```sh
 west build -b native_sim/native/64 tests/protocol -d build/protocol-wasm -- -DEXTRA_CONF_FILE=wasm.conf

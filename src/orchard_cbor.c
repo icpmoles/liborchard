@@ -326,7 +326,10 @@ enum use {
 	U_RES,      /* node->slot: a demand entry */
 	U_THRESH_S, /* parallel success threshold, literal */
 	U_THRESH_F, /* parallel failure threshold, literal */
-	U_OP,       /* check op, literal */
+	U_OP,       /* check and math_condition op, literal */
+	U_MATH_OP,  /* math op, literal */
+	U_A,        /* math, math_condition: first operand, literal (int or float) or entry */
+	U_B,        /* second operand */
 	U_PARAM,    /* leaf parameter: literal, or an entry read when the leaf asks */
 };
 
@@ -716,7 +719,7 @@ struct builtin {
 	uint8_t min;
 	uint8_t max;
 	uint8_t nports;
-	struct bport port[3];
+	struct bport port[4];
 };
 
 #define LR (BIND_LIT | BIND_REF)
@@ -757,6 +760,12 @@ static const struct builtin builtins[] = {
 #endif
 	{22, ORCHARD_ALWAYS_SUCCESS, 0, 0, 0, {{0}}},
 	{24, ORCHARD_ALWAYS_FAILURE, 0, 0, 0, {{0}}},
+#if ORCHARD_MATH
+	{25, ORCHARD_MATH2, 0, 0, 4,
+	 {{U_MATH_OP, BIND_LIT, 0, 0}, {U_A, LR, 1, 0}, {U_B, LR, 0, 0}, {U_OUT, BIND_REF, 1, 0}}},
+	{26, ORCHARD_MATH_CONDITION, 0, 0, 3,
+	 {{U_OP, BIND_LIT, 0, 0}, {U_A, LR, 1, 0}, {U_B, LR, 1, 0}, {0, 0, 0, 0}}},
+#endif
 };
 
 static const struct builtin *find_builtin(int32_t code)
@@ -1127,6 +1136,7 @@ struct val {
 	bool literal;
 	uint8_t kind;    /* literal: LIT_* */
 	int32_t v;       /* literal, or slot */
+	float f;         /* literal of kind LIT_FLOAT */
 	uint8_t type;    /* slot: ORCHARD_BB_TYPE_* */
 	bool ro;         /* slot: read-only for trees */
 	bool through_in; /* reached through an in port */
@@ -1176,6 +1186,7 @@ static int read_value(struct loader *ld, struct cbor_rd *r, const struct scope *
 		v->literal = true;
 		v->kind = lit.kind;
 		v->v = lit.i;
+		v->f = lit.f;
 	}
 	return ORCHARD_RC_OK;
 }
@@ -1184,7 +1195,7 @@ static int read_value(struct loader *ld, struct cbor_rd *r, const struct scope *
 static int apply_port(struct loader *ld, struct orchard_node *node, const struct bport *p,
 		      const struct val *v, const uint8_t *at, int32_t *thresh)
 {
-	if (v->literal && v->kind == LIT_FLOAT) {
+	if (v->literal && v->kind == LIT_FLOAT && p->use != U_A && p->use != U_B) {
 		return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "float literals are not supported here");
 	}
 	if (v->literal && (p->bind & BIND_LIT) == 0U && p->use != U_OP) {
@@ -1229,7 +1240,39 @@ static int apply_port(struct loader *ld, struct orchard_node *node, const struct
 			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "read-only entry is written");
 		}
 		node->slot = (uint8_t)(v->v + 1);
+#if ORCHARD_MATH
+		if (node->type == ORCHARD_MATH2 || node->type == ORCHARD_MATH1) {
+			orchard_math_out_type(node, v->type);
+		}
+#endif
 		return ORCHARD_RC_OK;
+#if ORCHARD_MATH
+	case U_MATH_OP:
+		if (!v->literal || v->v < 0 || orchard_math_set_op(node, (unsigned int)v->v) != 0) {
+			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "unknown math op");
+		}
+		return ORCHARD_RC_OK;
+	case U_A:
+	case U_B: {
+		int which = (p->use == U_B);
+		int rc = 0;
+
+		if (!v->literal) {
+			if (v->type == ORCHARD_BB_TYPE_DEMAND) {
+				return fail(ld, ORCHARD_RC_TYPE_MISMATCH, at, "a demand is not a value");
+			}
+			rc = orchard_math_set_entry(node, which, v->v, v->type);
+		} else if (v->kind == LIT_FLOAT) {
+			rc = orchard_math_set_float(node, which, v->f);
+		} else {
+			orchard_math_set_int(node, which, v->v);
+		}
+		if (rc != 0) {
+			return fail(ld, ORCHARD_RC_TYPE_MISMATCH, at, "math_condition compares integers");
+		}
+		return ORCHARD_RC_OK;
+	}
+#endif
 	case U_THRESH_S:
 	case U_THRESH_F:
 		if (!v->literal) {
@@ -1369,6 +1412,18 @@ static int configure(struct loader *ld, struct cbor_rd *r, struct orchard_node *
 			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "required port not bound");
 		}
 	}
+#if ORCHARD_MATH
+	/* "b" (port 2) is there for the ops with two operands, and only for them */
+	if ((node->type == ORCHARD_MATH2 || node->type == ORCHARD_MATH_CONDITION) &&
+	    (seen & (1UL << 2)) == 0U) {
+		ld->port = 2;
+		return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "this op needs b");
+	}
+	if (node->type == ORCHARD_MATH1 && (seen & (1UL << 2)) != 0U) {
+		ld->port = 2;
+		return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "this op takes no b");
+	}
+#endif
 	ld->port = -1;
 	if (node->type == ORCHARD_PARALLEL) {
 		node->arg = (int32_t)(((uint32_t)(uint16_t)thresh[1] << 16) | (uint16_t)thresh[0]);

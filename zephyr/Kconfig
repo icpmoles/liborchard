@@ -45,6 +45,29 @@ config ORCHARD_BLACKBOARD
 	  values and leaf "out". Turn it off to leave them out of the image
 	  when no tree uses them; trees that do then fail to load.
 
+config ORCHARD_MATH
+	bool "Math nodes (math, math_condition)"
+	depends on ORCHARD_BLACKBOARD
+	default y
+	help
+	  Arithmetic on blackboard entries and literals (math: + - * / %,
+	  min, max, pow, atan2, hypot, neg, abs, sqrt, trigonometry, exp,
+	  ln, log10, floor, ceil, round) and comparisons of integers
+	  (math_condition), in place of a scripting language. The float
+	  ops link the C library's math functions; turn it off to leave
+	  them out when no tree uses them.
+
+config ORCHARD_MATH_FUNCTIONS
+	bool "Math ops of the C library's float functions"
+	depends on ORCHARD_MATH
+	default y
+	help
+	  pow, atan2, hypot, sin, cos, tan, asin, acos, atan, exp, ln and
+	  log10. They cost about 15 KiB of flash on a Cortex-M0+ (RP2040):
+	  without them, math nodes keep the arithmetic, min, max, abs, sqrt
+	  and the roundings, the catalog says which ops there are (limit
+	  14), and trees using the others fail to load.
+
 config ORCHARD_DEMAND
 	bool "Demands (scope and renew nodes)"
 	depends on ORCHARD_BLACKBOARD
