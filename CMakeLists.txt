@@ -93,12 +93,22 @@ if(ORCHARD_DEMAND)
 endif()
 if(ORCHARD_MATH)
   target_sources(orchard PRIVATE src/orchard_math.c)
-  # powf() and the others: libm where there is one (part of libc on QNX and macOS).
-  # Linked by name, so the linker picks the one of the target (-m32: not the 64-bit one
-  # a find_library() would return); the check compiles with the same flags.
-  include(CheckLibraryExists)
-  check_library_exists(m powf "" ORCHARD_HAVE_LIBM)
-  if(ORCHARD_HAVE_LIBM)
+  # powf() and the others: in libc on some systems, else in libm. Found by linking a
+  # real call with the build's own flags (-m32, -Werror: check_library_exists() declares
+  # `char powf();`, which Clang refuses there), and libm linked by name so the linker
+  # picks the target's (-m32: not the 64-bit one a find_library() would return).
+  include(CheckCSourceCompiles)
+  set(ORCHARD_LIBM_TEST "#include <math.h>
+int main(int argc, char **argv) { (void)argv; return (int)powf((float)argc, 2.5f); }")
+  check_c_source_compiles("${ORCHARD_LIBM_TEST}" ORCHARD_MATH_IN_LIBC)
+  if(NOT ORCHARD_MATH_IN_LIBC)
+    set(CMAKE_REQUIRED_LIBRARIES m)
+    check_c_source_compiles("${ORCHARD_LIBM_TEST}" ORCHARD_MATH_IN_LIBM)
+    unset(CMAKE_REQUIRED_LIBRARIES)
+    if(NOT ORCHARD_MATH_IN_LIBM)
+      message(FATAL_ERROR "ORCHARD_MATH: powf() is in neither libc nor libm; "
+                          "-DORCHARD_MATH=OFF leaves the math nodes out")
+    endif()
     target_link_libraries(orchard PUBLIC m)
   endif()
 endif()
