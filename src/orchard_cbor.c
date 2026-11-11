@@ -719,7 +719,8 @@ struct builtin {
 	uint8_t min;
 	uint8_t max;
 	uint8_t nports;
-	struct bport port[4];
+	/* math has 4 ports, the others 3 at most: no room for a 4th without it (flash) */
+	struct bport port[ORCHARD_MATH ? 4 : 3];
 };
 
 #define LR (BIND_LIT | BIND_REF)
