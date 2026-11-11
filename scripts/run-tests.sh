@@ -64,7 +64,7 @@ gtest_build() {
 run_gtest() {
 	gtest_build build/tests
 	gtest_build build/tests-time32 -DORCHARD_TIME_64BIT=OFF
-	gtest_build build/tests-minimal -DORCHARD_BLACKBOARD=OFF -DORCHARD_DEMAND=OFF \
+	gtest_build build/tests-minimal -DORCHARD_BLACKBOARD=OFF -DORCHARD_DEMAND=OFF -DORCHARD_MATH=OFF \
 		-DORCHARD_JSON_SUBTREES=OFF
 }
 
