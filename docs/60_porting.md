@@ -103,15 +103,18 @@ Zephyr's own POSIX layer (`CONFIG_POSIX_API`) is not a supported target for
 
 ## Leaving out features
 
-Three parts of the library can be left out at build time. Each is on by default:
+Parts of the library can be left out at build time. Each is on by default:
 
 | Feature | Zephyr | CMake | What goes |
 |---|---|---|---|
 | Blackboard | `CONFIG_ORCHARD_BLACKBOARD=n` | `-DORCHARD_BLACKBOARD=OFF` | `set`, `check` and `switch` nodes, `"{name}"` values, leaf `"out"`, `orchard_blackboard.h` |
 | Demands | `CONFIG_ORCHARD_DEMAND=n` | `-DORCHARD_DEMAND=OFF` | `scope` and `renew` nodes, `orchard_demand.h` |
+| Math | `CONFIG_ORCHARD_MATH=n` | `-DORCHARD_MATH=OFF` | `math` and `math_condition` nodes, and libm |
+| Math functions | `CONFIG_ORCHARD_MATH_FUNCTIONS=n` | `-DORCHARD_MATH_FUNCTIONS=OFF` | the `math` ops pow, atan2, hypot, sin, cos, tan, asin, acos, atan, exp, ln, log10: about 15 KiB of flash on the RP2040 |
 | Subtrees | `CONFIG_ORCHARD_JSON_SUBTREES=n` | `-DORCHARD_JSON_SUBTREES=OFF` | `"trees"`, `"main"`, `subtree` nodes and ports in tree files |
 
-Demands live in the blackboard, so turning the blackboard off turns them off too. The
+Demands and math live in the blackboard, so turning the blackboard off turns them off
+too. The
 functions of a feature that is left out, such as `orchard_new_set()` in
 `orchard_build.h`, are not declared, and trees that use it fail to load:
 `unknown node type` for its nodes, `no blackboard` for an `"out"` or a `"{name}"`

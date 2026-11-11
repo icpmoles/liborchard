@@ -222,10 +222,49 @@ brightness, percent) and `"period"` (one fade in and out, ms):
 
 Other keys are ignored, so a misspelled parameter keeps its default.
 
+### math, math_condition
+
+Small calculations on blackboard entries, in place of the scripting language other
+behavior tree engines embed (BehaviorTree.CPP's `Script`): no interpreter, a few hundred
+bytes of code, and nothing allocated. Neither has children.
+
+`math` computes `"a" op "b"`, or `op("a")`, writes it to the entry `"out"` and succeeds.
+`"a"` and `"b"` are numbers (`0.5` is allowed here) or `"{entry}"`, read on every tick:
+
+```json
+{ "type": "math", "op": "*", "a": "{speed}", "b": 0.5, "out": "{half}" }
+{ "type": "math", "op": "atan2", "a": "{dy}", "b": "{dx}", "out": "{heading}" }
+{ "type": "math", "op": "abs", "a": "{error}", "out": "{magnitude}" }
+```
+
+| ops of `"a"` and `"b"` | ops of `"a"` alone |
+|---|---|
+| `+` `-` `*` `/` `%` `min` `max` `pow` `atan2` `hypot` | `neg` `abs` `sqrt` `sin` `cos` `tan` `asin` `acos` `atan` `exp` `ln` `log10` `floor` `ceil` `round` |
+
+`"op"` defaults to `+`; an op of `"a"` alone takes no `"b"`. The node works in int32 if
+both operands and `"out"` are ints or bools (sums saturate, `/` truncates), and in float
+as soon as one is a float, or the op is a float function such as `sin`. The result is
+converted to the type of `"out"`; into an int it is rounded to the nearest. Division by
+zero, or a result that is not a number (`sqrt` of a negative, `ln(0)`), fails the node and
+leaves `"out"` alone. Angles are radians.
+
+`math_condition` compares two integers, numbers or int or bool entries, with the ops of
+`check` (`==` by default, `!=`, `<`, `<=`, `>`, `>=`), and succeeds if the comparison holds:
+
+```json
+{ "type": "math_condition", "op": "<", "a": "{count}", "b": 10 }
+```
+
+Both need the blackboard and `CONFIG_ORCHARD_MATH` (`-DORCHARD_MATH`). The float
+functions (pow, atan2, hypot, trigonometry, exp, ln, log10) need
+`CONFIG_ORCHARD_MATH_FUNCTIONS` too: they link about 15 KiB of the C library on a
+Cortex-M0+. In C, `orchard_new_math()` and `orchard_new_math_condition()` in
+`orchard_build.h` build them.
+
 ## Values
 
 - `"arg"` and `"ms"` are integers in the int32 range. Fractions and exponents are
-  rejected. `"ms"` must be zero or more.
+  rejected, except in `"a"` and `"b"` of `math`. `"ms"` must be zero or more.
 - `"name"` and `"type"` are compared byte by byte. Escape sequences are not decoded,
   so names should be plain ASCII.
 

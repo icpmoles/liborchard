@@ -31,8 +31,9 @@
  *   retry ("n"), keep_running_until_failure, timeout ("ms"), delay ("ms"),
  *   run_once, scope ("resource", see orchard_demand.h)
  * - leaves: action / condition / threaded ("name", "arg", "out"), wait ("ms"),
- *   set / check ("key", "op", "value", see orchard_blackboard.h), renew
- *   ("resource"), always_success, always_failure
+ *   set / check ("key", "op", "value", see orchard_blackboard.h), math ("op",
+ *   "a", "b", "out") / math_condition ("op", "a", "b"), renew ("resource"),
+ *   always_success, always_failure
  * - subtree ("id", "ports"): a copy of a tree defined in "trees"
  *
  * Subtrees:

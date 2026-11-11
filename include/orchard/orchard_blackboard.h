@@ -21,8 +21,13 @@
  *   value, or another entry's (`"value": "{other}"`), and succeeds.
  * - `check` node: `{"type": "check", "key": "{temp}", "op": ">", "value": 40}`
  *   succeeds if the comparison holds. Ops: == (default), !=, <, <=, >, >=.
+ * - `math` node: `{"type": "math", "op": "*", "a": "{speed}", "b": 0.5,
+ *   "out": "{half}"}` computes into an entry (enum orchard_math_op), and
+ *   `math_condition`: `{"type": "math_condition", "op": "<", "a": "{n}", "b": 10}`
+ *   compares two integers (ORCHARD_MATH).
  *
- * Literal values in tree files are integers or true/false. Entries are
+ * Literal values in tree files are integers or true/false (and numbers with a
+ * fraction in math's "a" and "b"). Entries are
  * converted between int, float and bool on access; pointer entries hold
  * handles for the application and cannot be used in tree files.
  *
