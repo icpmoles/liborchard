@@ -8,6 +8,13 @@ API or the tree format.
 
 ### Added
 
+- WebAssembly leaves compiled ahead of time (`CONFIG_ORCHARD_WASM_AOT`): the scan also
+  loads `.aot` files made by WAMR's `wamrc` for the device's CPU, next to `.wasm` ones.
+  They run as native code and are not instruction metered. Modules for another target and
+  XIP modules are refused with a reason. `CONFIG_ORCHARD_WASM` now needs the interpreter
+  or AOT, not the interpreter. On `native_sim` the code goes to executable host memory
+  (`src/orchard_wasm_host.c`). `tests/protocol/aot_run.py` (with `aot.conf`) tests them.
+
 - Tree documents of the orchard device protocol (`orchard_cbor.h`): a CBOR loader with a
   check pass that refuses a tree before the running one is touched, then a build pass in
   the expansion order of the JSON loader. Leaves and blackboard entries by stable id

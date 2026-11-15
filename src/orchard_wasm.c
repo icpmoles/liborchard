@@ -3,6 +3,8 @@
  *
  * WebAssembly leaves on Zephyr with WAMR: load the modules of a directory,
  * add their leaves to the tree, and serve the catalog with them (orchard_wasm.h).
+ * A module is bytecode (.wasm, run by the interpreter) or, with
+ * CONFIG_ORCHARD_WASM_AOT, native code compiled ahead of time by wamrc (.aot).
  */
 
 #include <errno.h>
@@ -11,6 +13,7 @@
 #include <zephyr/fs/fs.h>
 #include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
+#include <zephyr/sys/byteorder.h>
 #include <zephyr/sys/printk.h>
 
 #include <wasm_export.h>
@@ -33,7 +36,7 @@
 #define MAX_LOGGED_FAULTS 3
 
 struct slot {
-	uint8_t *buf; /* the file: the classic interpreter runs the code in place */
+	uint8_t *buf; /* the file: the interpreter runs bytecode in place, AOT data points into it */
 	wasm_module_t module;
 	wasm_module_inst_t inst;
 	wasm_exec_env_t env;
@@ -189,6 +192,54 @@ static enum orchard_status wasm_leaf_tick(void *user, int32_t arg, uint32_t *sta
 
 /* ------------------------------------------------------------------ loading */
 
+#if defined(CONFIG_ORCHARD_WASM_AOT)
+#define AOT_E_TYPE_XIP 4
+
+/* An AOT file starts with "\0aot", its version, then the target info section */
+static bool is_aot(const uint8_t *b, size_t len)
+{
+	return len >= 4U && memcmp(b, "\0aot", 4) == 0;
+}
+
+/* Compiled with wamrc --enable-indirect-mode: its code runs from the file's buffer */
+static bool is_xip(const uint8_t *b, size_t len)
+{
+	return len >= 22U && sys_get_le32(b + 8) == 0U /* AOT_SECTION_TYPE_TARGET_INFO */ &&
+	       sys_get_le16(b + 20) == AOT_E_TYPE_XIP;
+}
+
+#if defined(CONFIG_ARCH_POSIX)
+/* native_sim: the runtime heap is not executable, the host maps the code (orchard_wasm_host.c) */
+void *orchard_wasm_host_exec_alloc(unsigned int size);
+void orchard_wasm_host_exec_free(void *addr);
+void set_exec_mem_alloc_func(void *(*alloc_func)(unsigned int), void (*free_func)(void *));
+#endif
+#endif /* CONFIG_ORCHARD_WASM_AOT */
+
+/*
+ * Load the module of `s->buf`, which stays allocated while the module is loaded: the
+ * interpreter runs bytecode in place, and an AOT module's data segments point into it.
+ * (wasm_runtime_load_ex() with wasm_binary_freeable would copy them, but WAMR applies
+ * the flag to an AOT module only after loading it, so they still point into the buffer.)
+ */
+static wasm_module_t load_module(struct slot *s, uint32_t size, char *err, uint32_t err_size)
+{
+#if defined(CONFIG_ORCHARD_WASM_AOT)
+	/* The code of an XIP module runs from the buffer, which is not executable everywhere */
+	if (is_aot(s->buf, size) && is_xip(s->buf, size)) {
+		snprintk(err, err_size, "XIP module: compile without --enable-indirect-mode");
+		return NULL;
+	}
+#endif
+#if !defined(WASM_ENABLE_INTERP) || WASM_ENABLE_INTERP == 0
+	if (size >= 4U && memcmp(s->buf, "\0asm", 4) == 0) {
+		snprintk(err, err_size, "bytecode: this firmware runs only .aot modules");
+		return NULL;
+	}
+#endif
+	return wasm_runtime_load(s->buf, size, err, err_size);
+}
+
 static void unload(struct slot *s)
 {
 	if (s->env != NULL) {
@@ -291,7 +342,7 @@ static int load_file(const char *path, struct slot *s, struct orchard_wasm_statu
 	if (n != (long)ent.size) {
 		FAIL(ORCHARD_RC_IO, "cannot read the file");
 	}
-	s->module = wasm_runtime_load(s->buf, (uint32_t)ent.size, err, sizeof(err));
+	s->module = load_module(s, (uint32_t)ent.size, err, sizeof(err));
 	if (s->module == NULL) {
 		FAIL(ORCHARD_RC_MALFORMED, "%s", err);
 	}
@@ -353,7 +404,20 @@ static void add_leaf(struct slot *s, struct orchard_leaf_def *def)
 	};
 }
 
-/* *.wasm files of the directory, sorted by name */
+static bool is_module_name(const char *name, size_t len)
+{
+	if (len >= 6U && strcmp(name + len - 5U, ".wasm") == 0) {
+		return true;
+	}
+#if defined(CONFIG_ORCHARD_WASM_AOT)
+	if (len >= 5U && strcmp(name + len - 4U, ".aot") == 0) {
+		return true;
+	}
+#endif
+	return false;
+}
+
+/* *.wasm (and *.aot) files of the directory, sorted by name */
 static size_t list_dir(char names[][sizeof(results[0].file)], size_t cap, size_t *skipped)
 {
 	struct fs_dir_t dir;
@@ -368,8 +432,7 @@ static size_t list_dir(char names[][sizeof(results[0].file)], size_t cap, size_t
 	while (fs_readdir(&dir, &ent) == 0 && ent.name[0] != '\0') {
 		size_t len = strlen(ent.name);
 
-		if (ent.type != FS_DIR_ENTRY_FILE || len < 6U ||
-		    strcmp(ent.name + len - 5U, ".wasm") != 0) {
+		if (ent.type != FS_DIR_ENTRY_FILE || !is_module_name(ent.name, len)) {
 			continue;
 		}
 		if (n == cap || len >= sizeof(results[0].file)) {
@@ -495,6 +558,9 @@ int orchard_wasm_init(const struct orchard_wasm_config *config)
 		return -ENOMEM;
 	}
 
+#if defined(CONFIG_ORCHARD_WASM_AOT) && defined(CONFIG_ARCH_POSIX)
+	set_exec_mem_alloc_func(orchard_wasm_host_exec_alloc, orchard_wasm_host_exec_free);
+#endif
 	memset(&args, 0, sizeof(args));
 	args.mem_alloc_type = Alloc_With_Pool;
 	args.mem_alloc_option.pool.heap_buf = heap;

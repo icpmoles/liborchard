@@ -25,6 +25,10 @@ if(CONFIG_ORCHARD)
     ${ORCHARD_DIR}/src/orchard_wasm.c
     ${ORCHARD_DIR}/src/orchard_wasm_catalog.c
   )
+  # native_sim: executable host memory for AOT modules (orchard_wasm_host.c)
+  if(CONFIG_ORCHARD_WASM_AOT AND CONFIG_ARCH_POSIX)
+    target_sources(native_simulator INTERFACE ${ORCHARD_DIR}/src/orchard_wasm_host.c)
+  endif()
 
   # orchard_catalog(<description.yaml>): generate the application's catalog
   # (protocol §4.8) from the description, the devicetree and Kconfig. Adds

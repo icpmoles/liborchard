@@ -3,7 +3,9 @@
 With `CONFIG_ORCHARD_WASM` a Zephyr application loads leaf types at run time: each
 `.wasm` file in a directory of its file system is one leaf, written in C, C++ or
 AssemblyScript, compiled to WebAssembly, and run by [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime)'s
-interpreter. The device adds the leaves to its catalog, so a host sees them with the
+interpreter, or, as an `.aot` file precompiled for the device's CPU, run as native code
+(see [Precompiling with wamrc](#precompiling-with-wamrc-aot)). The device adds the
+leaves to its catalog, so a host sees them with the
 firmware's own, and trees use them like any other leaf. No firmware update is needed.
 
 ## Writing a leaf
@@ -146,11 +148,67 @@ source of each WebAssembly leaf the tree uses (protocol specification §5.6.1). 
 device never reads it; the tree editor adds it when it sends a leaf, and a host that
 retrieves the tree gets the leaves' sources with it.
 
+## Precompiling with wamrc (AOT)
+
+WAMR's ahead-of-time compiler `wamrc` turns a leaf's `.wasm` file into an `.aot` file:
+native code for one CPU, which the device runs without the interpreter. With
+`CONFIG_ORCHARD_WASM_AOT` the scan loads `*.aot` files next to `*.wasm` ones; the leaf,
+its model and the catalog are the same, whatever language the leaf was written in.
+
+```sh
+# RP2040 (app/basic)
+wamrc --target=thumbv6m --target-abi=eabi --cpu=cortex-m0plus --size-level=3 \
+      -o chase.aot chase.wasm
+# native_sim/native/64
+wamrc --target=x86_64 -o chase.aot chase.wasm
+```
+
+Other CPUs: `wamrc --target=list` and `--cpu=list` give the choices; match the
+firmware's ABI (`--target-abi=eabihf` with a hard-float Cortex-M build).
+
+- **One file per target**: an `.aot` file runs only on the CPU it was compiled for, and
+  only with a runtime of the same AOT version: `wamrc` must come from the WAMR the
+  firmware is built with. A mismatch is refused at load time, with WAMR's reason in the
+  scan result. Keep the `.wasm` as the portable form; the tree editor sends `.wasm`.
+- **No tick limit**: AOT code is not instruction metered, so
+  `CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT` does not apply. A leaf that loops forever stops
+  the tree. Precompile leaves you trust.
+- **No XIP**: the device reads the file into RAM, so a module made with
+  `--enable-indirect-mode` would gain nothing; it is refused.
+- **Memory**: the file stays in the runtime heap while the module is loaded (WAMR's
+  `wasm_binary_freeable` would copy the data segments, but it applies the flag to an AOT
+  module only after loading, so they still point into the file), and the code is copied
+  to executable memory, also from the heap. An `.aot` file is about twice its `.wasm`
+  (probe: 1352 B to 2548 B on Cortex-M0+), and a loaded module takes about as much heap
+  as an interpreted one. The runtime's AOT loader adds about 38 KiB of flash on the
+  RP2040.
+- **Executable RAM**: the WAMR platform for Zephyr clears the MPU's XN bits on Cortex-M
+  boards with `CONFIG_ARM_MPU`; the RP2040 has the MPU off and runs from SRAM. On
+  `native_sim` orchard maps executable host memory for the code
+  ([`src/orchard_wasm_host.c`](../src/orchard_wasm_host.c)).
+- **Speed**: an AOT tick is native code, without the interpreter's dispatch. It pays off
+  for leaves that compute (filters, curves, math); for leaves that read a pin and return,
+  the interpreter is fast enough and the `.wasm` stays portable.
+
+`wamrc` needs LLVM. The WAMR module builds it against an installed LLVM (tested with
+LLVM 21's `llvm-config --cmakedir`) in a few minutes:
+
+```sh
+cmake -S modules/wasm-micro-runtime/wamr-compiler -B build/wamrc \
+      -DWAMR_BUILD_WITH_CUSTOM_LLVM=1 -DLLVM_DIR=$(llvm-config --cmakedir) \
+      -DCMAKE_BUILD_TYPE=Release
+cmake --build build/wamrc
+```
+
+or against its own LLVM with `wamr-compiler/build_llvm.sh` (an hour). There is no
+`wamrc` in the browser, so the tree editor does not precompile.
+
 ## Loading
 
 Upload the file into the leaves directory with the MCUmgr file system group, then ask
 for a scan with the SMP command `leaves` (9): the device loads every module of the
 directory, rebuilds its catalog and reloads the running tree. It also scans at boot.
+Files are `*.wasm`, and `*.aot` with `CONFIG_ORCHARD_WASM_AOT`, loaded in name order.
 A module is refused (and reported, with why) if it is not a valid leaf, if its id or
 name is already used by the firmware or another module, or if the runtime is full.
 
@@ -163,7 +221,10 @@ CONFIG_WAMR_LIBC_BUILTIN=n
 CONFIG_ORCHARD_WASM=y
 ```
 
-and, to bound the ticks, `set(WAMR_BUILD_INSTRUCTION_METERING 1)` in the application's
+For `.aot` files add `CONFIG_WAMR_AOT=y` (it sets `CONFIG_ORCHARD_WASM_AOT`); with
+`CONFIG_WAMR_INTERP=n` the device runs only `.aot` files, and saves the interpreter's flash.
+
+To bound the ticks of interpreted leaves, `set(WAMR_BUILD_INSTRUCTION_METERING 1)` in the application's
 `CMakeLists.txt` before `find_package(Zephyr)`. Then, in the thread that ticks the tree:
 
 ```c
@@ -197,7 +258,8 @@ for (;;) {
 | `CONFIG_ORCHARD_WASM_STACK_SIZE` | 1024 | interpreter stack of each module |
 | `CONFIG_ORCHARD_WASM_MAX_FILE` | 16384 | largest module |
 | `CONFIG_ORCHARD_WASM_CATALOG_SIZE` | 4096 | the catalog with the modules' leaves |
-| `CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT` | 100000 | per tick, with instruction metering |
+| `CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT` | 100000 | per tick, with instruction metering (interpreter only) |
+| `CONFIG_ORCHARD_WASM_AOT` | y with `CONFIG_WAMR_AOT` | also load `.aot` files |
 
 On the RP2040 (app/basic) the runtime adds about 90 KiB of flash and, with a 40 KiB
 heap, about 55 KiB of RAM.
@@ -215,4 +277,16 @@ unit tests check that its model is probe's and that its global constructors ran.
 ```sh
 west build -b native_sim/native/64 tests/protocol -d build/protocol-wasm -- -DEXTRA_CONF_FILE=wasm.conf
 python3 tests/protocol/wasm_run.py build/protocol-wasm
+```
+
+`tests/protocol/aot_run.py` runs the build with `aot.conf` as well (interpreter and AOT):
+it compiles `probe.wasm` with `$WAMRC` for x86_64 and checks that `probe.aot` loads next
+to a `.wasm` module, has probe's model, runs a tree, unloads without leaking on a rescan
+and loads again after a reboot, and that modules for another CPU and XIP modules are
+refused. `wasm_run.py` passes on that build too.
+
+```sh
+west build -b native_sim/native/64 tests/protocol -d build/protocol-aot \
+    -- -DEXTRA_CONF_FILE="wasm.conf;aot.conf"
+WAMRC=build/wamrc/wamrc python3 tests/protocol/aot_run.py build/protocol-aot
 ```

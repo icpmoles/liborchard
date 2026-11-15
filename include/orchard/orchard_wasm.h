@@ -7,7 +7,9 @@
  * @brief Leaves written in C, compiled to WebAssembly and loaded at run time.
  *
  * Needs CONFIG_ORCHARD_WASM (Zephyr, WAMR). Each `.wasm` file in a directory of
- * the device is one leaf type, written with `wasm/orchard_leaf.h`. Scanning the
+ * the device is one leaf type, written with `wasm/orchard_leaf.h`; with
+ * CONFIG_ORCHARD_WASM_AOT, so is each `.aot` file (the module compiled ahead of
+ * time by wamrc for the device's CPU). Scanning the
  * directory loads the modules with WAMR, adds the leaves to the tree's leaf
  * table after the application's own, and rebuilds the catalog the device serves
  * (protocol §4): the application's generated catalog plus one leaf model per
@@ -158,7 +160,7 @@ int orchard_wasm_request_scan(int32_t timeout_ms);
 bool orchard_wasm_poll(void);
 
 /**
- * @brief Results of the last scan, one per `.wasm` file.
+ * @brief Results of the last scan, one per `.wasm` or `.aot` file.
  * Read with the tree lock held.
  * @return Number of entries in `*out`.
  */

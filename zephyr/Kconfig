@@ -170,7 +170,7 @@ endmenu
 
 config ORCHARD_WASM
 	bool "Leaves in WebAssembly (WAMR)"
-	depends on FILE_SYSTEM && WAMR && WAMR_INTERP
+	depends on FILE_SYSTEM && WAMR && (WAMR_INTERP || WAMR_AOT)
 	help
 	  Leaf types written in C, compiled to WebAssembly (wasm/orchard_leaf.h)
 	  and loaded at run time from a directory of the file system. Their
@@ -178,6 +178,20 @@ config ORCHARD_WASM
 	  "leaves" asks for a new scan. See orchard_wasm.h.
 
 if ORCHARD_WASM
+
+config ORCHARD_WASM_AOT
+	bool "Load leaves precompiled with wamrc (.aot)"
+	depends on WAMR_AOT
+	default y
+	help
+	  Also load the .aot files of the directory: modules compiled ahead of
+	  time by wamrc for this CPU. They run as native code, without the
+	  interpreter; their code is copied to executable memory. An .aot file is
+	  bound to a target (wamrc --target/--cpu) and to the runtime's AOT
+	  version: a mismatch is refused when loading. Ticks of an AOT leaf are
+	  not limited (CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT is for the
+	  interpreter). Needs RAM the CPU can execute from (the WAMR platform
+	  clears the MPU's XN bits; native_sim maps executable host memory).
 
 config ORCHARD_WASM_MAX_LEAVES
 	int "Most WebAssembly leaves"
@@ -202,7 +216,7 @@ config ORCHARD_WASM_HEAP_SIZE
 	help
 	  Statically reserved for the modules: their files (the classic
 	  interpreter runs the code in place), instances, memories and
-	  stacks.
+	  stacks, and the native code of AOT modules (except on native_sim).
 
 config ORCHARD_WASM_STACK_SIZE
 	int "Stack of each module, bytes"
@@ -224,7 +238,8 @@ config ORCHARD_WASM_INSTRUCTION_LIMIT
 	default 100000
 	help
 	  A tick that runs longer fails, so a leaf that loops cannot stop the
-	  tree. Needs WAMR built with instruction metering (set
+	  tree. Interpreted leaves only: AOT leaves are not metered.
+	  Needs WAMR built with instruction metering (set
 	  WAMR_BUILD_INSTRUCTION_METERING=1 before find_package(Zephyr)),
 	  otherwise ticks are not limited. 0: no limit.
 
