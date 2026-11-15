@@ -25,10 +25,61 @@ if(CONFIG_ORCHARD)
     ${ORCHARD_DIR}/src/orchard_wasm.c
     ${ORCHARD_DIR}/src/orchard_wasm_catalog.c
   )
+  # LLEXT leaves: the firmware exports the ARM EABI helpers their code calls
+  if(CONFIG_ORCHARD_LLEXT AND CONFIG_ARM)
+    zephyr_library_sources(${ORCHARD_DIR}/src/orchard_llext_aeabi.c)
+  endif()
   # native_sim: executable host memory for AOT modules (orchard_wasm_host.c)
   if(CONFIG_ORCHARD_WASM_AOT AND CONFIG_ARCH_POSIX)
     target_sources(native_simulator INTERFACE ${ORCHARD_DIR}/src/orchard_wasm_host.c)
   endif()
+
+  # orchard_llext_leaf(<name> SOURCE <leaf.c|.cpp> [WASM <leaf.wasm>] [ID <id>] [OUTPUT <file>]):
+  # build a leaf (wasm/orchard_leaf.h) as machine code for this firmware, a loadable extension
+  # (CONFIG_ORCHARD_LLEXT), and pack it into the leaf file <name>.leaf (protocol §4.9.1) with
+  # its source and, given WASM, the bytecode of the same leaf for hosts. Default output:
+  # ${CMAKE_BINARY_DIR}/leaves/<name>.leaf. Upload it into the leaves directory.
+  function(orchard_llext_leaf name)
+    cmake_parse_arguments(PARSE_ARGV 1 OL "" "SOURCE;WASM;ID;OUTPUT" "")
+    if(NOT CONFIG_ORCHARD_LLEXT)
+      message(FATAL_ERROR "orchard_llext_leaf(${name}): needs CONFIG_ORCHARD_LLEXT")
+    endif()
+    get_filename_component(orchard ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.. ABSOLUTE)
+    get_filename_component(source ${OL_SOURCE} ABSOLUTE)
+    set(dir ${CMAKE_BINARY_DIR}/leaves)
+    set(ext ${dir}/${name}.llext)
+    if(NOT OL_OUTPUT)
+      set(OL_OUTPUT ${dir}/${name}.leaf)
+    endif()
+    add_llext_target(orchard_llext_${name} OUTPUT ${ext} SOURCES ${source})
+    llext_include_directories(orchard_llext_${name} ${orchard}/wasm)
+    set(script ${orchard}/scripts/orchard_leaf.py)
+    set(args pack)
+    set(deps ${ext} ${source} ${script})
+    if(OL_WASM)
+      get_filename_component(wasm ${OL_WASM} ABSOLUTE)
+      list(APPEND args ${wasm})
+      list(APPEND deps ${wasm})
+    endif()
+    set(board ${BOARD})
+    if(BOARD_QUALIFIERS)
+      string(REGEX REPLACE "^/" "" qualifiers "${BOARD_QUALIFIERS}")
+      set(board ${BOARD}/${qualifiers})
+    endif()
+    list(APPEND args --llext ${ext} --source ${source} --name ${name}
+         --target "llext ${board}" -o ${OL_OUTPUT})
+    if(OL_ID)
+      list(APPEND args --id ${OL_ID})
+    endif()
+    add_custom_command(
+      OUTPUT ${OL_OUTPUT}
+      COMMAND ${PYTHON_EXECUTABLE} ${script} ${args}
+      DEPENDS ${deps} orchard_llext_${name}
+      COMMENT "Packing the leaf file ${name}.leaf"
+      VERBATIM
+    )
+    add_custom_target(orchard_leaf_${name} ALL DEPENDS ${OL_OUTPUT})
+  endfunction()
 
   # orchard_catalog(<description.yaml>): generate the application's catalog
   # (protocol §4.8) from the description, the devicetree and Kconfig. Adds

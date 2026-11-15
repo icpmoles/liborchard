@@ -17,3 +17,11 @@ endif()
 
 target_sources(app PRIVATE src/main.c)
 orchard_catalog(catalog.yaml)
+
+# With llext.conf: the test leaves as machine code for this firmware, in leaf files with
+# their source and bytecode (build/.../leaves/*.leaf, for llext_run.py)
+if(CONFIG_ORCHARD_LLEXT)
+  set(data ${CMAKE_CURRENT_SOURCE_DIR}/../data/wasm)
+  orchard_llext_leaf(probe SOURCE ${data}/probe.c WASM ${data}/probe.wasm ID 1100)
+  orchard_llext_leaf(probe_cpp SOURCE ${data}/probe_cpp.cpp WASM ${data}/probe_cpp.wasm ID 1103)
+endif()

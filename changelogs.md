@@ -8,6 +8,15 @@ API or the tree format.
 
 ### Added
 
+- Leaves in machine code as Zephyr loadable extensions (`CONFIG_ORCHARD_LLEXT`): the same
+  `orchard_leaf.h` source builds as an extension (`orchard_llext_leaf()` in CMake), which a
+  leaf file carries in key 1 (protocol §4.9.1) or a bare `.llext` holds. The firmware exports
+  the device functions to extensions, and on ARM the EABI helpers plain C calls (integer
+  division on Cortex-M0+, 64-bit arithmetic, soft float). Not sandboxed: trusted leaves only.
+  Run on the RP2040. Tested under QEMU
+  (`tests/protocol/llext_run.py`, mps2/an385); `app/basic/llext.conf` for the RP2040.
+  `tests/protocol` builds for mps2/an385 (flash simulator, SMP on the second UART).
+
 - Leaf files (protocol §4.9.1): a leaf is stored and sent as `<leaf name>.leaf`, one
   CBOR file with the module, metadata and its compressed source. The device reads only
   the module (`orchard_wasm_leaf_file()` finds it in the first 16 bytes), and refuses a

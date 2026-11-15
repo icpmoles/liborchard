@@ -10,7 +10,9 @@
  * protocol §4.9.1: a WebAssembly module written with `wasm/orchard_leaf.h`, with
  * metadata and the source for hosts) in a directory of the device is one leaf type.
  * Bare modules load too: `.wasm` files and, with CONFIG_ORCHARD_WASM_AOT, `.aot`
- * files (compiled ahead of time by wamrc for the device's CPU). Scanning the
+ * files (compiled ahead of time by wamrc for the device's CPU). With CONFIG_ORCHARD_LLEXT
+ * the module can also be machine code for the firmware, a Zephyr loadable extension (an
+ * ELF object, or a bare `.llext`). Scanning the
  * directory loads the modules with WAMR, adds the leaves to the tree's leaf
  * table after the application's own, and rebuilds the catalog the device serves
  * (protocol §4): the application's generated catalog plus one leaf model per

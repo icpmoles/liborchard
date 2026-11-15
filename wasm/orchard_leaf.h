@@ -62,6 +62,32 @@
 
 #include <stdint.h>
 
+/*
+ * One source, two builds: a WebAssembly module (clang --target=wasm32, for the interpreter
+ * or wamrc), or machine code for the firmware's CPU, a Zephyr loadable extension built with
+ * the firmware's LLEXT flags (LL_EXTENSION_BUILD; orchard_llext_leaf() in CMake). In an
+ * extension the device functions are the firmware's (EXPORT_SYMBOL), the leaf exports its
+ * two functions with LL_EXTENSION_SYMBOL, and llext_bringup() runs C++ constructors.
+ */
+#if defined(__wasm__)
+#define ORCHARD_EXPORT_(n) __attribute__((export_name(n)))
+#define ORCHARD_IMPORT_(n) __attribute__((import_module("orchard"), import_name(n)))
+#define ORCHARD_CALL_CTORS_() __wasm_call_ctors()
+#define ORCHARD_EXPORT_SYMBOLS_ typedef int orchard_leaf_exports_;
+#else
+#define ORCHARD_EXPORT_(n)
+#define ORCHARD_IMPORT_(n)
+#define ORCHARD_CALL_CTORS_() ((void)0)
+#if defined(LL_EXTENSION_BUILD)
+#include <zephyr/llext/symbol.h>
+#define ORCHARD_EXPORT_SYMBOLS_                                                                    \
+	LL_EXTENSION_SYMBOL(orchard_leaf_info);                                                    \
+	LL_EXTENSION_SYMBOL(orchard_tick);
+#else
+#define ORCHARD_EXPORT_SYMBOLS_ typedef int orchard_leaf_exports_;
+#endif
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -180,19 +206,19 @@ struct orchard_leaf_info {
 		.doc = doc_,                                                                       \
 		.ports = {__VA_ARGS__},                                                            \
 	};                                                                                         \
-	__attribute__((export_name("orchard_leaf_info"))) const struct orchard_leaf_info *         \
+	ORCHARD_EXPORT_("orchard_leaf_info") const struct orchard_leaf_info *                      \
 	orchard_leaf_info(void)                                                                    \
 	{                                                                                          \
 		return &orchard_leaf_info_;                                                        \
 	}                                                                                          \
 	/* Status in the low 32 bits, the node's new state in the high 32 bits */                \
-	__attribute__((export_name("orchard_tick"))) int64_t orchard_tick(int32_t arg,           \
-									   int32_t state)         \
+	ORCHARD_EXPORT_("orchard_tick") int64_t orchard_tick(int32_t arg, int32_t state)          \
 	{                                                                                          \
 		uint32_t s = (uint32_t)state;                                                      \
 		enum orchard_status r = fn_(arg, &s);                                              \
 		return (int64_t)(((uint64_t)s << 32) | (uint32_t)r);                               \
-	}
+	}                                                                                          \
+	ORCHARD_EXPORT_SYMBOLS_
 #else /* __cplusplus */
 
 /*
@@ -201,7 +227,9 @@ struct orchard_leaf_info {
  * time, into the same struct. A string too long for its field fails the build in
  * string_too_long_for_its_field().
  */
+#if defined(__wasm__)
 void __wasm_call_ctors(void);
+#endif
 
 extern "C++" {
 namespace orchard_detail {
@@ -326,25 +354,25 @@ constexpr struct orchard_leaf_info leaf(uint16_t id, const char *name, uint8_t k
 #define ORCHARD_LEAF_DEFINE(id_, name_, kind_, doc_, fn_, ...)                                     \
 	static constexpr struct orchard_leaf_info orchard_leaf_info_ =                             \
 		orchard_detail::leaf((id_), name_, (kind_), doc_, __VA_ARGS__);                    \
-	extern "C" __attribute__((export_name("orchard_leaf_info"))) const struct orchard_leaf_info \
+	extern "C" ORCHARD_EXPORT_("orchard_leaf_info") const struct orchard_leaf_info            \
 		*orchard_leaf_info(void)                                                           \
 	{                                                                                          \
-		__wasm_call_ctors();                                                               \
+		ORCHARD_CALL_CTORS_();                                                             \
 		return &orchard_leaf_info_;                                                        \
 	}                                                                                          \
-	extern "C" __attribute__((export_name("orchard_tick"))) int64_t orchard_tick(int32_t arg, \
-										   int32_t state) \
+	extern "C" ORCHARD_EXPORT_("orchard_tick") int64_t orchard_tick(int32_t arg,               \
+									int32_t state)             \
 	{                                                                                          \
 		uint32_t s = static_cast<uint32_t>(state);                                         \
 		enum orchard_status r = fn_(arg, &s);                                              \
 		return static_cast<int64_t>((static_cast<uint64_t>(s) << 32) |                    \
 					    static_cast<uint32_t>(r));                             \
-	}
+	}                                                                                          \
+	ORCHARD_EXPORT_SYMBOLS_
 
 #endif /* __cplusplus */
 
-/** @name Functions of the device (import module "orchard") @{ */
-#define ORCHARD_IMPORT_(n) __attribute__((import_module("orchard"), import_name(n)))
+/** @name Functions of the device (import module "orchard"; in an extension, the firmware's) @{ */
 
 /** @brief Parameter `i` of the node being ticked: the tree's value, or the port's default */
 ORCHARD_IMPORT_("param") int32_t orchard_param(int32_t i);

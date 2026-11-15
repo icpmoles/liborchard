@@ -1,0 +1,43 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * QEMU (mps2-an385, Cortex-M3), for the leaves compiled to machine code (llext.conf,
+ * llext_run.py): SMP on uart1 (QEMU's second serial port, a pseudo terminal), LittleFS on
+ * the board's flash simulator, grown to 256 KiB in 4 KiB blocks as on the RP2040. The
+ * simulator is RAM: the file system starts empty at every boot.
+ */
+
+&flash_sim0 {
+	reg = <0x00000000 0x40000>;
+	erase-block-size = <4096>;
+};
+
+&storage_partition {
+	reg = <0x00000000 0x40000>;
+};
+
+&uart1 {
+	status = "okay";
+};
+
+/ {
+	chosen {
+		zephyr,uart-mcumgr = &uart1;
+	};
+
+	fstab {
+		compatible = "zephyr,fstab";
+
+		lfs1: lfs1 {
+			compatible = "zephyr,fstab,littlefs";
+			mount-point = "/lfs1";
+			partition = <&storage_partition>;
+			automount;
+			read-size = <16>;
+			prog-size = <16>;
+			cache-size = <64>;
+			lookahead-size = <32>;
+			block-cycles = <512>;
+		};
+	};
+};

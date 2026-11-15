@@ -6,7 +6,8 @@
  * A leaf is a leaf file (<leaf name>.leaf, protocol §4.9.1: the module, bytecode or
  * AOT, metadata and source; only the module is read), or a bare module: bytecode (.wasm, run by the
  * interpreter) or, with CONFIG_ORCHARD_WASM_AOT, native code compiled ahead of time
- * by wamrc (.aot).
+ * by wamrc (.aot), or, with CONFIG_ORCHARD_LLEXT, machine code for this firmware as a
+ * Zephyr loadable extension (an ELF object: .llext, or in a leaf file).
  */
 
 #include <errno.h>
@@ -19,6 +20,12 @@
 #include <zephyr/sys/printk.h>
 
 #include <wasm_export.h>
+
+#if defined(CONFIG_ORCHARD_LLEXT)
+#include <zephyr/llext/buf_loader.h>
+#include <zephyr/llext/llext.h>
+#include <zephyr/llext/symbol.h>
+#endif
 
 #include <orchard/orchard.h>
 #include <orchard/orchard_blackboard.h>
@@ -43,6 +50,10 @@ struct slot {
 	wasm_module_inst_t inst;
 	wasm_exec_env_t env;
 	wasm_function_inst_t tick;
+#if defined(CONFIG_ORCHARD_LLEXT)
+	struct llext *ext;                          /* an extension: no WAMR handles */
+	int64_t (*native_tick)(int32_t, int32_t);   /* its orchard_tick */
+#endif
 	struct orchard_wasm_leaf model;
 	struct orchard_param_def params[ORCHARD_PARAMS_MAX];
 	uint32_t faults;
@@ -144,6 +155,62 @@ static int32_t native_hw_set(wasm_exec_env_t env, int32_t group, int32_t item, i
 	return cfg->hw_set != NULL ? cfg->hw_set(cfg->user, group, item, value) : -1;
 }
 
+#if defined(CONFIG_ORCHARD_LLEXT)
+/*
+ * The same functions for leaves compiled to machine code (orchard_leaf.h in an extension):
+ * exported to extensions under their C names, as the leaves declare them.
+ */
+int32_t orchard_param(int32_t i);
+uint32_t orchard_now_ms(void);
+void orchard_log(const char *msg);
+void orchard_out_int(int32_t v);
+void orchard_out_bool(int32_t v);
+void orchard_out_float(float v);
+int32_t orchard_hw_get(int32_t group, int32_t item);
+int32_t orchard_hw_set(int32_t group, int32_t item, int32_t value);
+
+int32_t orchard_param(int32_t i)
+{
+	return native_param(NULL, i);
+}
+uint32_t orchard_now_ms(void)
+{
+	return native_now_ms(NULL);
+}
+void orchard_log(const char *msg)
+{
+	native_log(NULL, msg != NULL ? msg : "");
+}
+void orchard_out_int(int32_t v)
+{
+	native_out_int(NULL, v);
+}
+void orchard_out_bool(int32_t v)
+{
+	native_out_bool(NULL, v);
+}
+void orchard_out_float(float v)
+{
+	native_out_float(NULL, v);
+}
+int32_t orchard_hw_get(int32_t group, int32_t item)
+{
+	return native_hw_get(NULL, group, item);
+}
+int32_t orchard_hw_set(int32_t group, int32_t item, int32_t value)
+{
+	return native_hw_set(NULL, group, item, value);
+}
+EXPORT_SYMBOL(orchard_param);
+EXPORT_SYMBOL(orchard_now_ms);
+EXPORT_SYMBOL(orchard_log);
+EXPORT_SYMBOL(orchard_out_int);
+EXPORT_SYMBOL(orchard_out_bool);
+EXPORT_SYMBOL(orchard_out_float);
+EXPORT_SYMBOL(orchard_hw_get);
+EXPORT_SYMBOL(orchard_hw_set);
+#endif /* CONFIG_ORCHARD_LLEXT */
+
 /* Import module "orchard" of orchard_leaf.h */
 static NativeSymbol natives[] = {
 	{"param", (void *)native_param, "(i)i", NULL},
@@ -177,6 +244,16 @@ static enum orchard_status wasm_leaf_tick(void *user, int32_t arg, uint32_t *sta
 	if (s == NULL) {
 		return ORCHARD_FAILURE;
 	}
+#if defined(CONFIG_ORCHARD_LLEXT)
+	if (s->native_tick != NULL) {
+		/* machine code: no sandbox, no budget, as a C leaf of the firmware */
+		uint64_t r = (uint64_t)s->native_tick(arg, (int32_t)*state);
+
+		*state = (uint32_t)(r >> 32);
+		return (uint32_t)r <= (uint32_t)ORCHARD_RUNNING ? (enum orchard_status)(uint32_t)r
+								 : ORCHARD_FAILURE;
+	}
+#endif
 #if defined(WASM_ENABLE_INSTRUCTION_METERING) && WASM_ENABLE_INSTRUCTION_METERING != 0
 	if (CONFIG_ORCHARD_WASM_INSTRUCTION_LIMIT > 0) {
 		wasm_runtime_set_instruction_count_limit(s->env,
@@ -208,7 +285,8 @@ static bool has_ext(const char *name, const char *ext)
 static bool loadable(const char *name)
 {
 	return has_ext(name, ".leaf") || has_ext(name, ".wasm") ||
-	       (IS_ENABLED(CONFIG_ORCHARD_WASM_AOT) && has_ext(name, ".aot"));
+	       (IS_ENABLED(CONFIG_ORCHARD_WASM_AOT) && has_ext(name, ".aot")) ||
+	       (IS_ENABLED(CONFIG_ORCHARD_LLEXT) && has_ext(name, ".llext"));
 }
 
 #if defined(CONFIG_ORCHARD_WASM_AOT)
@@ -255,6 +333,10 @@ static wasm_module_t load_module(struct slot *s, uint32_t size, char *err, uint3
 		return NULL;
 	}
 #endif
+	if (size >= 4U && memcmp(s->buf, "\177ELF", 4) == 0) {
+		snprintk(err, err_size, "machine code: this firmware has no LLEXT leaves");
+		return NULL;
+	}
 #if !defined(WASM_ENABLE_INTERP) || WASM_ENABLE_INTERP == 0
 	if (size >= 4U && memcmp(s->buf, "\0asm", 4) == 0) {
 		snprintk(err, err_size, "bytecode: this firmware runs only .aot modules");
@@ -264,8 +346,64 @@ static wasm_module_t load_module(struct slot *s, uint32_t size, char *err, uint3
 	return wasm_runtime_load(s->buf, size, err, err_size);
 }
 
+#if defined(CONFIG_ORCHARD_LLEXT)
+static bool is_elf(const uint8_t *b, size_t len)
+{
+	return len >= 4U && memcmp(b, "\177ELF", 4) == 0;
+}
+
+/*
+ * Load the extension in `s->buf` (freed: the LLEXT heap has its sections now), run its
+ * constructors and find its two functions. Returns its model, or NULL with `err`.
+ */
+static const uint8_t *load_llext(struct slot *s, uint32_t size, char *err, size_t err_size,
+				 int *rc)
+{
+	struct llext_buf_loader loader = LLEXT_TEMPORARY_BUF_LOADER(s->buf, size);
+	struct llext_load_param param = LLEXT_LOAD_PARAM_DEFAULT;
+	const void *(*info)(void);
+	char name[LLEXT_MAX_NAME_LEN + 1];
+	int r;
+
+	snprintk(name, sizeof(name), "orchard%u", (unsigned int)(s - slots));
+	r = llext_load(&loader.loader, name, &s->ext, &param);
+	wasm_runtime_free(s->buf);
+	s->buf = NULL;
+	if (r != 0) {
+		*rc = (r == -ENOMEM) ? ORCHARD_RC_TOO_LARGE : ORCHARD_RC_MALFORMED;
+		snprintk(err, err_size, "LLEXT: %s (%d)",
+			 r == -ENOMEM ? "heap full (CONFIG_LLEXT_HEAP_SIZE)"
+				      : "not an extension for this firmware",
+			 r);
+		return NULL;
+	}
+	r = llext_bringup(s->ext);
+	if (r != 0) {
+		*rc = ORCHARD_RC_MALFORMED;
+		snprintk(err, err_size, "LLEXT: constructors failed (%d)", r);
+		return NULL;
+	}
+	info = (const void *(*)(void))(uintptr_t)llext_find_sym(&s->ext->exp_tab,
+								   "orchard_leaf_info");
+	s->native_tick = (int64_t (*)(int32_t, int32_t))(uintptr_t)llext_find_sym(
+		&s->ext->exp_tab, "orchard_tick");
+	if (info == NULL || s->native_tick == NULL) {
+		*rc = ORCHARD_RC_MALFORMED;
+		snprintk(err, err_size, "no orchard_leaf_info and orchard_tick exported");
+		return NULL;
+	}
+	return info();
+}
+#endif /* CONFIG_ORCHARD_LLEXT */
+
 static void unload(struct slot *s)
 {
+#if defined(CONFIG_ORCHARD_LLEXT)
+	if (s->ext != NULL) {
+		(void)llext_teardown(s->ext);
+		(void)llext_unload(&s->ext);
+	}
+#endif
 	if (s->env != NULL) {
 		wasm_runtime_destroy_exec_env(s->env);
 	}
@@ -340,6 +478,7 @@ static int load_file(const char *path, struct slot *s, struct orchard_wasm_statu
 	uint32_t argv[1] = {0};
 	const char *why = NULL;
 	const bool leaf_file = has_ext(st->file, ".leaf");
+	const uint8_t *raw;
 	uint32_t off = 0, size;
 	char err[64];
 	long n;
@@ -383,6 +522,17 @@ static int load_file(const char *path, struct slot *s, struct orchard_wasm_statu
 	if (n != (long)size) {
 		FAIL(ORCHARD_RC_IO, "cannot read the file");
 	}
+#if defined(CONFIG_ORCHARD_LLEXT)
+	if (is_elf(s->buf, size)) {
+		int rc = ORCHARD_RC_MALFORMED;
+
+		raw = load_llext(s, size, err, sizeof(err), &rc);
+		if (raw == NULL) {
+			FAIL(rc, "%s", err);
+		}
+		goto decode;
+	}
+#endif
 	s->module = load_module(s, size, err, sizeof(err));
 	if (s->module == NULL) {
 		FAIL(ORCHARD_RC_MALFORMED, "%s", err);
@@ -408,8 +558,14 @@ static int load_file(const char *path, struct slot *s, struct orchard_wasm_statu
 	if (!wasm_runtime_validate_app_addr(s->inst, argv[0], ORCHARD_WASM_INFO_SIZE)) {
 		FAIL(ORCHARD_RC_MALFORMED, "orchard_leaf_info: bad address");
 	}
-	if (orchard_wasm_leaf_decode(wasm_runtime_addr_app_to_native(s->inst, argv[0]),
-				     ORCHARD_WASM_INFO_SIZE, &s->model, &why) != ORCHARD_RC_OK) {
+	raw = wasm_runtime_addr_app_to_native(s->inst, argv[0]);
+#if defined(CONFIG_ORCHARD_LLEXT)
+decode:
+#endif
+	if (raw == NULL) {
+		FAIL(ORCHARD_RC_MALFORMED, "orchard_leaf_info returned no model");
+	}
+	if (orchard_wasm_leaf_decode(raw, ORCHARD_WASM_INFO_SIZE, &s->model, &why) != ORCHARD_RC_OK) {
 		FAIL(ORCHARD_RC_MALFORMED, "%s", why);
 	}
 	strncpy(st->leaf, s->model.name, sizeof(st->leaf) - 1U);
@@ -550,8 +706,9 @@ static int scan(const char *remove, int *remove_rc)
 	if (remove != NULL) {
 		struct fs_dirent ent;
 
-		snprintk(rpath, sizeof(rpath), "%s/%s", cfg->dir, remove);
-		if (fs_stat(rpath, &ent) != 0 || ent.type != FS_DIR_ENTRY_FILE) {
+		/* a path that does not fit would name another file */
+		if (snprintk(rpath, sizeof(rpath), "%s/%s", cfg->dir, remove) >= (int)sizeof(rpath) ||
+		    fs_stat(rpath, &ent) != 0 || ent.type != FS_DIR_ENTRY_FILE) {
 			*remove_rc = -ENOENT;
 			return -ENOENT;
 		}
@@ -585,7 +742,11 @@ static int scan(const char *remove, int *remove_rc)
 				 MAX_LEAVES);
 			continue;
 		}
-		snprintk(path, sizeof(path), "%s/%s", cfg->dir, names[i]);
+		if (snprintk(path, sizeof(path), "%s/%s", cfg->dir, names[i]) >= (int)sizeof(path)) {
+			st->rc = ORCHARD_RC_TOO_LARGE;
+			snprintk(st->msg, sizeof(st->msg), "path longer than %d bytes", PATH_LEN - 1);
+			continue;
+		}
 		if (load_file(path, &slots[num_slots], st) == 0) {
 			add_leaf(&slots[num_slots], &table[cfg->num_leaves + num_slots]);
 			num_slots++;

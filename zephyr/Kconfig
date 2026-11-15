@@ -195,6 +195,25 @@ config ORCHARD_WASM_AOT
 	  interpreter). Needs RAM the CPU can execute from (the WAMR platform
 	  clears the MPU's XN bits; native_sim maps executable host memory).
 
+config ORCHARD_LLEXT
+	bool "Load leaves compiled to machine code (LLEXT)"
+	depends on LLEXT
+	# With the MPU on and XIP, Zephyr maps RAM execute-never on Cortex-M: code loaded into
+	# the LLEXT heap would fault. The RP2040 runs with the MPU off.
+	depends on !(ARM_MPU && XIP)
+	help
+	  Also load leaves compiled to machine code for this firmware as
+	  Zephyr loadable extensions (LLEXT): a leaf file (protocol §4.9.1)
+	  whose module is an ELF object, or a bare .llext file, built from the
+	  same source as a WebAssembly leaf (wasm/orchard_leaf.h) with the
+	  firmware's LLEXT build (orchard_llext_leaf() in CMake). The leaf
+	  calls the device functions directly, exported with EXPORT_SYMBOL.
+	  Native code is not sandboxed and its ticks are not bounded: a bad
+	  leaf can crash the device. Load leaves you trust. The extension's
+	  code and data go to the LLEXT heap (CONFIG_LLEXT_HEAP_SIZE), which
+	  must be executable: on Cortex-M with the MPU and XIP, turn the MPU
+	  off (CONFIG_ARM_MPU=n).
+
 config ORCHARD_WASM_MAX_LEAVES
 	int "Most WebAssembly leaves"
 	default 4

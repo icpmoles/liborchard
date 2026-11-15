@@ -260,13 +260,81 @@ cmake --build build/wamrc
 or against its own LLVM with `wamr-compiler/build_llvm.sh` (an hour). There is no
 `wamrc` in the browser, so the tree editor does not precompile.
 
+## Leaves in machine code (LLEXT)
+
+With `CONFIG_ORCHARD_LLEXT` the same leaf source also builds as machine code for the
+firmware, a Zephyr [loadable extension](https://docs.zephyrproject.org/latest/services/llext/index.html):
+`orchard_leaf.h` compiles without the WebAssembly attributes, the leaf calls the device
+functions by their C names (the firmware exports `orchard_param`, `orchard_hw_set`... with
+`EXPORT_SYMBOL`), and exports `orchard_leaf_info` and `orchard_tick` with
+`LL_EXTENSION_SYMBOL`. The device links it when it loads it (`llext_load()`, from a buffer
+it frees), runs its constructors (`llext_bringup()`), reads its model as for bytecode and
+calls `orchard_tick` directly: a tick costs what a C leaf of the firmware costs.
+
+```
+CONFIG_LLEXT=y
+CONFIG_LLEXT_HEAP_SIZE=16      # KiB: the extensions' code and data
+CONFIG_ORCHARD_LLEXT=y
+```
+
+and, in the application's `CMakeLists.txt`, one line per leaf:
+
+```cmake
+orchard_llext_leaf(chase SOURCE path/to/chase.c ID 1001 [WASM chase.wasm])
+```
+
+builds `build/.../leaves/chase.llext` with the firmware's compiler and flags
+(`add_llext_target()`, `-mlong-calls` on ARM so the code in RAM reaches the firmware in
+flash), and packs `chase.leaf` (§4.9.1): the extension in key 1, its source, the target
+(`"llext rpi_pico/rp2040/mcuboot"`) and, with `WASM`, the bytecode of the same leaf in key 4
+for hosts. Upload it like any leaf file; a bare `.llext` loads too.
+`app/basic/llext.conf` does this for `chase` on the RP2040.
+
+- **Trusted code only.** An extension runs in the tree's thread with the firmware's
+  privileges: no sandbox, no instruction budget. A leaf that loops stops the tree, one
+  that writes through a bad pointer can crash the device. Use the bytecode for leaves
+  from elsewhere.
+- **Tied to the firmware's CPU and ABI**, not to one build: symbols are linked by name at
+  load time. Firmware without `CONFIG_ORCHARD_LLEXT` refuses it ("machine code: this
+  firmware has no LLEXT leaves"), and a file that is not an extension for this firmware is
+  refused with LLEXT's error.
+- **Compiler helpers.** An extension calls only what the firmware exports. Plain C needs
+  more than the device functions: the Cortex-M0+ has no divide instruction (`chase.c`'s
+  `%` is a call to `__aeabi_uidivmod`), 64-bit arithmetic and floating point without an
+  FPU are calls too. With `CONFIG_ORCHARD_LLEXT` on ARM the firmware exports these ARM EABI
+  helpers ([`src/orchard_llext_aeabi.c`](../src/orchard_llext_aeabi.c), under 1 KiB of
+  flash on the RP2040); Zephyr exports `memcpy`, `memset` and their `__aeabi_` forms. An
+  extension needing anything else is refused at load time (LLEXT error -61, `ENODATA`);
+  `nm -u leaf.llext` lists what it needs.
+- **Executable RAM.** The LLEXT heap must be executable. On Cortex-M with the MPU and XIP,
+  Zephyr maps RAM execute-never, so `CONFIG_ORCHARD_LLEXT` needs `CONFIG_ARM_MPU=n`; the
+  RP2040 runs with the MPU off.
+- **Cost on the RP2040** (app/basic): about 24 KiB of flash for LLEXT and 18 KiB of RAM
+  with a 16 KiB heap. `chase` is a 2.3 KB extension.
+- **Builds**: the editor cannot build extensions (its clang only targets WebAssembly). It
+  opens leaf files that carry one, marks them **LLEXT**, and sends them as they are; an
+  `.llext` opened with **Open…** is attached to the current build.
+
+Tested on the RP2040 (app/basic with `llext.conf`: `chase` as an extension runs for
+`count × laps × step` ms, 2322 ms for 2250, 426 for 400) and under QEMU (mps2/an385,
+Cortex-M3, `tests/protocol/llext_run.py`): a C and a C++
+leaf load next to a bytecode leaf with the same model, run and call every device function,
+C++ constructors run, twelve rescans do not exhaust the LLEXT heap, a broken extension is
+refused, and a bare `.llext` loads.
+
+```sh
+west build -b mps2/an385 tests/protocol -d build/protocol-llext \
+    -- -DEXTRA_CONF_FILE="wasm.conf;llext.conf"
+python3 tests/protocol/llext_run.py build/protocol-llext
+```
+
 ## Loading
 
 Upload the file into the leaves directory with the MCUmgr file system group, then ask
 for a scan with the SMP command `leaves` (9): the device loads every module of the
 directory, rebuilds its catalog and reloads the running tree. It also scans at boot.
-Files are `*.leaf`, bare `*.wasm`, and `*.aot` with `CONFIG_ORCHARD_WASM_AOT`, loaded in
-name order. A module is refused (and reported, with why) if it is not a valid leaf, if
+Files are `*.leaf`, bare `*.wasm`, `*.aot` with `CONFIG_ORCHARD_WASM_AOT` and `*.llext`
+with `CONFIG_ORCHARD_LLEXT`, loaded in name order. A module is refused (and reported, with why) if it is not a valid leaf, if
 its id or name is already used by the firmware or another module, if a leaf file is not
 named after its leaf or has another version, or if the runtime is full.
 
