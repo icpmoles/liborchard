@@ -3,8 +3,10 @@
  *
  * WebAssembly leaves on Zephyr with WAMR: load the modules of a directory,
  * add their leaves to the tree, and serve the catalog with them (orchard_wasm.h).
- * A module is bytecode (.wasm, run by the interpreter) or, with
- * CONFIG_ORCHARD_WASM_AOT, native code compiled ahead of time by wamrc (.aot).
+ * A leaf is a leaf file (<leaf name>.leaf, protocol §4.9.1: the module, metadata and
+ * source; only the module is read), or a bare module: bytecode (.wasm, run by the
+ * interpreter) or, with CONFIG_ORCHARD_WASM_AOT, native code compiled ahead of time
+ * by wamrc (.aot).
  */
 
 #include <errno.h>
@@ -57,8 +59,11 @@ static uint8_t catalog_buf[CONFIG_ORCHARD_WASM_CATALOG_SIZE];
 static uint8_t heap[CONFIG_ORCHARD_WASM_HEAP_SIZE] __aligned(8);
 static bool runtime_up;
 
+/* 1: scan, 2: delete delete_name, then scan */
 static atomic_t scan_requested;
 static K_SEM_DEFINE(scan_done, 0, 1);
+static char delete_name[sizeof(results[0].file)];
+static int delete_rc;
 
 struct orchard_catalog orchard_wasm_catalog;
 
@@ -192,6 +197,20 @@ static enum orchard_status wasm_leaf_tick(void *user, int32_t arg, uint32_t *sta
 
 /* ------------------------------------------------------------------ loading */
 
+static bool has_ext(const char *name, const char *ext)
+{
+	size_t n = strlen(name), e = strlen(ext);
+
+	return n > e && strcmp(name + n - e, ext) == 0;
+}
+
+/* The extensions a scan loads */
+static bool loadable(const char *name)
+{
+	return has_ext(name, ".leaf") || has_ext(name, ".wasm") ||
+	       (IS_ENABLED(CONFIG_ORCHARD_WASM_AOT) && has_ext(name, ".aot"));
+}
+
 #if defined(CONFIG_ORCHARD_WASM_AOT)
 #define AOT_E_TYPE_XIP 4
 
@@ -315,6 +334,8 @@ static int load_file(const char *path, struct slot *s, struct orchard_wasm_statu
 	wasm_function_inst_t info;
 	uint32_t argv[1] = {0};
 	const char *why = NULL;
+	const bool leaf_file = has_ext(st->file, ".leaf");
+	uint32_t off = 0, size;
 	char err[64];
 	long n;
 
@@ -330,19 +351,34 @@ static int load_file(const char *path, struct slot *s, struct orchard_wasm_statu
 		FAIL(ORCHARD_RC_IO, "cannot read the file");
 	}
 	st->size = (uint32_t)ent.size;
-	if (ent.size == 0U || ent.size > CONFIG_ORCHARD_WASM_MAX_FILE) {
-		FAIL(ORCHARD_RC_TOO_LARGE, "file is empty or larger than %u bytes",
+	size = (uint32_t)ent.size;
+	if (leaf_file) {
+		/* Only the module goes to RAM: metadata and source stay in the file */
+		uint8_t head[ORCHARD_WASM_LEAF_HEAD];
+		int rc;
+
+		n = orchard_port_read_file_at(path, 0, (char *)head, sizeof(head));
+		if (n <= 0) {
+			FAIL(ORCHARD_RC_IO, "cannot read the file");
+		}
+		rc = orchard_wasm_leaf_file(head, (size_t)n, size, &off, &size, &why);
+		if (rc != ORCHARD_RC_OK) {
+			FAIL(rc, "%s", why);
+		}
+	}
+	if (size == 0U || size > CONFIG_ORCHARD_WASM_MAX_FILE) {
+		FAIL(ORCHARD_RC_TOO_LARGE, "module is empty or larger than %u bytes",
 		     CONFIG_ORCHARD_WASM_MAX_FILE);
 	}
-	s->buf = wasm_runtime_malloc((uint32_t)ent.size);
+	s->buf = wasm_runtime_malloc(size);
 	if (s->buf == NULL) {
 		FAIL(ORCHARD_RC_TOO_LARGE, "runtime heap full");
 	}
-	n = orchard_port_read_file(path, (char *)s->buf, ent.size);
-	if (n != (long)ent.size) {
+	n = orchard_port_read_file_at(path, off, (char *)s->buf, size);
+	if (n != (long)size) {
 		FAIL(ORCHARD_RC_IO, "cannot read the file");
 	}
-	s->module = load_module(s, (uint32_t)ent.size, err, sizeof(err));
+	s->module = load_module(s, size, err, sizeof(err));
 	if (s->module == NULL) {
 		FAIL(ORCHARD_RC_MALFORMED, "%s", err);
 	}
@@ -373,6 +409,12 @@ static int load_file(const char *path, struct slot *s, struct orchard_wasm_statu
 	}
 	strncpy(st->leaf, s->model.name, sizeof(st->leaf) - 1U);
 	st->id = s->model.id;
+	/* A new version of a leaf replaces its file (§4.9.1) */
+	if (leaf_file && (strlen(st->file) != strlen(s->model.name) + 5U ||
+			  strncmp(st->file, s->model.name, strlen(s->model.name)) != 0)) {
+		FAIL(ORCHARD_RC_REFUSED, "file name must be %s.leaf",
+		     s->model.name);
+	}
 	if (name_taken(s->model.name, s->model.id, &why)) {
 		FAIL(ORCHARD_RC_REFUSED, "%s", why);
 	}
@@ -404,20 +446,15 @@ static void add_leaf(struct slot *s, struct orchard_leaf_def *def)
 	};
 }
 
-static bool is_module_name(const char *name, size_t len)
+bool orchard_wasm_is_leaf_file(const char *name)
 {
-	if (len >= 6U && strcmp(name + len - 5U, ".wasm") == 0) {
-		return true;
-	}
-#if defined(CONFIG_ORCHARD_WASM_AOT)
-	if (len >= 5U && strcmp(name + len - 4U, ".aot") == 0) {
-		return true;
-	}
-#endif
-	return false;
+	size_t len = strlen(name);
+
+	return len > 0U && len < sizeof(results[0].file) && strchr(name, '/') == NULL &&
+	       loadable(name);
 }
 
-/* *.wasm (and *.aot) files of the directory, sorted by name */
+/* *.leaf, *.wasm (and *.aot) files of the directory, sorted by name */
 static size_t list_dir(char names[][sizeof(results[0].file)], size_t cap, size_t *skipped)
 {
 	struct fs_dir_t dir;
@@ -432,7 +469,7 @@ static size_t list_dir(char names[][sizeof(results[0].file)], size_t cap, size_t
 	while (fs_readdir(&dir, &ent) == 0 && ent.name[0] != '\0') {
 		size_t len = strlen(ent.name);
 
-		if (ent.type != FS_DIR_ENTRY_FILE || !is_module_name(ent.name, len)) {
+		if (ent.type != FS_DIR_ENTRY_FILE || !loadable(ent.name)) {
 			continue;
 		}
 		if (n == cap || len >= sizeof(results[0].file)) {
@@ -489,15 +526,30 @@ static void build_catalog(void)
 	orchard_wasm_catalog.len = len;
 }
 
-int orchard_wasm_scan(void)
+/*
+ * Load the directory again; `remove`, if not NULL, is a file of it to delete once no
+ * module is loaded (*remove_rc: 0 or a negative errno). -ENOENT without such a file:
+ * nothing changes.
+ */
+static int scan(const char *remove, int *remove_rc)
 {
 	static char names[MAX_FILES][sizeof(results[0].file)];
 	struct orchard_tree *tree = tree_of();
 	struct orchard_load_error err;
 	size_t files, skipped;
+	char rpath[PATH_LEN];
 
 	if (!runtime_up) {
 		return -ENODEV;
+	}
+	if (remove != NULL) {
+		struct fs_dirent ent;
+
+		snprintk(rpath, sizeof(rpath), "%s/%s", cfg->dir, remove);
+		if (fs_stat(rpath, &ent) != 0 || ent.type != FS_DIR_ENTRY_FILE) {
+			*remove_rc = -ENOENT;
+			return -ENOENT;
+		}
 	}
 	/* Nodes point into the table: the tree goes before the leaves change */
 	orchard_clear(tree);
@@ -505,6 +557,11 @@ int orchard_wasm_scan(void)
 		unload(&slots[i]);
 	}
 	num_slots = 0;
+	if (remove != NULL) {
+		/* No module is loaded: none reads the file any more */
+		*remove_rc = fs_unlink(rpath);
+		printk("orchard wasm: deleted %s: %d\n", remove, *remove_rc);
+	}
 	memcpy(table, cfg->leaves, cfg->num_leaves * sizeof(table[0]));
 	tree->leaves = table;
 	tree->num_leaves = cfg->num_leaves;
@@ -578,6 +635,11 @@ int orchard_wasm_init(const struct orchard_wasm_config *config)
 	return orchard_wasm_scan();
 }
 
+int orchard_wasm_scan(void)
+{
+	return scan(NULL, NULL);
+}
+
 int orchard_wasm_request_scan(int32_t timeout_ms)
 {
 	k_sem_reset(&scan_done);
@@ -585,12 +647,37 @@ int orchard_wasm_request_scan(int32_t timeout_ms)
 	return k_sem_take(&scan_done, K_MSEC(timeout_ms)) == 0 ? 0 : -EAGAIN;
 }
 
+int orchard_wasm_request_delete(const char *file, int32_t timeout_ms)
+{
+	if (cfg == NULL) {
+		return -ENODEV;
+	}
+	if (!orchard_wasm_is_leaf_file(file)) {
+		return -EINVAL;
+	}
+	/* Requests come from the SMP thread, one at a time */
+	strncpy(delete_name, file, sizeof(delete_name) - 1U);
+	delete_rc = 0;
+	k_sem_reset(&scan_done);
+	atomic_set(&scan_requested, 2);
+	if (k_sem_take(&scan_done, K_MSEC(timeout_ms)) != 0) {
+		return -EAGAIN;
+	}
+	return delete_rc;
+}
+
 bool orchard_wasm_poll(void)
 {
-	if (!atomic_cas(&scan_requested, 1, 0)) {
+	atomic_val_t req = atomic_set(&scan_requested, 0);
+
+	if (req == 0) {
 		return false;
 	}
-	(void)orchard_wasm_scan();
+	if (scan(req == 2 ? delete_name : NULL, &delete_rc) == -ENOENT) {
+		/* nothing to delete: the tree and the leaves did not change */
+		k_sem_give(&scan_done);
+		return true;
+	}
 #if defined(CONFIG_ORCHARD_STORE)
 	/* The scan cleared the tree: load it again now, so the reply can say how it went */
 	orchard_store_reload();

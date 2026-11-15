@@ -172,10 +172,12 @@ config ORCHARD_WASM
 	bool "Leaves in WebAssembly (WAMR)"
 	depends on FILE_SYSTEM && WAMR && (WAMR_INTERP || WAMR_AOT)
 	help
-	  Leaf types written in C, compiled to WebAssembly (wasm/orchard_leaf.h)
-	  and loaded at run time from a directory of the file system. Their
-	  models are added to the catalog the device serves. The SMP command
-	  "leaves" asks for a new scan. See orchard_wasm.h.
+	  Leaf types written in C, C++ or AssemblyScript, compiled to
+	  WebAssembly (wasm/orchard_leaf.h) and loaded at run time from leaf
+	  files (<leaf name>.leaf, protocol §4.9.1) in a directory of the file
+	  system. Their models are added to the catalog the device serves. The
+	  SMP command "leaves" asks for a new scan, or deletes a file. See
+	  orchard_wasm.h.
 
 if ORCHARD_WASM
 
@@ -207,8 +209,11 @@ config ORCHARD_WASM_TABLE_SIZE
 	  The application's own leaves plus the WebAssembly ones.
 
 config ORCHARD_WASM_MAX_FILE
-	int "Largest module file, bytes"
+	int "Largest module, bytes"
 	default 16384
+	help
+	  The module of a leaf file (its metadata and source stay in the
+	  file and do not count), or a bare .wasm or .aot file.
 
 config ORCHARD_WASM_HEAP_SIZE
 	int "Runtime heap, bytes"

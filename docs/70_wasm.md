@@ -1,10 +1,11 @@
 # Leaves in WebAssembly
 
-With `CONFIG_ORCHARD_WASM` a Zephyr application loads leaf types at run time: each
-`.wasm` file in a directory of its file system is one leaf, written in C, C++ or
-AssemblyScript, compiled to WebAssembly, and run by [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime)'s
-interpreter, or, as an `.aot` file precompiled for the device's CPU, run as native code
-(see [Precompiling with wamrc](#precompiling-with-wamrc-aot)). The device adds the
+With `CONFIG_ORCHARD_WASM` a Zephyr application loads leaf types at run time: each leaf
+file (`<leaf name>.leaf`, see [Leaf files](#leaf-files)) in a directory of its file
+system is one leaf, written in C, C++ or AssemblyScript, compiled to WebAssembly, and run
+by [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime)'s interpreter. A bare
+`.wasm` loads too, and an `.aot` file precompiled for the device's CPU runs as native
+code (see [Precompiling with wamrc](#precompiling-with-wamrc-aot)). The device adds the
 leaves to its catalog, so a host sees them with the
 firmware's own, and trees use them like any other leaf. No firmware update is needed.
 
@@ -143,10 +144,43 @@ from the workspace. A leaf is about 1.5 to 2.5 KiB and costs the device about as
 RAM as a C one. Examples: [`wasm/examples/count_as.ts`](../wasm/examples/count_as.ts),
 [`wasm/examples/chase_as.ts`](../wasm/examples/chase_as.ts).
 
-The source can travel with the tree: a tree document's editor section can carry the
-source of each WebAssembly leaf the tree uses (protocol specification §5.6.1). The
-device never reads it; the tree editor adds it when it sends a leaf, and a host that
-retrieves the tree gets the leaves' sources with it.
+## Leaf files
+
+A leaf goes to the device as one file named after it, `chase.leaf`: the module, metadata
+for hosts (name, id, build time, tool) and the source it was compiled from, compressed
+(protocol specification §4.9.1):
+
+```
+55799({0: 1, 1: h'<the .wasm>', 2: {0: "chase", 1: 1001, 2: built, 3: tool}, 3: <source>})
+```
+
+- **One copy of the source, next to its module.** One upload and one CRC, so the source
+  cannot drift from the module it built. Trees on the device no longer carry sources: a
+  host retrieving a tree reads them from the leaf files of the leaves it uses. Trees
+  saved to a host's disk still carry them (§5.6.1), so they move as projects.
+- **Only the module takes RAM.** The keys are in order with definite lengths, so the
+  module's byte string starts at most 12 bytes into the file. The device reads the first
+  16 bytes ([`orchard_wasm_leaf_file()`](../include/orchard/orchard_wasm.h)), then only
+  the module; metadata and source stay in flash.
+- **One flash block.** `chase` (1194 bytes of module, 873 of deflated source) makes a
+  2.1 KB file, one 4 KiB block of the RP2040's littlefs. A directory per leaf with two
+  files would take four blocks, and the file system group cannot create directories.
+- **Named after the leaf**, so a new version replaces the old file. The device refuses
+  a leaf file whose name is not its module's leaf name.
+
+The tree editor sends leaf files, and opens them again (its own, `mage leaf`'s, the
+device's). From the workspace:
+
+```sh
+mage leaf external/orchard/wasm/examples/chase.c      # chase.wasm and chase.leaf
+python3 external/orchard/scripts/orchard_leaf.py pack chase.wasm --source chase.c \
+    --name chase --id 1001                              # chase.leaf
+python3 external/orchard/scripts/orchard_leaf.py show chase.leaf
+python3 external/orchard/scripts/orchard_leaf.py source chase.leaf > chase.c
+```
+
+`mage leaf` and `orchard_leaf.py` name the file after the source file and leave the
+metadata's name and id out unless told: they do not run the module to read its model.
 
 ## Precompiling with wamrc (AOT)
 
@@ -208,9 +242,15 @@ or against its own LLVM with `wamr-compiler/build_llvm.sh` (an hour). There is n
 Upload the file into the leaves directory with the MCUmgr file system group, then ask
 for a scan with the SMP command `leaves` (9): the device loads every module of the
 directory, rebuilds its catalog and reloads the running tree. It also scans at boot.
-Files are `*.wasm`, and `*.aot` with `CONFIG_ORCHARD_WASM_AOT`, loaded in name order.
-A module is refused (and reported, with why) if it is not a valid leaf, if its id or
-name is already used by the firmware or another module, or if the runtime is full.
+Files are `*.leaf`, bare `*.wasm`, and `*.aot` with `CONFIG_ORCHARD_WASM_AOT`, loaded in
+name order. A module is refused (and reported, with why) if it is not a valid leaf, if
+its id or name is already used by the firmware or another module, if a leaf file is not
+named after its leaf or has another version, or if the runtime is full.
+
+`leaves` with `{"delete": "chase.leaf"}` deletes a file and scans again (the file system
+group cannot delete): the device removes it while no module is loaded. A running tree
+that used the leaf fails to reload, and the store falls back to the last good tree. From
+C, `orchard_wasm_request_delete()`.
 
 ## Setting it up
 

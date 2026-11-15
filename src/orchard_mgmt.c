@@ -626,7 +626,8 @@ static int orchard_mgmt_bb(struct smp_streamer *ctxt)
 
 /*
  * Read: {} -> {"dir", "leaves": [...], "cat": {"h", "len"}, "heap": {"used", "size"}}
- * Write: {} -> the same, after a scan of the directory and a reload of the tree
+ * Write: {} -> the same, after a scan of the directory and a reload of the tree;
+ * {"delete": file} removes that file of the directory first (§7.11)
  */
 static int leaves_report(struct smp_streamer *ctxt)
 {
@@ -675,15 +676,45 @@ static int leaves_report(struct smp_streamer *ctxt)
 	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
+/* Write: {? "delete": file name} -> the report, after the delete and a scan */
 static int orchard_mgmt_leaves_scan(struct smp_streamer *ctxt)
 {
+	/* Only used from the SMP thread */
+	static char file[sizeof(((struct orchard_wasm_status *)0)->file)];
+	struct zcbor_string zfile = {0};
+	size_t decoded;
+	struct zcbor_map_decode_key_val decode[] = {
+		ZCBOR_MAP_DECODE_KEY_DECODER("delete", zcbor_tstr_decode, &zfile),
+	};
+	int rc;
+
 	if (orchard_wasm_dir() == NULL) {
 		return MGMT_ERR_ENOTSUP;
 	}
-	if (orchard_wasm_request_scan(SCAN_TIMEOUT_MS) != 0) {
-		return group_error(ctxt->writer->zs, ORCHARD_RC_BUSY, NULL);
+	if (zcbor_map_decode_bulk(ctxt->reader->zs, decode, ARRAY_SIZE(decode), &decoded) != 0) {
+		return MGMT_ERR_EINVAL;
 	}
-	return leaves_report(ctxt);
+	if (zfile.value == NULL) {
+		rc = orchard_wasm_request_scan(SCAN_TIMEOUT_MS);
+	} else {
+		if (zfile.len == 0U || zfile.len >= sizeof(file)) {
+			return group_error(ctxt->writer->zs, ORCHARD_RC_BAD_ARGUMENT, NULL);
+		}
+		memcpy(file, zfile.value, zfile.len);
+		file[zfile.len] = '\0';
+		rc = orchard_wasm_request_delete(file, SCAN_TIMEOUT_MS);
+	}
+	switch (rc) {
+	case 0:
+		return leaves_report(ctxt);
+	case -EAGAIN:
+		return group_error(ctxt->writer->zs, ORCHARD_RC_BUSY, NULL);
+	case -EINVAL:
+		return group_error(ctxt->writer->zs, ORCHARD_RC_BAD_ARGUMENT, NULL);
+	default:
+		/* no such file, or it could not be removed */
+		return group_error(ctxt->writer->zs, ORCHARD_RC_IO, NULL);
+	}
 }
 
 static int orchard_mgmt_leaves(struct smp_streamer *ctxt)

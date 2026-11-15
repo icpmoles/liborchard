@@ -1,8 +1,8 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * WebAssembly leaves, the platform-neutral parts: decoding a leaf model from a
- * module's memory (struct orchard_leaf_info of wasm/orchard_leaf.h) and
+ * WebAssembly leaves, the platform-neutral parts: finding the module in a leaf
+ * file (protocol §4.9.1), decoding a leaf model from a module's memory (struct orchard_leaf_info of wasm/orchard_leaf.h) and
  * writing the catalog with the modules' leaves added (protocol §4).
  */
 
@@ -10,6 +10,8 @@
 
 #include <orchard/orchard_cbor.h>
 #include <orchard/orchard_wasm.h>
+
+#include "cbor_rd.h"
 
 /* ------------------------------------------------------------------ leaf model */
 
@@ -78,6 +80,47 @@ static bool reserved_key(const char *s)
 		}
 	}
 	return false;
+}
+
+/* 55799({0: 1, 1: module, ...}): the module's bstr header is in the first 16 bytes */
+int orchard_wasm_leaf_file(const uint8_t *head, size_t head_len, uint32_t file_size,
+			   uint32_t *off, uint32_t *len, const char **msg)
+{
+	struct cbor_rd r;
+	uint8_t major, ai;
+	uint64_t arg;
+	uint32_t key, version;
+
+	cbor_rd_init(&r, head, head_len < file_size ? head_len : file_size);
+	if (!cbor_head(&r, &major, &ai, &arg) || major != CBOR_TAG || arg != 55799U) {
+		*msg = "not a leaf file (no tag 55799)";
+		return ORCHARD_RC_MALFORMED;
+	}
+	/* only the head is read: the map's count is not checked against the bytes left */
+	if (!cbor_head(&r, &major, &ai, &arg) || major != CBOR_MAP || arg < 2U) {
+		*msg = "not a leaf file (no map)";
+		return ORCHARD_RC_MALFORMED;
+	}
+	if (!cbor_uint(&r, 0, &key) || !cbor_uint(&r, UINT32_MAX, &version)) {
+		*msg = "no version (key 0)";
+		return ORCHARD_RC_MALFORMED;
+	}
+	if (version != 1U) {
+		*msg = "leaf file version not supported";
+		return ORCHARD_RC_BAD_VERSION;
+	}
+	if (!cbor_uint(&r, 1, &key) || key != 1U || !cbor_head(&r, &major, &ai, &arg) ||
+	    major != CBOR_BSTR) {
+		*msg = "no module (key 1)";
+		return ORCHARD_RC_MALFORMED;
+	}
+	*off = (uint32_t)(r.p - head);
+	if (arg == 0U || arg > (uint64_t)(file_size - *off)) {
+		*msg = "module past the end of the file";
+		return ORCHARD_RC_MALFORMED;
+	}
+	*len = (uint32_t)arg;
+	return ORCHARD_RC_OK;
 }
 
 int orchard_wasm_leaf_decode(const uint8_t *raw, size_t len, struct orchard_wasm_leaf *leaf,

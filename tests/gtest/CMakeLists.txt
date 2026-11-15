@@ -27,6 +27,9 @@ add_executable(orchard_gtest
   test_port_posix.cpp
   test_worker.cpp
   test_report.cpp
+  test_wasm_leaf.cpp
+  # platform-neutral part of the WebAssembly leaves (the rest needs WAMR and Zephyr)
+  ${PROJECT_SOURCE_DIR}/src/orchard_wasm_catalog.c
   ${PROJECT_SOURCE_DIR}/examples/common/example_tree.c
 )
 # C++17 for orchard::leaf<&T::fn>; the C++ example checks orchard.hpp with C++14

@@ -3,10 +3,12 @@
 """WebAssembly leaves end to end (orchard_wasm.h, protocol §7.11).
 
 Starts the native_sim build of tests/protocol with wasm.conf, uploads the
-modules of tests/data/wasm, asks for a scan, and checks the scan results, the
-catalog the device then serves, trees using the new leaves, the instruction
-limit, a leaf written in AssemblyScript, and that the leaves are loaded again
-after a reboot.
+modules of tests/data/wasm as leaf files (§4.9.1, with their sources) and as a
+bare module, asks for a scan, and checks the scan results, the catalog the
+device then serves, trees using the new leaves, the instruction limit, a leaf
+written in AssemblyScript, refused leaf files (name, version), the source read
+back from the device, deleting a leaf (§7.11), and that the leaves are loaded
+again after a reboot.
 
   west build -b native_sim/native/64 tests/protocol -d build/protocol-wasm \\
       -- -DEXTRA_CONF_FILE=wasm.conf
@@ -25,8 +27,10 @@ import zlib
 import cbor2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'scripts'))
+import orchard_leaf  # noqa: E402
 import run  # noqa: E402
-from run import GROUP, OP_READ, OP_WRITE, Device, check, info  # noqa: E402
+from run import GROUP, OP_READ, OP_WRITE, Device, check, expect_error, info  # noqa: E402
 
 MODULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'wasm')
 LEAVES = 9
@@ -35,6 +39,16 @@ LEAVES = 9
 def module(name):
     with open(os.path.join(MODULES, name), 'rb') as f:
         return f.read()
+
+
+def leaf_file(name, leaf_id=None, src=None):
+    """tests/data/wasm/<name>.wasm as a leaf file, with <src> as its source"""
+    source = None
+    if src:
+        with open(os.path.join(MODULES, src), encoding='utf-8') as f:
+            source = orchard_leaf.source_entry(f.read(), orchard_leaf.LANGUAGES[os.path.splitext(src)[1]],
+                                               src, 'clang')
+    return orchard_leaf.pack(module(f'{name}.wasm'), source, name, leaf_id, built=0)
 
 
 def fnv1a64(b):
@@ -77,18 +91,38 @@ def scenario(exe, flash):
         h0, body0, _ = catalog(smp)
         check(info(dev)['cat']['h'] == h0, 'info: hash of the generated catalog')
 
-        for name in ('probe.wasm', 'spin.wasm', 'dup.wasm', 'junk.wasm'):
-            smp.upload(f'/lfs1/leaves/{name}', module(name))
+        probe = leaf_file('probe', 1100, 'probe.c')
+        smp.upload('/lfs1/leaves/probe.leaf', probe)
+        smp.upload('/lfs1/leaves/spin.leaf', leaf_file('spin', 1101, 'spin.c'))
+        smp.upload('/lfs1/leaves/dup.leaf', leaf_file('dup'))
+        smp.upload('/lfs1/leaves/junk.wasm', module('junk.wasm'))
+        # a leaf file named after another leaf, one of another version, one without the tag
+        smp.upload('/lfs1/leaves/renamed.leaf', leaf_file('dup'))
+        v2 = bytearray(leaf_file('dup'))
+        check(v2[4:6] == b'\x00\x01', 'leaf file: the version is the map\'s first entry')
+        v2[5] = 2
+        smp.upload('/lfs1/leaves/v2.leaf', bytes(v2))
+        smp.upload('/lfs1/leaves/untagged.leaf', probe[3:])
         rsp = smp.request(OP_WRITE, GROUP, LEAVES, timeout=10)
         res = {x['file']: x for x in rsp['leaves']}
         check([x['file'] for x in rsp['leaves']] == sorted(res), 'scan: files in name order')
-        check(res['probe.wasm']['rc'] == 0 and res['probe.wasm']['name'] == 'probe' and
-              res['probe.wasm']['id'] == 1100, 'scan: probe loaded')
-        check(res['spin.wasm']['rc'] == 0, 'scan: spin loaded')
-        check(res['dup.wasm']['rc'] == 20 and 'id' in res['dup.wasm']['msg'],
-              f'scan: dup refused, its id is the firmware\'s ({res["dup.wasm"].get("msg")})')
+        check(res['probe.leaf']['rc'] == 0 and res['probe.leaf']['name'] == 'probe' and
+              res['probe.leaf']['id'] == 1100 and res['probe.leaf']['size'] == len(probe),
+              'scan: probe.leaf loaded, size is the file\'s')
+        check(res['spin.leaf']['rc'] == 0, 'scan: spin.leaf loaded')
+        check(res['dup.leaf']['rc'] == 20 and 'id' in res['dup.leaf']['msg'],
+              f'scan: dup refused, its id is the firmware\'s ({res["dup.leaf"].get("msg")})')
         check(res['junk.wasm']['rc'] == 6 and res['junk.wasm'].get('msg'),
               f'scan: junk refused as malformed ({res["junk.wasm"].get("msg")})')
+        check(res['renamed.leaf']['rc'] == 20 and 'dup.leaf' in res['renamed.leaf']['msg'],
+              f'leaf file: refused when not named after its leaf ({res["renamed.leaf"].get("msg")})')
+        check(res['v2.leaf']['rc'] == 3,
+              f'leaf file: version 2 refused with bad_version ({res["v2.leaf"].get("msg")})')
+        check(res['untagged.leaf']['rc'] == 6,
+              f'leaf file: refused without the tag ({res["untagged.leaf"].get("msg")})')
+        # the refused files make room for the next ones (CONFIG_ORCHARD_WASM_MAX_LEAVES + 4)
+        for f in ('renamed.leaf', 'v2.leaf', 'untagged.leaf', 'junk.wasm'):
+            smp.request(OP_WRITE, GROUP, LEAVES, {'delete': f}, timeout=10)
         used, size = rsp['heap']['used'], rsp['heap']['size']
         check(0 < used < size, f'scan: runtime heap {used} of {size} bytes')
         print(f'     heap: {used} bytes for 2 modules')
@@ -135,14 +169,22 @@ def scenario(exe, flash):
         check(st['s'][1] & 3 == 1 and st['s'][2] & 3 == 2,
               f'instruction limit: spin FAILURE, probe RUNNING (status {list(st["s"])})')
 
-        # A leaf in AssemblyScript (probe_as.ts, orchard.ts): it loads like a C one, and
-        # its memory is cut to its static data as for C (__heap_base), not a 64 KiB page
+        # The source comes back from the device, as it was sent
+        got = orchard_leaf.unpack(smp.download('/lfs1/leaves/probe.leaf'))
+        with open(os.path.join(MODULES, 'probe.c'), encoding='utf-8') as f:
+            check(orchard_leaf.source_text(got[3]) == f.read() and got[3][2] == 'probe.c' and
+                  got[2][0] == 'probe' and got[2][1] == 1100,
+                  'leaf file: source and metadata read back from the device')
+
+        # A leaf in AssemblyScript (probe_as.ts, orchard.ts), as a bare module: it loads like
+        # a C one, and its memory is cut to its static data as for C (__heap_base), not a
+        # 64 KiB page
         smp.upload('/lfs1/leaves/probe_as.wasm', module('probe_as.wasm'))
         rsp = smp.request(OP_WRITE, GROUP, LEAVES, timeout=10)
         res = {x['file']: x for x in rsp['leaves']}
         check(res['probe_as.wasm']['rc'] == 0 and res['probe_as.wasm']['name'] == 'probe_as' and
               res['probe_as.wasm']['id'] == 1102, f'AssemblyScript: probe_as loaded ({res["probe_as.wasm"]})')
-        check(res['probe.wasm']['rc'] == 0 and res['spin.wasm']['rc'] == 0,
+        check(res['probe.leaf']['rc'] == 0 and res['spin.leaf']['rc'] == 0,
               'AssemblyScript: probe and spin are still loaded')
         used_as = rsp['heap']['used'] - used
         check(0 < used_as < used, f'AssemblyScript: probe_as takes {used_as} bytes of heap, '
@@ -166,6 +208,24 @@ def scenario(exe, flash):
         check(i['run']['path'] == '/lfs1/tree.json' and i['run']['gen'] > g,
               'rescan: the running tree is reloaded')
         check(rsp['heap']['used'] == used, 'rescan: no heap leaked')
+
+        # Delete (§7.11): bad names, a missing file, then spin
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, LEAVES, {'delete': '../tree.json'}),
+                     12, 'delete: a path is bad_argument')
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, LEAVES, {'delete': 'probe.c'}),
+                     12, 'delete: a file a scan does not load is bad_argument')
+        g = info(dev)['run']['gen']
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, LEAVES, {'delete': 'nope.leaf'}),
+                     17, 'delete: a missing file is io')
+        check(info(dev)['run']['gen'] == g, 'delete: a missing file changes nothing')
+        rsp = smp.request(OP_WRITE, GROUP, LEAVES, {'delete': 'spin.leaf'}, timeout=10)
+        check(sorted(x['file'] for x in rsp['leaves']) == ['dup.leaf', 'probe.leaf', 'probe_as.wasm'],
+              f'delete: spin.leaf is gone ({[x["file"] for x in rsp["leaves"]]})')
+        h3, body3, _ = catalog(smp)
+        check(rsp['cat']['h'] == h3 and 'spin' not in {x[1] for x in body3[5]},
+              'delete: spin left the catalog')
+        check(rsp['heap']['used'] < used, f'delete: heap {rsp["heap"]["used"]} < {used}')
+        h1 = h3
     finally:
         print(dev.output(), end='')
         dev.stop()
@@ -176,8 +236,8 @@ def scenario(exe, flash):
     try:
         rsp = smp.request(OP_READ, GROUP, LEAVES)
         check(sorted(x['name'] for x in rsp['leaves'] if x['rc'] == 0) ==
-              ['probe', 'probe_as', 'spin'],
-              'reboot: the modules are loaded at boot')
+              ['probe', 'probe_as'],
+              'reboot: the modules are loaded at boot, the deleted one not')
         h2, _, _ = catalog(smp)
         check(h2 == h1, 'reboot: same catalog hash for the same files')
     finally:

@@ -8,6 +8,14 @@ API or the tree format.
 
 ### Added
 
+- Leaf files (protocol §4.9.1): a leaf is stored and sent as `<leaf name>.leaf`, one
+  CBOR file with the module, metadata and its compressed source. The device reads only
+  the module (`orchard_wasm_leaf_file()` finds it in the first 16 bytes), and refuses a
+  leaf file not named after its leaf. Bare `.wasm` and `.aot` files still load.
+  `scripts/orchard_leaf.py` packs, shows and unpacks them.
+- Deleting leaves: `leaves` (9) with `{"delete": file}` removes a file of the leaves
+  directory while no module is loaded, then scans (`orchard_wasm_request_delete()`).
+
 - WebAssembly leaves compiled ahead of time (`CONFIG_ORCHARD_WASM_AOT`): the scan also
   loads `.aot` files made by WAMR's `wamrc` for the device's CPU, next to `.wasm` ones.
   They run as native code and are not instruction metered. Modules for another target and

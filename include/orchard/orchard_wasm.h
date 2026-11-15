@@ -6,10 +6,11 @@
  * @file
  * @brief Leaves written in C, compiled to WebAssembly and loaded at run time.
  *
- * Needs CONFIG_ORCHARD_WASM (Zephyr, WAMR). Each `.wasm` file in a directory of
- * the device is one leaf type, written with `wasm/orchard_leaf.h`; with
- * CONFIG_ORCHARD_WASM_AOT, so is each `.aot` file (the module compiled ahead of
- * time by wamrc for the device's CPU). Scanning the
+ * Needs CONFIG_ORCHARD_WASM (Zephyr, WAMR). Each leaf file (`<leaf name>.leaf`,
+ * protocol §4.9.1: a WebAssembly module written with `wasm/orchard_leaf.h`, with
+ * metadata and the source for hosts) in a directory of the device is one leaf type.
+ * Bare modules load too: `.wasm` files and, with CONFIG_ORCHARD_WASM_AOT, `.aot`
+ * files (compiled ahead of time by wamrc for the device's CPU). Scanning the
  * directory loads the modules with WAMR, adds the leaves to the tree's leaf
  * table after the application's own, and rebuilds the catalog the device serves
  * (protocol §4): the application's generated catalog plus one leaf model per
@@ -153,6 +154,22 @@ int orchard_wasm_scan(void);
 int orchard_wasm_request_scan(int32_t timeout_ms);
 
 /**
+ * @brief Ask the ticking thread to delete a file of the leaves directory and scan
+ * again, and wait until it is done (protocol §7.11 `delete`). The file goes while no
+ * module is loaded. From another thread, without the tree lock.
+ * @param file a file name of the directory (no `/`) that a scan would load
+ * @param timeout_ms how long to wait
+ * @return 0 when the file was deleted and the scan ran, -EINVAL for a bad name,
+ *         -ENOENT if there is no such file (nothing is scanned), -EAGAIN if it did
+ *         not run in time, or another negative errno if the file could not be removed
+ *         (the scan ran).
+ */
+int orchard_wasm_request_delete(const char *file, int32_t timeout_ms);
+
+/** @brief Whether the leaves directory's scan would load a file of this name */
+bool orchard_wasm_is_leaf_file(const char *name);
+
+/**
  * @brief Run a scan asked for with orchard_wasm_request_scan(), then ask the
  * store to reload the running tree. Call between ticks, with the tree lock held.
  * @return true if a scan ran.
@@ -160,7 +177,7 @@ int orchard_wasm_request_scan(int32_t timeout_ms);
 bool orchard_wasm_poll(void);
 
 /**
- * @brief Results of the last scan, one per `.wasm` or `.aot` file.
+ * @brief Results of the last scan, one per `.leaf`, `.wasm` or `.aot` file.
  * Read with the tree lock held.
  * @return Number of entries in `*out`.
  */
@@ -185,6 +202,20 @@ void orchard_wasm_heap(uint32_t *used, uint32_t *total);
  */
 int orchard_wasm_leaf_decode(const uint8_t *raw, size_t len, struct orchard_wasm_leaf *leaf,
 			     const char **msg);
+
+/** @brief Bytes of a leaf file's start that orchard_wasm_leaf_file() needs at most */
+#define ORCHARD_WASM_LEAF_HEAD 16
+
+/**
+ * @brief Find the module in a leaf file (protocol §4.9.1) from the file's first bytes.
+ * @param head the file's first min(ORCHARD_WASM_LEAF_HEAD, file size) bytes
+ * @param file_size the whole file's size
+ * @param off, len where the module's bytes are in the file
+ * @param msg why it is refused
+ * @return ORCHARD_RC_OK, ORCHARD_RC_BAD_VERSION, or ORCHARD_RC_MALFORMED with `*msg`.
+ */
+int orchard_wasm_leaf_file(const uint8_t *head, size_t head_len, uint32_t file_size,
+			   uint32_t *off, uint32_t *len, const char **msg);
 
 /**
  * @brief Whether the catalog has a leaf with this id or this name.
