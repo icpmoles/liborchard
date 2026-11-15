@@ -12,7 +12,9 @@ API or the tree format.
   CBOR file with the module, metadata and its compressed source. The device reads only
   the module (`orchard_wasm_leaf_file()` finds it in the first 16 bytes), and refuses a
   leaf file not named after its leaf. Bare `.wasm` and `.aot` files still load.
-  `scripts/orchard_leaf.py` packs, shows and unpacks them.
+  `scripts/orchard_leaf.py` packs, shows and unpacks them. A leaf file can carry an AOT
+  module (`wamrc`) for the device to run, with its bytecode beside it for hosts
+  (`orchard_leaf.py pack --aot/--wamrc`, `AOT=... mage leaf`).
 - Deleting leaves: `leaves` (9) with `{"delete": file}` removes a file of the leaves
   directory while no module is loaded, then scans (`orchard_wasm_request_delete()`).
 

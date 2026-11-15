@@ -4,9 +4,10 @@
 
 Starts the native_sim build of tests/protocol with wasm.conf and aot.conf,
 compiles modules of tests/data/wasm with wamrc for x86_64, uploads them as
-.aot files and checks that they load next to bytecode modules, run, are
-refused when built for another target or for XIP, leak nothing on a rescan,
-and are loaded again after a reboot.
+.aot files and in leaf files (§4.9.1: the AOT module, the bytecode beside it)
+and checks that they load next to bytecode modules, run, are refused when
+built for another target or for XIP, leak nothing on a rescan, and are loaded
+again after a reboot.
 
   west build -b native_sim/native/64 tests/protocol -d build/protocol-aot \\
       -- -DEXTRA_CONF_FILE="wasm.conf;aot.conf"
@@ -24,7 +25,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run  # noqa: E402
 from run import GROUP, OP_READ, OP_WRITE, Device, check, info  # noqa: E402
-from wasm_run import LEAVES, MODULES, catalog, module, run_json  # noqa: E402
+from wasm_run import LEAVES, MODULES, catalog, module, orchard_leaf, run_json  # noqa: E402
 
 WAMRC = os.environ.get('WAMRC', 'wamrc')
 
@@ -57,7 +58,21 @@ def scenario(exe, flash, tmp):
                          '--cpu=cortex-m0plus'))
         smp.upload('/lfs1/leaves/xip.aot',
                    wamrc(tmp, 'spin', *x64, '--enable-indirect-mode', '--disable-llvm-intrinsics'))
+        # leaf files with an AOT module: for this CPU, and for another
+        cpp_leaf = orchard_leaf.pack(module('probe_cpp.wasm'), None, 'probe_cpp', 1103, built=0,
+                                     aot=wamrc(tmp, 'probe_cpp', *x64), aot_target='--target=x86_64')
+        smp.upload('/lfs1/leaves/probe_cpp.leaf', cpp_leaf)
+        smp.upload('/lfs1/leaves/spin.leaf', orchard_leaf.pack(
+            module('spin.wasm'), None, 'spin', 1101, built=0,
+            aot=wamrc(tmp, 'spin', '--target=thumbv6m', '--target-abi=eabi', '--cpu=cortex-m0plus')))
         rsp, res = scan(smp)
+        check(res['probe_cpp.leaf']['rc'] == 0 and res['probe_cpp.leaf']['id'] == 1103,
+              f'leaf file with an AOT module: loaded ({res["probe_cpp.leaf"]})')
+        check(res['spin.leaf']['rc'] == 6,
+              f'leaf file with an AOT module for another CPU: refused ({res["spin.leaf"].get("msg")})')
+        got = orchard_leaf.unpack(smp.download('/lfs1/leaves/probe_cpp.leaf'))
+        check(orchard_leaf.is_aot(got[1]) and orchard_leaf.bytecode(got) == module('probe_cpp.wasm'),
+              'leaf file with an AOT module: the bytecode travels beside it')
         check(res['probe.aot']['rc'] == 0 and res['probe.aot']['name'] == 'probe' and
               res['probe.aot']['id'] == 1100, f'scan: probe.aot loaded ({res["probe.aot"]})')
         check(res['probe_as.wasm']['rc'] == 0, 'scan: a bytecode module loads next to it')
@@ -74,6 +89,8 @@ def scenario(exe, flash, tmp):
               'catalog: probe from the AOT module is in it')
         check(leaves['probe'][2:] == leaves['probe_as'][2:],
               'catalog: the same model as the bytecode probe_as')
+        check(leaves.get('probe_cpp', [])[2:] == leaves['probe_as'][2:],
+              'catalog: probe_cpp from its AOT leaf file has probe\'s model')
 
         run_json(dev, b'{"root": {"type": "action", "name": "probe", "arg": 2, '
                       b'"limit": 3, "out": "{fade_level}"}}')
@@ -97,7 +114,8 @@ def scenario(exe, flash, tmp):
     try:
         rsp = smp.request(OP_READ, GROUP, LEAVES)
         check(sorted(x['file'] for x in rsp['leaves'] if x['rc'] == 0) ==
-              ['probe.aot', 'probe_as.wasm'], 'reboot: the modules are loaded at boot')
+              ['probe.aot', 'probe_as.wasm', 'probe_cpp.leaf'],
+              'reboot: the modules are loaded at boot')
         h2, _, _ = catalog(smp)
         check(h2 == h1, 'reboot: same catalog hash for the same files')
     finally:

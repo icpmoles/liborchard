@@ -182,6 +182,29 @@ python3 external/orchard/scripts/orchard_leaf.py source chase.leaf > chase.c
 `mage leaf` and `orchard_leaf.py` name the file after the source file and leave the
 metadata's name and id out unless told: they do not run the module to read its model.
 
+**Precompiled leaf files.** Key 1 can hold an AOT module made by `wamrc` (see
+[Precompiling with wamrc](#precompiling-with-wamrc-aot)) instead of the bytecode; the
+device tells them apart by their first bytes and runs the AOT module as native code. Key 4
+then keeps the bytecode it was compiled from, and metadata key 4 the `wamrc` options:
+hosts read the leaf's model from the bytecode (they cannot run AOT code) and can compile it
+again for another CPU. The device never reads key 4, so it costs flash, not RAM: a
+precompiled `probe` is 4.7 KB (2548 bytes of Cortex-M0+ code, 1352 of bytecode, the
+source), two blocks.
+
+```sh
+WAMRC=build/wamrc/wamrc AOT="--target=thumbv6m --target-abi=eabi --cpu=cortex-m0plus" \
+    mage leaf external/orchard/wasm/examples/chase.c    # chase.aot, chase.leaf with both
+python3 external/orchard/scripts/orchard_leaf.py pack chase.wasm --source chase.c \
+    --wamrc="--target=thumbv6m --target-abi=eabi --cpu=cortex-m0plus"   # or --aot chase.aot
+python3 external/orchard/scripts/orchard_leaf.py wasm chase.leaf > chase.wasm
+```
+
+A firmware without `CONFIG_ORCHARD_WASM_AOT` refuses a precompiled leaf file ("AOT
+module: this firmware runs bytecode only"), and one for another CPU refuses it with
+WAMR's reason. The tree editor cannot run `wamrc`: it opens precompiled leaf files and
+sends them as they are, and **Open…** of an `.aot` attaches it to the current build.
+Compiling again drops the AOT module, which no longer matches.
+
 ## Precompiling with wamrc (AOT)
 
 WAMR's ahead-of-time compiler `wamrc` turns a leaf's `.wasm` file into an `.aot` file:

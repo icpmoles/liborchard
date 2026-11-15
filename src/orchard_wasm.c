@@ -3,8 +3,8 @@
  *
  * WebAssembly leaves on Zephyr with WAMR: load the modules of a directory,
  * add their leaves to the tree, and serve the catalog with them (orchard_wasm.h).
- * A leaf is a leaf file (<leaf name>.leaf, protocol §4.9.1: the module, metadata and
- * source; only the module is read), or a bare module: bytecode (.wasm, run by the
+ * A leaf is a leaf file (<leaf name>.leaf, protocol §4.9.1: the module, bytecode or
+ * AOT, metadata and source; only the module is read), or a bare module: bytecode (.wasm, run by the
  * interpreter) or, with CONFIG_ORCHARD_WASM_AOT, native code compiled ahead of time
  * by wamrc (.aot).
  */
@@ -247,6 +247,11 @@ static wasm_module_t load_module(struct slot *s, uint32_t size, char *err, uint3
 	/* The code of an XIP module runs from the buffer, which is not executable everywhere */
 	if (is_aot(s->buf, size) && is_xip(s->buf, size)) {
 		snprintk(err, err_size, "XIP module: compile without --enable-indirect-mode");
+		return NULL;
+	}
+#else
+	if (size >= 4U && memcmp(s->buf, "\0aot", 4) == 0) {
+		snprintk(err, err_size, "AOT module: this firmware runs bytecode only");
 		return NULL;
 	}
 #endif
