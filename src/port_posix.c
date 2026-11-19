@@ -1,9 +1,9 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * POSIX.1-2008 port: clock_gettime(CLOCK_MONOTONIC), open/read and pthreads
- * (with a CLOCK_MONOTONIC condition variable), so it builds on glibc (Ubuntu),
- * musl and QNX Neutrino alike.
+ * POSIX.1-2008 port, threads: pthreads (with a CLOCK_MONOTONIC condition
+ * variable), so it builds on glibc (Ubuntu), musl and QNX Neutrino alike. The
+ * clock and file reading are in port_posix_io.c, shared with the WASI port.
  */
 
 #if !defined(_POSIX_C_SOURCE) || _POSIX_C_SOURCE < 200809L
@@ -12,97 +12,14 @@
 #endif
 
 #include <errno.h>
-#include <fcntl.h>
 #include <limits.h>
 #include <pthread.h>
 #include <time.h>
-#include <unistd.h>
 
 #include <orchard/orchard_port.h>
 
 #include "blackboard.h"
 #include "port_worker.h"
-
-orchard_time_t orchard_port_now_ms(void)
-{
-	struct timespec ts;
-
-	clock_gettime(CLOCK_MONOTONIC, &ts);
-	/* Truncated to 32 bits with a 32-bit clock, so it wraps at 2^32 ms like Zephyr's */
-	return (orchard_time_t)((uint64_t)ts.tv_sec * 1000U + (uint64_t)ts.tv_nsec / 1000000U);
-}
-
-long orchard_port_read_file(const char *path, char *buf, size_t cap)
-{
-	size_t total = 0;
-	int fd = open(path, O_RDONLY);
-
-	if (fd < 0) {
-		return -errno;
-	}
-
-	for (;;) {
-		char probe;
-		/* Once the buffer is full, read one more byte to detect oversize files */
-		ssize_t n = (total < cap) ? read(fd, buf + total, cap - total) : read(fd, &probe, 1);
-
-		if (n < 0) {
-			if (errno == EINTR) {
-				continue;
-			}
-			n = -errno;
-			close(fd);
-			return (long)n;
-		}
-		if (n == 0) {
-			break;
-		}
-		if (total == cap) {
-			close(fd);
-			return -EFBIG;
-		}
-		total += (size_t)n;
-	}
-
-	close(fd);
-	return (long)total;
-}
-
-long orchard_port_read_file_at(const char *path, size_t off, char *buf, size_t cap)
-{
-	size_t total = 0;
-	int fd = open(path, O_RDONLY);
-
-	if (fd < 0) {
-		return -errno;
-	}
-	if (lseek(fd, (off_t)off, SEEK_SET) < 0) {
-		long rc = -errno;
-
-		close(fd);
-		return rc;
-	}
-	while (total < cap) {
-		ssize_t n = read(fd, buf + total, cap - total);
-
-		if (n < 0) {
-			long rc;
-
-			if (errno == EINTR) {
-				continue;
-			}
-			rc = -errno;
-			close(fd);
-			return rc;
-		}
-		if (n == 0) {
-			break;
-		}
-		total += (size_t)n;
-	}
-	close(fd);
-	return (long)total;
-}
 
 static void *worker_entry(void *arg)
 {

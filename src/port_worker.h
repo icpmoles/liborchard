@@ -2,7 +2,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Thread primitives used by orchard_worker.c, implemented per OS in
- * port_posix.c and port_zephyr.c. Private to the library.
+ * port_posix.c, port_zephyr.c and port_wasi.c (where they do nothing). Private
+ * to the library.
  */
 
 #ifndef ORCHARD_PORT_WORKER_H_

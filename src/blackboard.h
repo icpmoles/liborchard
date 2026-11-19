@@ -9,7 +9,7 @@
 
 #include <orchard/orchard_blackboard.h>
 
-/* Per-OS lock, in port_posix.c / port_zephyr.c; the key is for Zephyr's spinlock */
+/* Per-OS lock, in port_posix.c / port_zephyr.c / port_wasi.c; the key is for Zephyr's spinlock */
 void orchard_port_bb_lock_init(struct orchard_blackboard *bb);
 unsigned int orchard_port_bb_lock(struct orchard_blackboard *bb);
 void orchard_port_bb_unlock(struct orchard_blackboard *bb, unsigned int key);

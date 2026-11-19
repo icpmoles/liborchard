@@ -7,7 +7,8 @@
  * @brief OS services: monotonic clock and file loading.
  *
  * Implemented in src/port_zephyr.c (Zephyr kernel and file system APIs) and
- * src/port_posix.c (POSIX.1-2008: Linux, QNX, ...). The core does not need
+ * src/port_posix_io.c with src/port_posix.c (POSIX.1-2008: Linux, QNX, ...) or
+ * src/port_wasi.c (WASI preview 1, one thread). The core does not need
  * these, they are a convenience.
  */
 

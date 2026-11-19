@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * Threaded leaves. The OS-specific parts are in port_posix.c / port_zephyr.c.
+ * Threaded leaves. The OS-specific parts are in port_posix.c / port_zephyr.c / port_wasi.c.
  *
  * A worker goes through these phases, under its lock:
  *

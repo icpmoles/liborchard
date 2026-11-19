@@ -19,6 +19,10 @@
 # QNX: configure with the SDP toolchain, e.g.
 #   cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \
 #         -DCMAKE_C_COMPILER_TARGET=gcc_ntoaarch64le
+#
+# WASI (preview 1, one thread, see src/port_wasi.c): with wasi-sdk,
+#   cmake -B build-wasi -DCMAKE_TOOLCHAIN_FILE=$WASI_SDK/share/cmake/wasi-sdk.cmake
+#   wasmtime --dir examples/posix build-wasi/orchard_demo.wasm examples/posix/tree.json
 
 cmake_minimum_required(VERSION 3.16)
 project(liborchard C)
@@ -36,12 +40,18 @@ add_library(orchard STATIC
   src/orchard_worker.c
   src/node_types.c
   src/port_common.c
-  src/port_posix.c
+  src/port_posix_io.c
 )
 target_include_directories(orchard PUBLIC include)
-# Threaded leaves (orchard_worker.h) use pthreads
-find_package(Threads REQUIRED)
-target_link_libraries(orchard PUBLIC Threads::Threads)
+if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
+  # One thread: no-op locks, threaded leaves refused
+  target_sources(orchard PRIVATE src/port_wasi.c)
+else()
+  # Threaded leaves (orchard_worker.h) use pthreads
+  target_sources(orchard PRIVATE src/port_posix.c)
+  find_package(Threads REQUIRED)
+  target_link_libraries(orchard PUBLIC Threads::Threads)
+endif()
 target_compile_options(orchard PRIVATE -Wall -Wextra -Wpedantic)
 
 # Width of orchard_time_t, as CONFIG_ORCHARD_TIME_64BIT on Zephyr: 64-bit by

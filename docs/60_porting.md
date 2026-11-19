@@ -67,7 +67,8 @@ load trees from memory (see [examples/zephyr](../examples/zephyr)).
 
 ## POSIX (Linux, QNX)
 
-`src/port_posix.c` uses `clock_gettime(CLOCK_MONOTONIC)` and `open()`/`read()`/`close()`.
+`src/port_posix_io.c` uses `clock_gettime(CLOCK_MONOTONIC)` and `open()`/`read()`/`close()`,
+and `src/port_posix.c` uses pthreads for the threaded leaves.
 It is POSIX.1-2008 with no extensions, so it builds with glibc (Ubuntu 24.04), musl and
 QNX Neutrino.
 
@@ -100,6 +101,33 @@ Use `gcc_ntox86_64` for an x86-64 target. Tested with QNX SDP 8.0.
 
 Zephyr's own POSIX layer (`CONFIG_POSIX_API`) is not a supported target for
 `port_posix.c`. Use `port_zephyr.c` on Zephyr.
+
+## WASI
+
+`src/port_wasi.c` is the port for WebAssembly with WASI preview 1 (wasi-libc, the
+`wasm32-wasip1` target). It shares the clock and file reading with POSIX
+(`src/port_posix_io.c`), which wasi-libc maps to WASI's `clock_time_get` and `fd_*` calls,
+so any WASI runtime runs it: wasmtime, wasmer, WAMR, Node.js's `node:wasi`, or a small
+shim in a browser.
+
+WASI preview 1 has one thread. The locks of the blackboard and of demands are no-ops, and
+threaded leaves are not available: `orchard_init_leaves()` returns `-ENOTSUP` and their
+nodes fail when ticked. Plain leaves, the blackboard, demands, math, and both loaders work
+as on POSIX. Files are those of the directories the runtime pre-opens.
+
+With [wasi-sdk](https://github.com/WebAssembly/wasi-sdk), CMake picks the port from
+`CMAKE_SYSTEM_NAME`:
+
+```sh
+cmake -B build-wasi -DCMAKE_TOOLCHAIN_FILE=$WASI_SDK/share/cmake/wasi-sdk.cmake
+cmake --build build-wasi
+wasmtime --dir examples/posix build-wasi/orchard_demo.wasm examples/posix/tree.json
+```
+
+A program that the host calls into, rather than a command with a `main()`, is linked as a
+WASI *reactor* (`-mexec-model=reactor`). The host calls `_initialize` once, then its
+exports. The robot simulator of the parent project (`manager/sim`) runs orchard like
+that in a browser worker, with the simulated time as the tree's clock.
 
 ## Leaving out features
 

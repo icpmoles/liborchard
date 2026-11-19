@@ -15,7 +15,9 @@ include/orchard/orchard_port.h    clock + file loading (per OS)
 include/orchard/orchard_report.h  walk the tree, print the last tick's status
 include/orchard/orchard_mgmt.h    Zephyr: MCUmgr (SMP) group for the tree status
 src/port_zephyr.c                 Zephyr kernel + fs API (no POSIX layer)
-src/port_posix.c                  POSIX.1-2008: clock_gettime, open/read
+src/port_posix_io.c               POSIX.1-2008 and WASI: clock_gettime, open/read
+src/port_posix.c                  POSIX.1-2008: pthreads for threaded leaves
+src/port_wasi.c                   WASI preview 1: one thread, no-op locks
 examples/zephyr/                  Pico and blue pill: buttons + LEDs
 examples/blink_naive/             Zephyr: one LED blinks, the smallest build
 examples/posix/                   terminal demo with simulated buttons/LEDs

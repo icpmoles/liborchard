@@ -4,8 +4,11 @@
 
 Inputs:
   - a description of the application's leaves and blackboard entries (YAML),
-  - the devicetree (edt.pickle) for hardware groups and memory,
-  - the build's Kconfig (.config) for the loader limits and the built-ins.
+  - the devicetree (edt.pickle) for hardware groups and memory: optional, for
+    applications without one (POSIX, WASI), whose hardware groups then list no items,
+  - the build's Kconfig (.config) for the loader limits and the built-ins; outside
+    Zephyr, a file of the same CONFIG_ lines describing the library's build
+    (CONFIG_ORCHARD_BLACKBOARD=y, CONFIG_ORCHARD_TIME_64BIT=y, CONFIG_64BIT=y, ...).
 
 Outputs, in --out-dir:
   - app_catalog.c: the document as a constant array, `orchard_app_catalog`,
@@ -132,6 +135,8 @@ PARAMS_MAX = 6
 JSON_KEYS = {'type', 'name', 'children', 'comment', 'arg', 'ms', 'n', 'value', 'key', 'out',
              'resource', 'op', 'success', 'failure', 'id', 'ports'}
 KINDS = {'action': 0, 'condition': 1, 'threaded': 2}
+# firmware os (§4.1): 4 is WASI preview 1
+OS_CODES = {'zephyr': 0, 'linux': 1, 'qnx': 2, 'posix': 3, 'wasi': 4}
 ACCESS = {'rw': 0, 'ro': 1}
 
 
@@ -192,6 +197,8 @@ def hw_item(node):
 
 def memory(edt):
     mem = {}
+    if edt is None:
+        return mem
     flash = edt.chosen_nodes.get('zephyr,flash')
     base = 0
     if flash is not None and flash.regs:
@@ -244,7 +251,11 @@ def build(desc, cfg, edt, args):
     hw, hw_index, hw_docs = [], {}, []
     for i, g in enumerate(desc.get('hardware') or []):
         cls = g.get('class', 'input')
-        items = [hw_item(find_node(edt, ref)) for ref in g.get('items') or []]
+        refs = g.get('items') or []
+        if edt is None and refs:
+            check(False, f'hardware {g["name"]}: items need the devicetree (--edt-pickle)')
+            refs = []
+        items = [hw_item(find_node(edt, ref)) for ref in refs]
         hw.append([g['name'], HW_CLASSES.get(cls, cls), items])
         hw_index[g['name']] = (i, len(items))
         if g.get('doc'):
@@ -383,7 +394,7 @@ def build(desc, cfg, edt, args):
             # + - * / % min max, neg abs sqrt, floor ceil round (orchard.h)
             lim[14] = sum(1 << op for op in (0, 1, 2, 3, 4, 5, 6, 16, 17, 18, 28, 29, 30))
 
-    fw = {0: desc.get('app', args.app), 1: args.version or '0.0.0', 3: 0}
+    fw = {0: desc.get('app', args.app), 1: args.version or '0.0.0', 3: OS_CODES[args.os]}
     for key, val in ((4, args.os_version), (5, args.board), (6, cfg.get('SOC')),
                      (7, cfg.get('ARCH'))):
         if val:
@@ -438,7 +449,11 @@ def c_source(doc, lim, hash_, description):
         f' * Catalog hash {hash_.hex().upper()}, {len(doc)} bytes.',
         ' */',
         '',
+        '#ifdef __ZEPHYR__',
         '#include <zephyr/sys/util.h>',
+        '#else',
+        '#define BUILD_ASSERT(cond, msg) _Static_assert(cond, msg)',
+        '#endif',
         '',
         '#include <orchard/orchard_cbor.h>',
         '',
@@ -486,10 +501,11 @@ extern const struct orchard_catalog orchard_app_catalog;
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--description', required=True, help='leaf and blackboard description (YAML)')
-    ap.add_argument('--edt-pickle', required=True, help="the build's edt.pickle")
+    ap.add_argument('--edt-pickle', help="the build's edt.pickle; without it, no hardware items")
     ap.add_argument('--config', required=True, help="the build's .config")
     ap.add_argument('--app', default='app', help='application name, if the description has none')
     ap.add_argument('--version', default='0.0.0', help='application version')
+    ap.add_argument('--os', default='zephyr', choices=sorted(OS_CODES), help='operating system')
     ap.add_argument('--os-version', default='', help='Zephyr version')
     ap.add_argument('--board', default='', help='board target')
     ap.add_argument('--out-dir', required=True, help='for app_catalog.c and app_catalog.h')
@@ -498,8 +514,10 @@ def main():
 
     with open(args.description) as f:
         desc = yaml.safe_load(f)
-    with open(args.edt_pickle, 'rb') as f:
-        edt = pickle.load(f)
+    edt = None
+    if args.edt_pickle:
+        with open(args.edt_pickle, 'rb') as f:
+            edt = pickle.load(f)
     cfg = read_config(args.config)
     try:
         doc, lim, hash_ = build(desc, cfg, edt, args)

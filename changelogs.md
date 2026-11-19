@@ -8,6 +8,17 @@ API or the tree format.
 
 ### Added
 
+- WASI port (`src/port_wasi.c`, WASI preview 1, `wasm32-wasip1`): one thread, so the locks
+  are no-ops and threaded leaves are refused (`orchard_init_leaves()` returns `-ENOTSUP`);
+  everything else works as on POSIX. The clock and file reading moved to
+  `src/port_posix_io.c`, shared by the POSIX and WASI ports. CMake picks the port when
+  `CMAKE_SYSTEM_NAME` is `WASI` (wasi-sdk's toolchain file). `orchard_demo` runs under
+  wasmtime and Node.js's `node:wasi`.
+- `orchard_catalog.py` without a devicetree (`--edt-pickle` is optional; hardware groups
+  then list no items), with `--os` (`zephyr`, `linux`, `qnx`, `posix`, `wasi`; WASI is OS
+  code 4, protocol §4.1), and a generated `app_catalog.c` that builds outside
+  Zephyr (`BUILD_ASSERT` falls back to `_Static_assert`). For POSIX and WASI applications.
+
 - Leaves in machine code as Zephyr loadable extensions (`CONFIG_ORCHARD_LLEXT`): the same
   `orchard_leaf.h` source builds as an extension (`orchard_llext_leaf()` in CMake), which a
   leaf file carries in key 1 (protocol §4.9.1) or a bare `.llext` holds. The firmware exports
