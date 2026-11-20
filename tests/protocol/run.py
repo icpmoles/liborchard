@@ -87,6 +87,49 @@ def definite(b):
     return i == len(b)
 
 
+def canonical(b):
+    """True if the CBOR item `b` has its map keys in ascending order (spec §3 rule 3) and
+    its floats in their shortest form (rule 5). MCUmgr's own "err" map is exempt."""
+    def item(i, exempt=False):
+        major, ai = b[i] >> 5, b[i] & 0x1F
+        i += 1
+        n = ai
+        if 24 <= ai <= 27:
+            size = 1 << (ai - 24)
+            n = int.from_bytes(b[i:i + size], 'big')
+            if major == 7 and ai == 26:
+                f = struct.unpack('>f', b[i:i + 4])[0]
+                if f == f and struct.unpack('>e', struct.pack('>e', f))[0] == f:
+                    raise ValueError('float32 that float16 holds')
+            if major == 7 and ai == 27:
+                raise ValueError('float64')
+            i += size
+        if major in (2, 3):
+            return i + n
+        if major == 4:
+            for _ in range(n):
+                i = item(i)
+            return i
+        if major == 5:
+            last = None
+            for _ in range(n):
+                start = i
+                i = item(i)
+                key = b[start:i]
+                if last is not None and key <= last and not exempt:
+                    raise ValueError(f'key {key.hex()} after {last.hex()}')
+                last = key
+                i = item(i, exempt=key == b'\x63err')
+            return i
+        if major == 6:
+            return item(i)
+        return i
+    try:
+        return item(0) == len(b)
+    except (ValueError, IndexError, struct.error):
+        return False
+
+
 class DeviceError(Exception):
     def __init__(self, rc, group, rsp):
         super().__init__(f'rc {rc} group {group}: {rsp}')
@@ -146,6 +189,9 @@ class Smp:
             if pkt[6] == self.seq and pkt[7] == cmd and struct.unpack('>H', pkt[4:6])[0] == group:
                 if group == GROUP and not definite(pkt[8:]):
                     raise ValueError(f'indefinite-length CBOR in the response to command {cmd}')
+                if group == GROUP and len(pkt) > 8 and not canonical(pkt[8:]):
+                    raise ValueError(f'map keys out of order or floats not in their shortest '
+                                     f'form in the response to command {cmd}: {pkt[8:].hex()}')
                 return cbor2.loads(pkt[8:]) if len(pkt) > 8 else {}
 
     def request(self, op, group, cmd, body=None, version=None, timeout=5.0):
@@ -295,6 +341,14 @@ def scenario(exe, build_dir, flash):
         r = smp.request(OP_WRITE, GROUP, 6, {'path': f'{TREES}/demo.obt', 'persist': True})
         gen = r['gen']
         check(gen > 0, 'activate: gen returned')
+        # §7.1.1: request keys in the order of §3 rule 3, and only the keys of the CDDL
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, 6, {'persist': True,
+                                                              'path': f'{TREES}/demo.obt'}),
+                     3, 'activate: keys out of order refused')
+        expect_error(lambda: smp.request(OP_READ, GROUP, 0, {'off': 0, 'x': 1}), 3,
+                     'tree: unknown key refused')
+        expect_error(lambda: smp.request(OP_READ, GROUP, 0, {'off': 70000}), 3,
+                     'tree: off beyond u16 refused')
         i = info(dev)
         run = i.get('run', {})
         doc_hdr = cbor2.loads(split_doc(ids))

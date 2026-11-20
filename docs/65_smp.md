@@ -44,14 +44,14 @@ Response:
 ```json
 {
   "gen":   <uint>,     // changes whenever the tree is reloaded
-  "total": <uint>,     // nodes in the tree
   "off":   <uint>,     // index of the first node in "nodes"
   "nodes": [
-    {"t": "reactive_fallback", "d": 0},
-    {"t": "condition", "d": 2, "n": "button", "a": 0},
-    {"t": "wait", "d": 3, "a": 100},
+    {"d": 0, "l": "...", "t": "reactive_fallback"},
+    {"a": 0, "d": 2, "l": "...", "n": "button", "t": "condition"},
+    {"a": 100, "d": 3, "l": "...", "t": "wait"},
     ...
-  ]
+  ],
+  "total": <uint>      // nodes in the tree
 }
 ```
 
@@ -61,6 +61,9 @@ Response:
 | `d` | depth, 0 for the root |
 | `n` | leaf name (actions and conditions only) |
 | `a` | `"arg"` of a leaf, or `"ms"` of a wait (absent for other nodes) |
+| `b` | instead of `a`: the blackboard entry the arg is bound to |
+| `k` | the key, out or resource entry of the node |
+| `l` | the node as one line of text, ready to show |
 
 A response holds at most `CONFIG_ORCHARD_MCUMGR_TREE_CHUNK` nodes (16 by default). Ask
 again with `off` = number of nodes received until you have `total`. If `gen` changes
@@ -76,9 +79,9 @@ Response:
 
 ```json
 {
+  "s":    <bstr>,   // one byte per node, in pre-order
   "gen":  <uint>,   // same as in the tree response
-  "tick": <uint>,   // orchard_tick() calls since the tree was loaded
-  "s":    <bstr>    // one byte per node, in pre-order
+  "tick": <uint>    // orchard_tick() calls since the tree was loaded
 }
 ```
 
@@ -110,13 +113,13 @@ CBOR), and reads the blackboard values of the running tree.
 
 | id | command | request | response |
 |---:|---------|---------|----------|
-| 3 | info (read) | `{}` | `{"v", "cat": {"h", "len"}, "run"?, "last"?, "fs"?, "up"}` |
-| 4 | catalog (read) | `{"off"}` | `{"off", "len" (at 0), "data"}`, `CONFIG_ORCHARD_MCUMGR_CATALOG_CHUNK` bytes |
-| 5 | trees (read) | `{"off"}` | `{"trees": [{"path", "size", "st", "fmt", "hdr"?}], "total", "off"}` |
+| 3 | info (read) | `{}` | `{"v", "fs"?, "up", "cat": {"h", "len"}, "mem"?, "run"?, "last"?}` |
+| 4 | catalog (read) | `{"off"}` | `{"len" (at 0), "off", "data"}`, `CONFIG_ORCHARD_MCUMGR_CATALOG_CHUNK` bytes |
+| 5 | trees (read) | `{"off"?}` | `{"off", "total", "trees": [{"st", "fmt", "hdr"?, "path", "size"}]}` |
 | 6 | activate (write) | `{"path", "persist"?}` | `{"gen"}`, after the tree loaded (waits up to 1 s) |
 | 7 | delete (write) | `{"path"}` | `{}` |
-| 8 | bb (read) | `{"off"}` | `{"gen", "off", "v": [...]}` |
-| 9 | leaves (read, write) | `{}` | `{"dir", "leaves": [{"file", "size", "rc", "name"?, "id"?, "msg"?}], "cat", "heap"}`; write scans first. Only with `CONFIG_ORCHARD_WASM`, see [Leaves in WebAssembly](70_wasm.md) |
+| 8 | bb (read) | `{"off"?}` | `{"v": [...], "gen", "off"}` |
+| 9 | leaves (read, write) | `{"delete"?}` | `{"cat", "dir", "heap", "leaves": [{"id"?, "rc", "msg"?, "file", "name"?, "size"}]}`; write scans first. Only with `CONFIG_ORCHARD_WASM`, see [Leaves in WebAssembly](70_wasm.md) |
 
 Tree files are uploaded and downloaded with the MCUmgr file system group. The
 application sets up the store once and lets the ticking thread run its requests:
@@ -154,6 +157,30 @@ downloads the file that runs. JSON trees stay writable, to be edited and reloade
 
 The protocol's payloads use definite lengths: `CONFIG_ORCHARD_MCUMGR` implies
 `CONFIG_ZCBOR_CANONICAL`, which makes MCUmgr encode them so.
+
+## Payload code
+
+Every request and response is a rule of the protocol's `orchard.cddl` (protocol
+§7.1.1), and zcbor generates the code that decodes the requests and encodes the
+responses (`src/smp/`). It is committed: building needs neither zcbor's Python package
+nor the CDDL. The handlers in `orchard_mgmt.c` fill a response struct and call the
+generated encoder, which writes the keys in the protocol's order (§3 rule 3).
+
+Requests must follow that order too, and carry only the keys the CDDL gives: others are
+refused with rc 3 (invalid value). The editor, `smpmgr` and `tests/protocol/run.py` send
+them so; `run.py` also checks the order of every response.
+
+After changing the SMP rules of `orchard.cddl`, generate the code again:
+
+```sh
+python3 scripts/orchard_smp_codegen.py        # writes src/smp/
+python3 scripts/orchard_smp_codegen.py --check
+```
+
+The script finds the CDDL in the parent project (`protocol/cddl/`) and zcbor in the
+west workspace (`modules/lib/zcbor`); `--cddl` and `--zcbor` override them. A new list
+in a response needs its maximum: add it to `LISTS` in the script and to
+`src/smp/orchard_smp_limits.h`.
 
 With the UART transport (also USB CDC ACM), give MCUmgr a receive buffer per line of
 a request: `CONFIG_UART_MCUMGR_RX_BUF_COUNT=32` for a 2304-byte

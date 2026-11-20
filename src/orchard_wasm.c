@@ -37,8 +37,7 @@
 #endif
 
 #define MAX_LEAVES CONFIG_ORCHARD_WASM_MAX_LEAVES
-/* Files reported by a scan: the loaded ones and a few refused */
-#define MAX_FILES (MAX_LEAVES + 4)
+#define MAX_FILES ORCHARD_WASM_MAX_FILES
 #define TABLE_SIZE CONFIG_ORCHARD_WASM_TABLE_SIZE
 #define PATH_LEN 80
 /* Exceptions logged per module and scan: a failing leaf ticks 100 times a second */

@@ -6,6 +6,20 @@ API or the tree format.
 
 ## [Unreleased]
 
+### Changed
+
+- The SMP group's payloads are decoded and encoded by code that zcbor generates from the
+  protocol's `orchard.cddl` (protocol §7.1.1), instead of hand-written zcbor calls:
+  `scripts/orchard_smp_codegen.py` writes `src/smp/` (committed; `--check` in CI), and
+  `orchard_mgmt.c` fills the generated structs. On the wire: response keys now come in the
+  order of protocol §3 rule 3 (`{"gen", "off", "nodes", "total"}` for `tree`), and
+  requests with keys out of that order, unknown keys or values out of range are refused
+  with `invalid value` (rc 3). Hosts that read responses as maps see no difference. Each
+  response list is an array bounded by its page option (`CONFIG_ORCHARD_MCUMGR_TREE_CHUNK`,
+  `CONFIG_ORCHARD_MCUMGR_TREES_PAGE`, `CONFIG_ORCHARD_CBOR_MAX_BB`, the WebAssembly scan),
+  which costs RAM: about 3 KiB more on the RP2040 with the defaults, most of it a 512-byte
+  header buffer per entry of a `trees` page. `ORCHARD_WASM_MAX_FILES` is public.
+
 ### Added
 
 - WASI port (`src/port_wasi.c`, WASI preview 1, `wasm32-wasip1`): one thread, so the locks

@@ -280,6 +280,8 @@ config ORCHARD_MCUMGR
 	  SMP commands to read the loaded tree, the status of its last tick,
 	  and to ask the application to reload it. The application connects
 	  its tree with orchard_mgmt_attach(). Protocol in docs/65_smp.md.
+	  The payloads are encoded by code zcbor generates from the
+	  protocol's CDDL (src/smp/).
 
 if ORCHARD_MCUMGR
 
@@ -298,6 +300,7 @@ config ORCHARD_MCUMGR_TREE_CHUNK
 	  The tree command returns at most this many nodes, and the host
 	  asks again with an offset for the rest. Each node takes about 40
 	  bytes, keep the chunk within CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE.
+	  RAM: about 100 bytes per node (its description and its label).
 
 config ORCHARD_MCUMGR_MAX_NODES
 	int "Largest tree the status command reports"
@@ -321,7 +324,8 @@ config ORCHARD_MCUMGR_TREES_PAGE
 	depends on ORCHARD_STORE
 	help
 	  Each entry carries the file's header, up to 512 bytes. Keep a page
-	  within CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE.
+	  within CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE. RAM: about 600 bytes
+	  per entry, which holds its header and path until it is encoded.
 
 config ORCHARD_MCUMGR_BB
 	bool "bb command: blackboard values of the running tree"

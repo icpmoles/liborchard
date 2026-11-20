@@ -2,7 +2,12 @@
  * SPDX-License-Identifier: MIT
  *
  * MCUmgr group for orchard trees: structure, last-tick status, reload, and
- * with CONFIG_ORCHARD_STORE the orchard protocol's commands 3 to 8 (§7).
+ * with CONFIG_ORCHARD_STORE the orchard protocol's commands 3 to 9 (§7).
+ *
+ * The payloads are decoded and encoded by code that zcbor generates from the
+ * protocol's CDDL (smp/orchard_smp.h, scripts/orchard_smp_codegen.py): each
+ * handler fills a response struct, and the generated encoder writes it, keys
+ * in the protocol's order (§3 rule 3), into the map MCUmgr opened.
  */
 
 #include <zephyr/kernel.h>
@@ -10,17 +15,15 @@
 #include <zephyr/mgmt/mcumgr/mgmt/handlers.h>
 #include <zephyr/mgmt/mcumgr/smp/smp.h>
 #include <string.h>
-#include <zcbor_decode.h>
-#include <zcbor_encode.h>
-#include <mgmt/mcumgr/util/zcbor_bulk.h>
+#include <zcbor_common.h>
 
 #include <orchard/orchard_mgmt.h>
 #include <orchard/orchard_report.h>
 
+#include "smp/orchard_smp.h"
+
 #if defined(CONFIG_ORCHARD_STORE)
 #include <zephyr/fs/fs.h>
-#include <zephyr/mgmt/mcumgr/smp/smp.h>
-#include <zcbor_common.h>
 
 #include <orchard/orchard_blackboard.h>
 #include <orchard/orchard_cbor.h>
@@ -51,8 +54,6 @@
 /* Status byte: bits 0-1 enum orchard_status, bit 2 ticked during the last tick */
 #define STATUS_TICKED 0x04U
 
-/* Keys per node map, at most: t, d, n, a or b, k, l */
-#define NODE_KEYS 6
 /* Longest label sent, a 16-node chunk must fit CONFIG_MCUMGR_TRANSPORT_NETBUF_SIZE */
 #define LABEL_MAX 48
 
@@ -77,77 +78,101 @@ static int lock_tree(void)
 	return (k_mutex_lock(mgmt_lock, LOCK_TIMEOUT) == 0) ? MGMT_ERR_EOK : MGMT_ERR_EBUSY;
 }
 
-struct tree_ctx {
-	zcbor_state_t *zse;
-	size_t off;
-	size_t end;
-	bool ok;
-};
-
-static void encode_node(void *ctx, const struct orchard_node *node, size_t index,
-			unsigned int depth)
+static struct zcbor_string zstr(const char *s)
 {
-	struct tree_ctx *tc = ctx;
-	const char *type = orchard_node_type_name(node);
-	const char *leaf = orchard_node_leaf_name(node);
-	zcbor_state_t *zse = tc->zse;
+	return (struct zcbor_string){.value = (const uint8_t *)s, .len = strlen(s)};
+}
 
-	if (!tc->ok || index < tc->off || index >= tc->end) {
-		return;
-	}
-
-	tc->ok = zcbor_map_start_encode(zse, NODE_KEYS) &&
-		 zcbor_tstr_put_lit(zse, "t") && 
-		 zcbor_tstr_encode_ptr(zse, type, strlen(type)) &&
-		 zcbor_tstr_put_lit(zse, "d") && 
-		 zcbor_uint32_put(zse, depth);
-		 
-	if (tc->ok && leaf != NULL) {
-		tc->ok = zcbor_tstr_put_lit(zse, "n") &&
-			 zcbor_tstr_encode_ptr(zse, leaf, strlen(leaf));
-	}
-	if (tc->ok && orchard_node_has_arg(node)) {
-		const char *ref = orchard_node_arg_ref(mgmt_tree, node);
-
-		/* A bound arg is the entry's name, not its slot */
-		tc->ok = (ref != NULL) ? zcbor_tstr_put_lit(zse, "b") &&
-						 zcbor_tstr_encode_ptr(zse, ref, strlen(ref))
-				       : zcbor_tstr_put_lit(zse, "a") && zcbor_int32_put(zse, node->arg);
-	}
-	if (tc->ok && orchard_node_slot_ref(mgmt_tree, node) != NULL) {
-		const char *slot = orchard_node_slot_ref(mgmt_tree, node);
-
-		tc->ok = zcbor_tstr_put_lit(zse, "k") && zcbor_tstr_encode_ptr(zse, slot, strlen(slot));
-	}
-	if (tc->ok) {
-		/* Ready to show: hosts need not know every node type */
-		char label[LABEL_MAX];
-		size_t len = orchard_node_label(mgmt_tree, node, label, sizeof(label));
-
-		tc->ok = zcbor_tstr_put_lit(zse, "l") && zcbor_tstr_encode_ptr(zse, label, len);
-	}
-	tc->ok = tc->ok && zcbor_map_end_encode(zse, NODE_KEYS);
+static struct zcbor_string zbytes(const void *p, size_t n)
+{
+	return (struct zcbor_string){.value = p, .len = n};
 }
 
 /*
- * Read: {"off": n} -> {"gen", "total", "off", "nodes": [{"t", "d", "n"?, "a"? or "b"?, "k"?, "l"}, ...]}
- * "a": literal arg; "b": blackboard entry the arg is bound to; "k": key / out / resource entry;
- * "l": the node as `bt tree` shows it, e.g. "check {button0} == true"
+ * The response being built. The SMP thread runs one handler at a time, and
+ * the response is encoded before the handler returns.
+ */
+static union {
+	struct tree_rsp_body_r tree;
+	struct status_rsp_body_r status;
+#if defined(CONFIG_ORCHARD_STORE)
+	struct info_rsp_body_r info;
+	struct catalog_rsp_body_r catalog;
+	struct trees_rsp_body_r trees;
+	struct activate_rsp_body_gen activate;
+	struct bb_rsp_body_r bb;
+	struct leaves_rsp_body_r leaves;
+#endif
+} rsp;
+
+/* Only used from the SMP thread: the strings of the node descriptions */
+static char labels[ORCHARD_SMP_MAX_NODES][LABEL_MAX];
+
+struct tree_ctx {
+	size_t off;
+	size_t end;
+};
+
+static void describe_node(void *ctx, const struct orchard_node *node, size_t index,
+			  unsigned int depth)
+{
+	struct tree_ctx *tc = ctx;
+	struct tree_rsp_body_r *r = &rsp.tree;
+	struct node_desc *nd;
+	const char *leaf = orchard_node_leaf_name(node);
+	const char *slot = orchard_node_slot_ref(mgmt_tree, node);
+	size_t i = r->tree_rsp_body_nodes_node_desc_m_count;
+	size_t len;
+
+	if (index < tc->off || index >= tc->end || i >= ORCHARD_SMP_MAX_NODES) {
+		return;
+	}
+	nd = &r->tree_rsp_body_nodes_node_desc_m[i];
+	*nd = (struct node_desc){0};
+	nd->node_desc_t = zstr(orchard_node_type_name(node));
+	nd->node_desc_d = depth;
+	if (leaf != NULL) {
+		nd->node_desc_n.node_desc_n = zstr(leaf);
+		nd->node_desc_n_present = true;
+	}
+	if (orchard_node_has_arg(node)) {
+		const char *ref = orchard_node_arg_ref(mgmt_tree, node);
+
+		/* A bound arg is the entry's name, not its slot */
+		if (ref != NULL) {
+			nd->node_desc_b.node_desc_b = zstr(ref);
+			nd->node_desc_b_present = true;
+		} else {
+			nd->node_desc_a.node_desc_a = node->arg;
+			nd->node_desc_a_present = true;
+		}
+	}
+	if (slot != NULL) {
+		nd->node_desc_k.node_desc_k = zstr(slot);
+		nd->node_desc_k_present = true;
+	}
+	/* Ready to show: hosts need not know every node type */
+	len = orchard_node_label(mgmt_tree, node, labels[i], sizeof(labels[i]));
+	nd->node_desc_l = zbytes(labels[i], len);
+	r->tree_rsp_body_nodes_node_desc_m_count = i + 1;
+}
+
+/*
+ * Read: {"off"?} -> {"gen", "off", "nodes": [node-desc...], "total"}
+ * node-desc: {"a"? or "b"?, "d", "k"?, "l", "n"?, "t"}: "a" literal arg, "b" the
+ * blackboard entry the arg is bound to, "k" key / out / resource entry, "l" the
+ * node as `bt tree` shows it, e.g. "check {button0} == true"
  */
 static int orchard_mgmt_tree(struct smp_streamer *ctxt)
 {
-	zcbor_state_t *zse = ctxt->writer->zs;
-	zcbor_state_t *zsd = ctxt->reader->zs;
-	uint32_t off = 0;
-	size_t decoded;
-	struct zcbor_map_decode_key_val decode[] = {
-		ZCBOR_MAP_DECODE_KEY_DECODER("off", zcbor_uint32_decode, &off),
-	};
-	struct tree_ctx tc = {.zse = zse, .ok = true};
+	struct tree_req req;
+	struct tree_ctx tc;
+	struct tree_rsp_body_r *r = &rsp.tree;
 	size_t total;
+	bool ok;
 	int rc;
 
-	if (zcbor_map_decode_bulk(zsd, decode, ARRAY_SIZE(decode), &decoded) != 0) {
+	if (!orchard_smp_req_tree(ctxt->reader->zs, &req)) {
 		return MGMT_ERR_EINVAL;
 	}
 
@@ -157,20 +182,18 @@ static int orchard_mgmt_tree(struct smp_streamer *ctxt)
 	}
 
 	total = orchard_node_count(mgmt_tree);
-	tc.off = MIN(off, total);
-	tc.end = MIN(tc.off + CONFIG_ORCHARD_MCUMGR_TREE_CHUNK, total);
-
-	tc.ok = 
-		zcbor_tstr_put_lit(zse, "gen") && zcbor_uint32_put(zse, mgmt_tree->gen) &&
-		zcbor_tstr_put_lit(zse, "total") && zcbor_uint32_put(zse, total) &&
-		zcbor_tstr_put_lit(zse, "off") && zcbor_uint32_put(zse, tc.off) &&
-		zcbor_tstr_put_lit(zse, "nodes") &&
-		zcbor_list_start_encode(zse, CONFIG_ORCHARD_MCUMGR_TREE_CHUNK);
-	orchard_visit(mgmt_tree, encode_node, &tc);
-	tc.ok = tc.ok && zcbor_list_end_encode(zse, CONFIG_ORCHARD_MCUMGR_TREE_CHUNK);
+	tc.off = MIN(req.tree_req_off_present ? req.tree_req_off.tree_req_off : 0U, total);
+	tc.end = MIN(tc.off + ORCHARD_SMP_MAX_NODES, total);
+	r->tree_rsp_body_gen = mgmt_tree->gen;
+	r->tree_rsp_body_off = tc.off;
+	r->tree_rsp_body_total = total;
+	r->tree_rsp_body_nodes_node_desc_m_count = 0;
+	orchard_visit(mgmt_tree, describe_node, &tc);
+	/* The names point into the tree: encode before letting go of it */
+	ok = orchard_smp_rsp_tree(ctxt->writer->zs, r);
 
 	k_mutex_unlock(mgmt_lock);
-	return tc.ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
 struct status_ctx {
@@ -190,16 +213,13 @@ static void collect_status(void *ctx, const struct orchard_node *node, size_t in
 	}
 }
 
-/* Read: {} -> {"gen", "tick", "s": bstr, one status byte per node in pre-order} */
+/* Read: {} -> {"s": bstr, one status byte per node in pre-order, "gen", "tick"} */
 static int orchard_mgmt_status(struct smp_streamer *ctxt)
 {
 	/* Only used under the SMP thread, and filled under the tree lock */
 	static uint8_t status[CONFIG_ORCHARD_MCUMGR_MAX_NODES];
-	zcbor_state_t *zse = ctxt->writer->zs;
 	struct status_ctx sc = {.buf = status, .cap = ARRAY_SIZE(status)};
-	uint32_t gen, ticks;
-	size_t n;
-	bool ok;
+	struct status_rsp_body_r *r = &rsp.status;
 	int rc;
 
 	rc = lock_tree();
@@ -207,16 +227,13 @@ static int orchard_mgmt_status(struct smp_streamer *ctxt)
 		return rc;
 	}
 	orchard_visit(mgmt_tree, collect_status, &sc);
-	n = MIN(orchard_node_count(mgmt_tree), ARRAY_SIZE(status));
-	gen = mgmt_tree->gen;
-	ticks = mgmt_tree->ticks;
+	r->status_rsp_body_s =
+		zbytes(status, MIN(orchard_node_count(mgmt_tree), ARRAY_SIZE(status)));
+	r->status_rsp_body_gen = mgmt_tree->gen;
+	r->status_rsp_body_tick = mgmt_tree->ticks;
 	k_mutex_unlock(mgmt_lock);
 
-	ok = zcbor_tstr_put_lit(zse, "gen") && zcbor_uint32_put(zse, gen) &&
-	     zcbor_tstr_put_lit(zse, "tick") && zcbor_uint32_put(zse, ticks) &&
-	     zcbor_tstr_put_lit(zse, "s") && zcbor_bstr_encode_ptr(zse, (const char *)status, n);
-
-	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+	return orchard_smp_rsp_status(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
 /* Write: {} -> {}, asks the application to reload the tree */
@@ -245,90 +262,73 @@ static struct orchard_store_status mgmt_st;
 extern char _flash_used[] __attribute__((weak));
 extern char _image_ram_size[] __attribute__((weak));
 
-static bool put_str(zcbor_state_t *zse, const char *s)
+/* Where a load failed, the fields the loader knows; false if it knows none */
+static bool err_loc(struct err_loc *loc, const struct orchard_load_error *e)
 {
-	return zcbor_tstr_encode_ptr(zse, s, strlen(s));
+	*loc = (struct err_loc){
+		.err_loc_def = {(uint32_t)e->def},
+		.err_loc_def_present = e->def >= 0,
+		.err_loc_off = {(uint32_t)e->off},
+		.err_loc_off_present = e->off >= 0,
+		.err_loc_sec = {(uint32_t)e->sec},
+		.err_loc_sec_present = e->sec >= 0,
+		.err_loc_node = {(uint32_t)e->node},
+		.err_loc_node_present = e->node >= 0,
+		.err_loc_port = {(uint32_t)e->port},
+		.err_loc_port_present = e->port >= 0,
+	};
+	return loc->err_loc_def_present || loc->err_loc_off_present ||
+	       loc->err_loc_sec_present || loc->err_loc_node_present ||
+	       loc->err_loc_port_present;
 }
 
-/* "at": where a load failed, the fields the loader knows (err-loc) */
-static bool put_at(zcbor_state_t *zse, const struct orchard_load_error *e)
-{
-	bool ok;
-
-	if (e->sec < 0 && e->def < 0 && e->node < 0 && e->port < 0 && e->off < 0) {
-		return true;
-	}
-	ok = zcbor_tstr_put_lit(zse, "at") && zcbor_map_start_encode(zse, 5);
-	if (ok && e->sec >= 0) {
-		ok = zcbor_tstr_put_lit(zse, "sec") && zcbor_uint32_put(zse, (uint32_t)e->sec);
-	}
-	if (ok && e->def >= 0) {
-		ok = zcbor_tstr_put_lit(zse, "def") && zcbor_uint32_put(zse, (uint32_t)e->def);
-	}
-	if (ok && e->node >= 0) {
-		ok = zcbor_tstr_put_lit(zse, "node") && zcbor_uint32_put(zse, (uint32_t)e->node);
-	}
-	if (ok && e->port >= 0) {
-		ok = zcbor_tstr_put_lit(zse, "port") && zcbor_uint32_put(zse, (uint32_t)e->port);
-	}
-	if (ok && e->off >= 0) {
-		ok = zcbor_tstr_put_lit(zse, "off") && zcbor_uint32_put(zse, (uint32_t)e->off);
-	}
-	return ok && zcbor_map_end_encode(zse, 5);
-}
-
-/* An orchard error (§6.3) as an SMP version 2 group error, with its location */
+/*
+ * An orchard error (§6.3) as an SMP version 2 group error, after its location
+ * ("at" sorts before MCUmgr's "err")
+ */
 static int group_error(zcbor_state_t *zse, int rc, const struct orchard_load_error *e)
 {
-	bool ok = smp_add_cmd_err(zse, CONFIG_ORCHARD_MCUMGR_GROUP_ID, (uint16_t)rc);
+	struct err_at_at at;
+	bool ok = true;
 
-	if (ok && e != NULL) {
-		ok = put_at(zse, e);
+	if (e != NULL && err_loc(&at.err_at_at, e)) {
+		ok = orchard_smp_rsp_err_at(zse, &at);
 	}
+	ok = ok && smp_add_cmd_err(zse, CONFIG_ORCHARD_MCUMGR_GROUP_ID, (uint16_t)rc);
 	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
-static bool decode_off(zcbor_state_t *zsd, uint32_t *off)
+/* A path of a request into a C string */
+static bool copy_path(char *path, const struct zcbor_string *zpath)
 {
-	size_t decoded;
-	struct zcbor_map_decode_key_val decode[] = {
-		ZCBOR_MAP_DECODE_KEY_DECODER("off", zcbor_uint32_decode, off),
-	};
-
-	*off = 0;
-	return zcbor_map_decode_bulk(zsd, decode, ARRAY_SIZE(decode), &decoded) == 0;
-}
-
-/* {"path": tstr, ...} into a C string */
-static bool decode_path(zcbor_state_t *zsd, char *path, bool *persist)
-{
-	struct zcbor_string zpath = {0};
-	size_t decoded;
-	struct zcbor_map_decode_key_val decode[] = {
-		ZCBOR_MAP_DECODE_KEY_DECODER("path", zcbor_tstr_decode, &zpath),
-		ZCBOR_MAP_DECODE_KEY_DECODER("persist", zcbor_bool_decode, persist),
-	};
-
-	if (zcbor_map_decode_bulk(zsd, decode, persist != NULL ? 2 : 1, &decoded) != 0 ||
-	    zpath.value == NULL || zpath.len == 0U || zpath.len >= ORCHARD_STORE_PATH_LEN) {
+	if (zpath->len == 0U || zpath->len >= ORCHARD_STORE_PATH_LEN) {
 		return false;
 	}
-	memcpy(path, zpath.value, zpath.len);
-	path[zpath.len] = '\0';
+	memcpy(path, zpath->value, zpath->len);
+	path[zpath->len] = '\0';
 	return true;
 }
 
-/* Read: {} -> {"v", "cat", ? "run", ? "last", ? "fs", ? "mem", "up"} */
+static struct cat_info cat_info(const struct orchard_catalog *cat, uint8_t hash[8])
+{
+	(void)orchard_catalog_hash(cat, hash);
+	return (struct cat_info){
+		.cat_info_h = zbytes(hash, 8),
+		.cat_info_len = (cat != NULL) ? (uint32_t)cat->len : 0U,
+	};
+}
+
+/* Read: {} -> {"v", "fs"?, "up", "cat", "mem"?, "run"?, "last"?} */
 static int orchard_mgmt_info(struct smp_streamer *ctxt)
 {
-	zcbor_state_t *zse = ctxt->writer->zs;
+	/* Only used from the SMP thread */
+	static uint8_t hash[8];
 	const struct orchard_store_config *cfg = orchard_store_config();
 	struct orchard_store_status *st = &mgmt_st;
 	struct orchard_store_result *last = &st->last;
+	struct info_rsp_body_r *r = &rsp.info;
 	struct fs_statvfs sv;
-	uint8_t hash[8] = {0};
 	uint32_t gen, ticks;
-	bool ok;
 	int rc;
 
 	if (cfg == NULL) {
@@ -342,89 +342,87 @@ static int orchard_mgmt_info(struct smp_streamer *ctxt)
 	ticks = mgmt_tree->ticks;
 	orchard_store_status(st);
 	k_mutex_unlock(mgmt_lock);
-	(void)orchard_catalog_hash(cfg->catalog, hash);
 
-	ok = zcbor_tstr_put_lit(zse, "v") && zcbor_uint32_put(zse, PROTOCOL_VERSION) &&
-	     zcbor_tstr_put_lit(zse, "cat") && zcbor_map_start_encode(zse, 2) &&
-	     zcbor_tstr_put_lit(zse, "h") && zcbor_bstr_encode_ptr(zse, hash, sizeof(hash)) &&
-	     zcbor_tstr_put_lit(zse, "len") &&
-	     zcbor_uint32_put(zse, (cfg->catalog != NULL) ? (uint32_t)cfg->catalog->len : 0U) &&
-	     zcbor_map_end_encode(zse, 2);
+	*r = (struct info_rsp_body_r){
+		.info_rsp_body_v = PROTOCOL_VERSION,
+		.info_rsp_body_up = {(uint64_t)k_uptime_get()},
+		.info_rsp_body_up_present = true,
+		.info_rsp_body_cat = cat_info(cfg->catalog, hash),
+	};
+	if (st->running) {
+		struct run_info *run = &r->info_rsp_body_run.info_rsp_body_run;
 
-	if (ok && st->running) {
-		ok = zcbor_tstr_put_lit(zse, "run") && zcbor_map_start_encode(zse, 7) &&
-		     zcbor_tstr_put_lit(zse, "path") && put_str(zse, st->path) &&
-		     zcbor_tstr_put_lit(zse, "gen") && zcbor_uint32_put(zse, gen) &&
-		     zcbor_tstr_put_lit(zse, "ticks") && zcbor_uint32_put(zse, ticks) &&
-		     zcbor_tstr_put_lit(zse, "fmt") && zcbor_uint32_put(zse, st->fmt);
-		if (ok && st->has_header) {
-			ok = zcbor_tstr_put_lit(zse, "crc") && zcbor_uint32_put(zse, st->crc) &&
-			     zcbor_tstr_put_lit(zse, "rev") && zcbor_uint32_put(zse, st->rev);
+		r->info_rsp_body_run_present = true;
+		run->run_info_path = zstr(st->path);
+		run->run_info_gen = gen;
+		run->run_info_ticks = ticks;
+		run->run_info_fmt.tree_format_choice = st->fmt;
+		if (st->has_header) {
+			run->run_info_crc = (struct run_info_crc){st->crc};
+			run->run_info_crc_present = true;
+			run->run_info_rev = (struct run_info_rev){st->rev};
+			run->run_info_rev_present = true;
 		}
-		if (ok && st->has_uuid) {
-			ok = zcbor_tstr_put_lit(zse, "uuid") &&
-			     zcbor_bstr_encode_ptr(zse, st->uuid, sizeof(st->uuid));
+		if (st->has_uuid) {
+			run->run_info_uuid.run_info_uuid = zbytes(st->uuid, sizeof(st->uuid));
+			run->run_info_uuid_present = true;
 		}
-		ok = ok && zcbor_map_end_encode(zse, 7);
 	}
-	if (ok && (last->path[0] != '\0' || last->rc != 0)) {
-		ok = zcbor_tstr_put_lit(zse, "last") && zcbor_map_start_encode(zse, 3) &&
-		     zcbor_tstr_put_lit(zse, "path") && put_str(zse, last->path) &&
-		     zcbor_tstr_put_lit(zse, "rc") && zcbor_int32_put(zse, last->rc) &&
-		     (last->rc == 0 || put_at(zse, &last->err)) && zcbor_map_end_encode(zse, 3);
-	}
-	if (ok && fs_statvfs(cfg->dir, &sv) == 0) {
-		ok = zcbor_tstr_put_lit(zse, "fs") && zcbor_map_start_encode(zse, 2) &&
-		     zcbor_tstr_put_lit(zse, "size") &&
-		     zcbor_uint32_put(zse, (uint32_t)(sv.f_frsize * sv.f_blocks)) &&
-		     zcbor_tstr_put_lit(zse, "free") &&
-		     zcbor_uint32_put(zse, (uint32_t)(sv.f_frsize * sv.f_bfree)) &&
-		     zcbor_map_end_encode(zse, 2);
-	}
-	if (ok && ((uintptr_t)_flash_used != 0U || (uintptr_t)_image_ram_size != 0U)) {
-		/* Not in the catalog: it would change the catalog hash with every build */
-		ok = zcbor_tstr_put_lit(zse, "mem") && zcbor_map_start_encode(zse, 2);
-		if (ok && (uintptr_t)_flash_used != 0U) {
-			ok = zcbor_tstr_put_lit(zse, "flash") &&
-			     zcbor_uint32_put(zse, (uint32_t)(uintptr_t)_flash_used);
-		}
-		if (ok && (uintptr_t)_image_ram_size != 0U) {
-			ok = zcbor_tstr_put_lit(zse, "ram") &&
-			     zcbor_uint32_put(zse, (uint32_t)(uintptr_t)_image_ram_size);
-		}
-		ok = ok && zcbor_map_end_encode(zse, 2);
-	}
-	ok = ok && zcbor_tstr_put_lit(zse, "up") && zcbor_uint64_put(zse, (uint64_t)k_uptime_get());
+	if (last->path[0] != '\0' || last->rc != 0) {
+		struct load_result *lr = &r->info_rsp_body_last.info_rsp_body_last;
 
-	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+		r->info_rsp_body_last_present = true;
+		lr->load_result_path = zstr(last->path);
+		lr->load_result_rc = last->rc;
+		lr->load_result_at_present =
+			last->rc != 0 && err_loc(&lr->load_result_at.load_result_at, &last->err);
+	}
+	if (fs_statvfs(cfg->dir, &sv) == 0) {
+		r->info_rsp_body_fs_present = true;
+		r->info_rsp_body_fs.fs_size = (uint32_t)(sv.f_frsize * sv.f_blocks);
+		r->info_rsp_body_fs.fs_free = (uint32_t)(sv.f_frsize * sv.f_bfree);
+	}
+	/* Not in the catalog: it would change the catalog hash with every build */
+	if ((uintptr_t)_flash_used != 0U || (uintptr_t)_image_ram_size != 0U) {
+		struct info_rsp_body_mem_r *mem = &r->info_rsp_body_mem;
+
+		r->info_rsp_body_mem_present = true;
+		mem->mem_flash = (struct mem_flash){(uint32_t)(uintptr_t)_flash_used};
+		mem->mem_flash_present = (uintptr_t)_flash_used != 0U;
+		mem->mem_ram = (struct mem_ram){(uint32_t)(uintptr_t)_image_ram_size};
+		mem->mem_ram_present = (uintptr_t)_image_ram_size != 0U;
+	}
+
+	return orchard_smp_rsp_info(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
-/* Read: {"off"} -> {"off", "len" (off 0 only), "data"}: the catalog document in chunks */
+/* Read: {"off"} -> {"len" (off 0 only), "off", "data"}: the catalog document in chunks */
 static int orchard_mgmt_catalog(struct smp_streamer *ctxt)
 {
-	zcbor_state_t *zse = ctxt->writer->zs;
 	const struct orchard_store_config *cfg = orchard_store_config();
 	const struct orchard_catalog *cat = (cfg != NULL) ? cfg->catalog : NULL;
+	struct catalog_rsp_body_r *r = &rsp.catalog;
+	struct catalog_req req;
 	uint32_t off;
-	size_t n;
-	bool ok;
 
-	if (!decode_off(ctxt->reader->zs, &off)) {
+	if (!orchard_smp_req_catalog(ctxt->reader->zs, &req)) {
 		return MGMT_ERR_EINVAL;
 	}
 	if (cat == NULL) {
 		return MGMT_ERR_ENOTSUP;
 	}
+	off = req.catalog_req_off;
 	if (off > cat->len) {
 		return MGMT_ERR_EINVAL;
 	}
-	n = MIN(cat->len - off, (size_t)CONFIG_ORCHARD_MCUMGR_CATALOG_CHUNK);
-	ok = zcbor_tstr_put_lit(zse, "off") && zcbor_uint32_put(zse, off);
-	if (ok && off == 0U) {
-		ok = zcbor_tstr_put_lit(zse, "len") && zcbor_uint32_put(zse, (uint32_t)cat->len);
-	}
-	ok = ok && zcbor_tstr_put_lit(zse, "data") && zcbor_bstr_encode_ptr(zse, cat->doc + off, n);
-	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+	*r = (struct catalog_rsp_body_r){
+		.catalog_rsp_body_len = {(uint32_t)cat->len},
+		.catalog_rsp_body_len_present = off == 0U,
+		.catalog_rsp_body_off = off,
+		.catalog_rsp_body_data = zbytes(cat->doc + off, MIN(cat->len - off,
+				(size_t)CONFIG_ORCHARD_MCUMGR_CATALOG_CHUNK)),
+	};
+	return orchard_smp_rsp_catalog(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
 static bool ends_with(const char *s, const char *suffix)
@@ -434,87 +432,97 @@ static bool ends_with(const char *s, const char *suffix)
 	return a >= b && strcmp(s + a - b, suffix) == 0;
 }
 
-/* One tree-entry; documents carry their header item verbatim */
-static bool put_tree_entry(zcbor_state_t *zse, const char *path, uint32_t size, uint8_t fmt)
+/* Only used from the SMP thread: the strings of a page of tree entries */
+static char tree_paths[ORCHARD_SMP_MAX_TREES][ORCHARD_STORE_PATH_LEN];
+static uint8_t tree_hdrs[ORCHARD_SMP_MAX_TREES][ORCHARD_DOC_HEADER_MAX];
+
+/* The next tree-entry of the page; documents carry their header item verbatim */
+static void add_tree_entry(const char *dir, const char *name, uint32_t size, uint8_t fmt)
 {
-	/* Only used from the SMP thread */
-	static uint8_t hdr[ORCHARD_DOC_HEADER_MAX];
+	struct trees_rsp_body_r *r = &rsp.trees;
+	size_t i = r->trees_rsp_body_trees_tree_entry_m_count;
+	struct tree_entry *te = &r->trees_rsp_body_trees_tree_entry_m[i];
+	char *path = tree_paths[i];
 	struct orchard_doc_header h;
-	uint8_t st = orchard_store_flags(path);
-	size_t hdr_len = 0;
-	bool ok;
+	uint8_t st;
 
+	if (dir != NULL) {
+		size_t a = strlen(dir);
+
+		memcpy(path, dir, a);
+		path[a] = '/';
+		strcpy(path + a + 1U, name);
+	} else {
+		strcpy(path, name);
+	}
+	st = orchard_store_flags(path);
+	*te = (struct tree_entry){
+		.tree_entry_fmt = {.tree_format_choice = fmt},
+		.tree_entry_path = zstr(path),
+		.tree_entry_size = size,
+	};
 	if (fmt == ORCHARD_FMT_CBOR) {
-		long n = orchard_port_read_file_at(path, 0, (char *)hdr, sizeof(hdr));
+		long n = orchard_port_read_file_at(path, 0, (char *)tree_hdrs[i],
+						   sizeof(tree_hdrs[i]));
 
-		if (n > 0 && orchard_doc_read_header(hdr, (size_t)n, &h) == ORCHARD_RC_OK) {
-			hdr_len = h.len;
+		if (n > 0 &&
+		    orchard_doc_read_header(tree_hdrs[i], (size_t)n, &h) == ORCHARD_RC_OK) {
+			te->tree_entry_hdr.tree_entry_hdr = zbytes(tree_hdrs[i], h.len);
+			te->tree_entry_hdr_present = h.len > 0U;
 		} else {
 			st |= ORCHARD_ST_INVALID;
 		}
 	}
-	ok = zcbor_map_start_encode(zse, 5) && zcbor_tstr_put_lit(zse, "path") &&
-	     put_str(zse, path) && zcbor_tstr_put_lit(zse, "size") && zcbor_uint32_put(zse, size) &&
-	     zcbor_tstr_put_lit(zse, "st") && zcbor_uint32_put(zse, st) &&
-	     zcbor_tstr_put_lit(zse, "fmt") && zcbor_uint32_put(zse, fmt);
-	if (ok && hdr_len > 0U) {
-		ok = zcbor_tstr_put_lit(zse, "hdr") && zcbor_bstr_encode_ptr(zse, hdr, hdr_len);
-	}
-	return ok && zcbor_map_end_encode(zse, 5);
+	te->tree_entry_st = st;
+	r->trees_rsp_body_trees_tree_entry_m_count = i + 1;
 }
 
-/* Read: {"off"} -> {"trees": [tree-entry...], "total", "off"} */
+/* Read: {"off"?} -> {"off", "total", "trees": [tree-entry...]} */
 static int orchard_mgmt_trees(struct smp_streamer *ctxt)
 {
 	/* Only used from the SMP thread */
-	static char path[ORCHARD_STORE_PATH_LEN];
 	static struct fs_dirent ent;
-	zcbor_state_t *zse = ctxt->writer->zs;
 	const char *dir = orchard_store_trees_dir();
 	const char *fallback = orchard_store_fallback();
+	struct trees_rsp_body_r *r = &rsp.trees;
+	struct trees_req req;
 	struct fs_dir_t d;
-	uint32_t off, index = 0, sent = 0;
-	bool ok;
+	uint32_t off, index = 0;
 
-	if (!decode_off(ctxt->reader->zs, &off)) {
+	if (!orchard_smp_req_trees(ctxt->reader->zs, &req)) {
 		return MGMT_ERR_EINVAL;
 	}
 	if (orchard_store_config() == NULL) {
 		return MGMT_ERR_EBADSTATE;
 	}
-	ok = zcbor_tstr_put_lit(zse, "trees") &&
-	     zcbor_list_start_encode(zse, CONFIG_ORCHARD_MCUMGR_TREES_PAGE);
+	off = req.trees_req_off_present ? req.trees_req_off.trees_req_off : 0U;
+	r->trees_rsp_body_trees_tree_entry_m_count = 0;
 
 	fs_dir_t_init(&d);
-	if (ok && fs_opendir(&d, dir) == 0) {
-		while (ok && fs_readdir(&d, &ent) == 0 && ent.name[0] != '\0') {
-			size_t a = strlen(dir), b = strlen(ent.name);
-
+	if (fs_opendir(&d, dir) == 0) {
+		while (fs_readdir(&d, &ent) == 0 && ent.name[0] != '\0') {
 			if (ent.type != FS_DIR_ENTRY_FILE || !ends_with(ent.name, ".obt") ||
-			    a + 1U + b >= sizeof(path)) {
+			    strlen(dir) + 1U + strlen(ent.name) >= ORCHARD_STORE_PATH_LEN) {
 				continue;
 			}
-			if (index++ < off || sent >= CONFIG_ORCHARD_MCUMGR_TREES_PAGE) {
+			if (index++ < off ||
+			    r->trees_rsp_body_trees_tree_entry_m_count >= ORCHARD_SMP_MAX_TREES) {
 				continue;
 			}
-			memcpy(path, dir, a);
-			path[a] = '/';
-			memcpy(path + a + 1U, ent.name, b + 1U);
-			ok = put_tree_entry(zse, path, (uint32_t)ent.size, ORCHARD_FMT_CBOR);
-			sent++;
+			add_tree_entry(dir, ent.name, (uint32_t)ent.size, ORCHARD_FMT_CBOR);
 		}
 		fs_closedir(&d);
 	}
-	if (ok && fallback != NULL && fs_stat(fallback, &ent) == 0) {
-		if (index++ >= off && sent < CONFIG_ORCHARD_MCUMGR_TREES_PAGE) {
-			ok = put_tree_entry(zse, fallback, (uint32_t)ent.size, ORCHARD_FMT_JSON);
-			sent++;
+	if (fallback != NULL && strlen(fallback) < ORCHARD_STORE_PATH_LEN &&
+	    fs_stat(fallback, &ent) == 0) {
+		if (index++ >= off &&
+		    r->trees_rsp_body_trees_tree_entry_m_count < ORCHARD_SMP_MAX_TREES) {
+			add_tree_entry(NULL, fallback, (uint32_t)ent.size, ORCHARD_FMT_JSON);
 		}
 	}
-	ok = ok && zcbor_list_end_encode(zse, CONFIG_ORCHARD_MCUMGR_TREES_PAGE) &&
-	     zcbor_tstr_put_lit(zse, "total") && zcbor_uint32_put(zse, index) &&
-	     zcbor_tstr_put_lit(zse, "off") && zcbor_uint32_put(zse, off);
-	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+	r->trees_rsp_body_off = off;
+	r->trees_rsp_body_total = index;
+	return orchard_smp_rsp_trees(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
 /* Write: {"path", ? "persist"} -> {"gen"}, or an error with its location */
@@ -524,21 +532,24 @@ static int orchard_mgmt_activate(struct smp_streamer *ctxt)
 	static char path[ORCHARD_STORE_PATH_LEN];
 	static struct orchard_store_result res;
 	zcbor_state_t *zse = ctxt->writer->zs;
-	bool persist = true;
+	struct activate_req req;
+	bool persist;
 	int rc;
 
-	if (!decode_path(ctxt->reader->zs, path, &persist)) {
+	if (!orchard_smp_req_activate(ctxt->reader->zs, &req) ||
+	    !copy_path(path, &req.activate_req_path)) {
 		return MGMT_ERR_EINVAL;
 	}
+	persist = !req.activate_req_persist_present ||
+		  req.activate_req_persist.activate_req_persist;
 	rc = orchard_store_activate(path, persist, ACTIVATE_TIMEOUT, &res);
 	if (rc != ORCHARD_RC_OK) {
 		return group_error(zse, rc,
 				   (rc == ORCHARD_RC_BUSY || rc == ORCHARD_RC_IN_PROGRESS) ? NULL
 											   : &res.err);
 	}
-	return (zcbor_tstr_put_lit(zse, "gen") && zcbor_uint32_put(zse, res.gen))
-		       ? MGMT_ERR_EOK
-		       : MGMT_ERR_EMSGSIZE;
+	rsp.activate.activate_rsp_body_gen = res.gen;
+	return orchard_smp_rsp_activate(zse, &rsp.activate) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
 /* Write: {"path"} -> {} */
@@ -546,9 +557,11 @@ static int orchard_mgmt_delete(struct smp_streamer *ctxt)
 {
 	/* Only used from the SMP thread */
 	static char path[ORCHARD_STORE_PATH_LEN];
+	struct delete_req req;
 	int rc;
 
-	if (!decode_path(ctxt->reader->zs, path, NULL)) {
+	if (!orchard_smp_req_delete(ctxt->reader->zs, &req) ||
+	    !copy_path(path, &req.delete_req_path)) {
 		return MGMT_ERR_EINVAL;
 	}
 	rc = orchard_store_delete(path);
@@ -557,66 +570,68 @@ static int orchard_mgmt_delete(struct smp_streamer *ctxt)
 
 #if defined(CONFIG_ORCHARD_MCUMGR_BB)
 /* A float in its shortest form: float16 if that keeps the value (§3 rule 5) */
-static bool put_float(zcbor_state_t *zse, float f)
+static struct literal_r float_literal(float f)
 {
-	uint16_t h = zcbor_float32_to_16(f);
-
-	if (zcbor_float16_to_32(h) == f) {
-		return zcbor_float16_bytes_put(zse, h);
+	if (zcbor_float16_to_32(zcbor_float32_to_16(f)) == f) {
+		return (struct literal_r){.literal_float16 = f, .literal_choice = literal_float16_c};
 	}
-	return zcbor_float32_put(zse, f);
+	return (struct literal_r){.literal_float32 = f, .literal_choice = literal_float32_c};
 }
 
-/* Read: {"off"} -> {"gen", "off", "v": [...]}: the running tree's blackboard table */
+/* Read: {"off"?} -> {"v": [...], "gen", "off"}: the running tree's blackboard table */
 static int orchard_mgmt_bb(struct smp_streamer *ctxt)
 {
-	zcbor_state_t *zse = ctxt->writer->zs;
 	const struct orchard_cbor_table *t = &mgmt_st.table;
+	struct bb_rsp_body_r *r = &rsp.bb;
 	struct orchard_blackboard *bb;
-	uint32_t off, gen;
-	bool ok;
+	struct bb_req req;
+	size_t n = 0;
+	uint32_t off;
 	int rc;
 
-	if (!decode_off(ctxt->reader->zs, &off)) {
+	if (!orchard_smp_req_bb(ctxt->reader->zs, &req)) {
 		return MGMT_ERR_EINVAL;
 	}
+	off = req.bb_req_off_present ? req.bb_req_off.bb_req_off : 0U;
 	rc = lock_tree();
 	if (rc != MGMT_ERR_EOK) {
 		return rc;
 	}
-	gen = mgmt_tree->gen;
+	r->bb_rsp_body_gen = mgmt_tree->gen;
 	bb = mgmt_tree->bb;
 	orchard_store_status(&mgmt_st);
-	k_mutex_unlock(mgmt_lock);
-	if (!mgmt_st.running) {
-		return group_error(zse, ORCHARD_RC_NO_TREE, NULL);
-	}
-
-	ok = zcbor_tstr_put_lit(zse, "gen") && zcbor_uint32_put(zse, gen) &&
-	     zcbor_tstr_put_lit(zse, "off") && zcbor_uint32_put(zse, off) &&
-	     zcbor_tstr_put_lit(zse, "v") && zcbor_list_start_encode(zse, ORCHARD_CBOR_MAX_BB);
-	for (uint32_t i = off; ok && bb != NULL && i < t->num; i++) {
+	for (uint32_t i = off; bb != NULL && i < t->num && n < ORCHARD_SMP_MAX_BB; i++) {
+		struct literal_r *v = &r->bb_rsp_body_v_literal_m[n++];
 		int slot = t->slot[i];
 
 		switch (bb->entries[slot].type) {
 		case ORCHARD_BB_TYPE_BOOL:
-			ok = zcbor_bool_put(zse, orchard_bb_get_bool(bb, slot));
+			*v = (struct literal_r){.literal_bool = orchard_bb_get_bool(bb, slot),
+						.literal_choice = literal_bool_c};
 			break;
 		case ORCHARD_BB_TYPE_FLOAT:
-			ok = put_float(zse, orchard_bb_get_float(bb, slot));
+			*v = float_literal(orchard_bb_get_float(bb, slot));
 			break;
 #if ORCHARD_DEMAND
 		case ORCHARD_BB_TYPE_DEMAND:
-			ok = zcbor_bool_put(zse, orchard_demand_live(orchard_bb_get_ptr(bb, slot)));
+			*v = (struct literal_r){
+				.literal_bool = orchard_demand_live(orchard_bb_get_ptr(bb, slot)),
+				.literal_choice = literal_bool_c};
 			break;
 #endif
 		default:
-			ok = zcbor_int32_put(zse, orchard_bb_get_int(bb, slot));
+			*v = (struct literal_r){.literal_i32_m = orchard_bb_get_int(bb, slot),
+						.literal_choice = literal_i32_m_c};
 			break;
 		}
 	}
-	ok = ok && zcbor_list_end_encode(zse, ORCHARD_CBOR_MAX_BB);
-	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+	k_mutex_unlock(mgmt_lock);
+	if (!mgmt_st.running) {
+		return group_error(ctxt->writer->zs, ORCHARD_RC_NO_TREE, NULL);
+	}
+	r->bb_rsp_body_off = off;
+	r->bb_rsp_body_v_literal_m_count = n;
+	return orchard_smp_rsp_bb(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 #endif /* CONFIG_ORCHARD_MCUMGR_BB */
 
@@ -625,16 +640,16 @@ static int orchard_mgmt_bb(struct smp_streamer *ctxt)
 #define SCAN_TIMEOUT_MS 5000
 
 /*
- * Read: {} -> {"dir", "leaves": [...], "cat": {"h", "len"}, "heap": {"used", "size"}}
+ * Read: {} -> {"cat": {"h", "len"}, "dir", "heap": {"size", "used"}, "leaves": [...]}
  * Write: {} -> the same, after a scan of the directory and a reload of the tree;
  * {"delete": file} removes that file of the directory first (§7.11)
  */
 static int leaves_report(struct smp_streamer *ctxt)
 {
-	zcbor_state_t *zse = ctxt->writer->zs;
+	/* Only used from the SMP thread */
+	static uint8_t hash[8];
+	struct leaves_rsp_body_r *r = &rsp.leaves;
 	const struct orchard_wasm_status *res;
-	uint8_t hash[8] = {0};
-	uint32_t used, size;
 	size_t n;
 	bool ok;
 	int rc = lock_tree();
@@ -642,37 +657,34 @@ static int leaves_report(struct smp_streamer *ctxt)
 	if (rc != MGMT_ERR_EOK) {
 		return rc;
 	}
-	n = orchard_wasm_results(&res);
-	ok = zcbor_tstr_put_lit(zse, "dir") && put_str(zse, orchard_wasm_dir()) &&
-	     zcbor_tstr_put_lit(zse, "leaves") && zcbor_list_start_encode(zse, n);
-	for (size_t i = 0; ok && i < n; i++) {
+	n = MIN(orchard_wasm_results(&res), (size_t)ORCHARD_SMP_MAX_LEAVES);
+	for (size_t i = 0; i < n; i++) {
 		const struct orchard_wasm_status *st = &res[i];
+		struct leaf_scan *ls = &r->leaves_rsp_body_leaves_leaf_scan_m[i];
 
-		ok = zcbor_map_start_encode(zse, 6) && zcbor_tstr_put_lit(zse, "file") &&
-		     put_str(zse, st->file) && zcbor_tstr_put_lit(zse, "size") &&
-		     zcbor_uint32_put(zse, st->size) && zcbor_tstr_put_lit(zse, "rc") &&
-		     zcbor_uint32_put(zse, st->rc);
-		if (ok && st->leaf[0] != '\0') {
-			ok = zcbor_tstr_put_lit(zse, "name") && put_str(zse, st->leaf) &&
-			     zcbor_tstr_put_lit(zse, "id") && zcbor_uint32_put(zse, st->id);
+		*ls = (struct leaf_scan){
+			.leaf_scan_rc = st->rc,
+			.leaf_scan_file = zstr(st->file),
+			.leaf_scan_size = st->size,
+		};
+		if (st->leaf[0] != '\0') {
+			ls->leaf_scan_name = (struct leaf_scan_name){zstr(st->leaf)};
+			ls->leaf_scan_name_present = true;
+			ls->leaf_scan_id = (struct leaf_scan_id){st->id};
+			ls->leaf_scan_id_present = true;
 		}
-		if (ok && st->msg[0] != '\0') {
-			ok = zcbor_tstr_put_lit(zse, "msg") && put_str(zse, st->msg);
+		if (st->msg[0] != '\0') {
+			ls->leaf_scan_msg = (struct leaf_scan_msg){zstr(st->msg)};
+			ls->leaf_scan_msg_present = true;
 		}
-		ok = ok && zcbor_map_end_encode(zse, 6);
 	}
-	ok = ok && zcbor_list_end_encode(zse, n);
+	r->leaves_rsp_body_leaves_leaf_scan_m_count = n;
+	r->leaves_rsp_body_dir = zstr(orchard_wasm_dir());
+	r->leaves_rsp_body_cat = cat_info(&orchard_wasm_catalog, hash);
+	orchard_wasm_heap(&r->heap_used, &r->heap_size);
+	/* The scan results stay put while the tree lock is held */
+	ok = orchard_smp_rsp_leaves(ctxt->writer->zs, r);
 	k_mutex_unlock(mgmt_lock);
-
-	(void)orchard_catalog_hash(&orchard_wasm_catalog, hash);
-	orchard_wasm_heap(&used, &size);
-	ok = ok && zcbor_tstr_put_lit(zse, "cat") && zcbor_map_start_encode(zse, 2) &&
-	     zcbor_tstr_put_lit(zse, "h") && zcbor_bstr_encode_ptr(zse, hash, sizeof(hash)) &&
-	     zcbor_tstr_put_lit(zse, "len") && zcbor_uint32_put(zse, orchard_wasm_catalog.len) &&
-	     zcbor_map_end_encode(zse, 2) && zcbor_tstr_put_lit(zse, "heap") &&
-	     zcbor_map_start_encode(zse, 2) && zcbor_tstr_put_lit(zse, "used") &&
-	     zcbor_uint32_put(zse, used) && zcbor_tstr_put_lit(zse, "size") &&
-	     zcbor_uint32_put(zse, size) && zcbor_map_end_encode(zse, 2);
 	return ok ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 
@@ -681,27 +693,24 @@ static int orchard_mgmt_leaves_scan(struct smp_streamer *ctxt)
 {
 	/* Only used from the SMP thread */
 	static char file[sizeof(((struct orchard_wasm_status *)0)->file)];
-	struct zcbor_string zfile = {0};
-	size_t decoded;
-	struct zcbor_map_decode_key_val decode[] = {
-		ZCBOR_MAP_DECODE_KEY_DECODER("delete", zcbor_tstr_decode, &zfile),
-	};
+	struct leaves_req req;
+	const struct zcbor_string *zfile = &req.leaves_req_delete.leaves_req_delete;
 	int rc;
 
 	if (orchard_wasm_dir() == NULL) {
 		return MGMT_ERR_ENOTSUP;
 	}
-	if (zcbor_map_decode_bulk(ctxt->reader->zs, decode, ARRAY_SIZE(decode), &decoded) != 0) {
+	if (!orchard_smp_req_leaves(ctxt->reader->zs, &req)) {
 		return MGMT_ERR_EINVAL;
 	}
-	if (zfile.value == NULL) {
+	if (!req.leaves_req_delete_present) {
 		rc = orchard_wasm_request_scan(SCAN_TIMEOUT_MS);
 	} else {
-		if (zfile.len == 0U || zfile.len >= sizeof(file)) {
+		if (zfile->len == 0U || zfile->len >= sizeof(file)) {
 			return group_error(ctxt->writer->zs, ORCHARD_RC_BAD_ARGUMENT, NULL);
 		}
-		memcpy(file, zfile.value, zfile.len);
-		file[zfile.len] = '\0';
+		memcpy(file, zfile->value, zfile->len);
+		file[zfile->len] = '\0';
 		rc = orchard_wasm_request_delete(file, SCAN_TIMEOUT_MS);
 	}
 	switch (rc) {

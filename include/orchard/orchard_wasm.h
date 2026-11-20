@@ -112,6 +112,11 @@ struct orchard_wasm_config {
 	void *user; /**< passed to hw_get and hw_set */
 };
 
+#if defined(CONFIG_ORCHARD_WASM_MAX_LEAVES)
+/** Most files a scan reports (orchard_wasm_results()): the loaded leaves and a few refused */
+#define ORCHARD_WASM_MAX_FILES (CONFIG_ORCHARD_WASM_MAX_LEAVES + 4)
+#endif
+
 /** @brief What became of one file of the last scan */
 struct orchard_wasm_status {
 	char file[32];      /**< file name in the directory */

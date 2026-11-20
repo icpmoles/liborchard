@@ -19,7 +19,13 @@ if(CONFIG_ORCHARD)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_BLACKBOARD ${ORCHARD_DIR}/src/orchard_blackboard.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_DEMAND ${ORCHARD_DIR}/src/orchard_demand.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_MATH ${ORCHARD_DIR}/src/orchard_math.c)
-  zephyr_library_sources_ifdef(CONFIG_ORCHARD_MCUMGR ${ORCHARD_DIR}/src/orchard_mgmt.c)
+  # The SMP group, with its payload codec generated from the protocol's CDDL
+  # (src/smp/, scripts/orchard_smp_codegen.py)
+  zephyr_library_sources_ifdef(CONFIG_ORCHARD_MCUMGR
+    ${ORCHARD_DIR}/src/orchard_mgmt.c
+    ${ORCHARD_DIR}/src/smp/orchard_smp_req.c
+    ${ORCHARD_DIR}/src/smp/orchard_smp_rsp.c
+  )
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_STORE ${ORCHARD_DIR}/src/orchard_store.c)
   zephyr_library_sources_ifdef(CONFIG_ORCHARD_WASM
     ${ORCHARD_DIR}/src/orchard_wasm.c
