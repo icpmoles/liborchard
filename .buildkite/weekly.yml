@@ -14,13 +14,18 @@ steps:
       - build/twister/twister.log
     timeout_in_minutes: 60
 
-  - label: ":zephyr: Board builds (rpi_pico, stm32_min_dev)"
+  # Then a MemBrowse memory report of each build, uploaded when the agent has the
+  # MEMBROWSE_API_KEY secret (.buildkite/membrowse.sh)
+  - label: ":zephyr: Board builds (rpi_pico, stm32_min_dev) + MemBrowse"
     key: weekly-boards
-    command: .buildkite/test-image.sh -t boards boards
+    command:
+      - .buildkite/test-image.sh -t boards boards
+      - .buildkite/membrowse.sh
     artifact_paths:
       - build/boards/*/zephyr/zephyr.elf
       - build/boards/*/zephyr/zephyr.map
       - build/boards/*/zephyr/.config
+      - build/boards/*/membrowse.json
     timeout_in_minutes: 60
 
   - label: ":bug: Fuzz the JSON loader"
