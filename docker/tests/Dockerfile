@@ -13,8 +13,7 @@
 #
 #   gtest   GoogleTest suite and its sanitize, clang and m32 builds, without Zephyr
 #   fuzz    gtest + Clang's compiler-rt, for scripts/run-tests.sh fuzz
-#   boards  Zephyr + the SDK's ARM toolchain and modules, for run-tests.sh boards,
-#           and MemBrowse for .buildkite/membrowse.sh
+#   boards  Zephyr + the SDK's ARM toolchain and modules, for run-tests.sh boards
 #   ztest   (the default) Zephyr for the Ztest suite on native_sim
 #
 #   docker build --target gtest -t orchard-tests-gtest docker/tests
@@ -126,10 +125,6 @@ RUN cd /opt \
 ENV ZEPHYR_TOOLCHAIN_VARIANT=zephyr \
     ZEPHYR_SDK_INSTALL_DIR=/opt/zephyr-sdk-$ZEPHYR_SDK_VERSION \
     ZEPHYR_MODULES=/opt/modules/hal/cmsis_6;/opt/modules/hal/rpi_pico;/opt/modules/hal/stm32
-
-# Memory footprint reports of the board builds (.buildkite/membrowse.sh)
-ARG MEMBROWSE_VERSION=1.3.3
-RUN pip install --no-cache-dir "membrowse==$MEMBROWSE_VERSION"
 
 CMD ["scripts/run-tests.sh", "boards"]
 
