@@ -673,10 +673,6 @@ static int orchard_mgmt_pvec(struct smp_streamer *ctxt)
 	if (!orchard_smp_req_pvec(ctxt->reader->zs, &req)) {
 		return MGMT_ERR_EINVAL;
 	}
-	/* Storing the vector as the tree's .opv is not implemented yet */
-	if (req.pvec_req_persist_present && req.pvec_req_persist.pvec_req_persist) {
-		return MGMT_ERR_ENOTSUP;
-	}
 	rc = lock_tree();
 	if (rc != MGMT_ERR_EOK) {
 		return rc;
@@ -714,6 +710,14 @@ static int orchard_mgmt_pvec(struct smp_streamer *ctxt)
 	}
 	if (req.pvec_req_seed_present) {
 		orchard_seed(mgmt_tree, req.pvec_req_seed.pvec_req_seed);
+	}
+	if (req.pvec_req_persist_present && req.pvec_req_persist.pvec_req_persist) {
+		/* NAME.opv next to the running document (§7.9) */
+		rc = orchard_store_save_pvec();
+		if (rc != ORCHARD_RC_OK) {
+			k_mutex_unlock(mgmt_lock);
+			return group_error(ctxt->writer->zs, rc, NULL);
+		}
 	}
 	if (req.pvec_req_restart_present && req.pvec_req_restart.pvec_req_restart) {
 		orchard_restart(mgmt_tree);

@@ -61,10 +61,15 @@ export function result(status: Status, state: u32): i64 {
 @external("orchard", "param")
 export declare function orchard_param(i: i32): i32;
 
-/** Milliseconds since boot (wraps around after 49.7 days) */
+/** Milliseconds of the current tick (wraps around after 49.7 days), protocol §5.11 */
 // @ts-ignore: decorator
 @external("orchard", "now_ms")
 export declare function orchard_now_ms(): u32;
+
+/** 32 random bits from the tree's seeded generator, protocol §5.11 */
+// @ts-ignore: decorator
+@external("orchard", "random")
+export declare function orchard_random(): u32;
 
 /** Write the node's "out" entry, if the tree binds one */
 // @ts-ignore: decorator

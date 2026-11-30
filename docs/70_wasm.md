@@ -39,7 +39,8 @@ ORCHARD_LEAF_DEFINE(1000, "count", ORCHARD_ACTION, "RUNNING for a number of tick
   stable id, a name, the kind (`ORCHARD_ACTION` or `ORCHARD_CONDITION`), a doc, and the
   ports: the argument first, up to 6 parameters (`ORCHARD_PARAM`, `ORCHARD_PARAM_BOOL`,
   read with `orchard_param(i)` in declaration order) and at most one `ORCHARD_OUT`.
-- Device functions: `orchard_param()`, `orchard_now_ms()`, `orchard_log()`,
+- Device functions: `orchard_param()`, `orchard_now_ms()` (the tick's time),
+  `orchard_random()` (the tree's seeded generator), `orchard_log()`,
   `orchard_out_int()` / `_bool()` / `_float()`, and `orchard_hw_get()` /
   `orchard_hw_set()`, which address an item of a hardware group of the catalog (the LEDs,
   the buttons). The application decides what the values mean (app/basic: an LED is 0

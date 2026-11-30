@@ -299,6 +299,26 @@ int orchard_catalog_check(const struct orchard_catalog *cat, const struct orchar
  */
 int orchard_load_pvec_doc(struct orchard_tree *tree, const uint8_t *doc, size_t len,
 			  uint32_t body_crc, struct orchard_load_error *err);
+
+/**
+ * @brief Check a parameter vector document without loading it: for a tree
+ * not loaded yet, whose header gives `need` (needs key 7) and `body_crc`.
+ *
+ * @param size Entries of the vector storage.
+ * @return As orchard_load_pvec_doc().
+ */
+int orchard_check_pvec_doc(const uint8_t *doc, size_t len, size_t size, size_t need,
+			   uint32_t body_crc, struct orchard_load_error *err);
+
+/**
+ * @brief Write the tree's whole vector as a parameter vector document (§5.9),
+ * in preferred serialization (floats as float16 when that keeps them).
+ *
+ * @param body_crc Key 3, the body the vector belongs to; 0 to leave it out.
+ * @return Bytes of the document; if more than `cap`, only `cap` were written.
+ */
+size_t orchard_encode_pvec_doc(const struct orchard_tree *tree, uint32_t body_crc, uint8_t *buf,
+			       size_t cap);
 #endif
 
 /** @brief Name of a result code, e.g. "unknown_leaf". */

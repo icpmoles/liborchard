@@ -2087,6 +2087,30 @@ static int pvec_doc(const uint8_t *doc, size_t len, struct orchard_pv *out, size
 	return ORCHARD_RC_OK;
 }
 
+int orchard_check_pvec_doc(const uint8_t *doc, size_t len, size_t size, size_t need,
+			   uint32_t body_crc, struct orchard_load_error *err)
+{
+	const char *msg = NULL;
+	uint32_t crc;
+	size_t n;
+	int rc = pvec_doc(doc, len, NULL, size, &n, &crc, &msg);
+
+	if (rc != ORCHARD_RC_OK) {
+		return header_fail(err, rc, msg);
+	}
+	if (body_crc != 0U && crc != 0U && crc != body_crc) {
+		return header_fail(err, ORCHARD_RC_PVEC_MISMATCH,
+				   "the vector was tuned for another tree body");
+	}
+	if (n < need) {
+		return header_fail(err, ORCHARD_RC_BAD_ARGUMENT, "fewer values than the tree reads");
+	}
+	if (err != NULL) {
+		err_reset(err);
+	}
+	return ORCHARD_RC_OK;
+}
+
 int orchard_load_pvec_doc(struct orchard_tree *tree, const uint8_t *doc, size_t len,
 			  uint32_t body_crc, struct orchard_load_error *err)
 {
@@ -2099,22 +2123,136 @@ int orchard_load_pvec_doc(struct orchard_tree *tree, const uint8_t *doc, size_t 
 		return header_fail(err, ORCHARD_RC_TOO_LARGE, "no parameter vector");
 	}
 	/* Checked whole first, so a bad document leaves the vector as it was */
-	rc = pvec_doc(doc, len, NULL, tree->pvec_size, &n, &crc, &msg);
+	rc = orchard_check_pvec_doc(doc, len, tree->pvec_size, tree->pvec_need, body_crc, err);
 	if (rc != ORCHARD_RC_OK) {
-		return header_fail(err, rc, msg);
-	}
-	if (body_crc != 0U && crc != 0U && crc != body_crc) {
-		return header_fail(err, ORCHARD_RC_PVEC_MISMATCH,
-				   "the vector was tuned for another tree body");
-	}
-	if (n < tree->pvec_need) {
-		return header_fail(err, ORCHARD_RC_BAD_ARGUMENT, "fewer values than the tree reads");
+		return rc;
 	}
 	(void)pvec_doc(doc, len, tree->pvec, tree->pvec_size, &n, &crc, &msg);
 	memset(&tree->pvec[n], 0, (tree->pvec_size - n) * sizeof(tree->pvec[0]));
-	if (err != NULL) {
-		err_reset(err);
-	}
 	return ORCHARD_RC_OK;
+}
+
+/* ---- writing one: the CBOR head of an item, then its argument */
+
+struct wr {
+	uint8_t *p;
+	size_t cap;
+	size_t n;
+};
+
+static void wr_byte(struct wr *w, uint8_t b)
+{
+	if (w->n < w->cap) {
+		w->p[w->n] = b;
+	}
+	w->n++;
+}
+
+static void wr_head(struct wr *w, uint8_t major, uint32_t v)
+{
+	if (v < 24U) {
+		wr_byte(w, (uint8_t)((major << 5) | v));
+	} else if (v <= 0xFFU) {
+		wr_byte(w, (uint8_t)((major << 5) | 24U));
+		wr_byte(w, (uint8_t)v);
+	} else if (v <= 0xFFFFU) {
+		wr_byte(w, (uint8_t)((major << 5) | 25U));
+		wr_byte(w, (uint8_t)(v >> 8));
+		wr_byte(w, (uint8_t)v);
+	} else {
+		wr_byte(w, (uint8_t)((major << 5) | 26U));
+		for (int sh = 24; sh >= 0; sh -= 8) {
+			wr_byte(w, (uint8_t)(v >> sh));
+		}
+	}
+}
+
+static void wr_int(struct wr *w, int32_t v)
+{
+	if (v >= 0) {
+		wr_head(w, CBOR_UINT, (uint32_t)v);
+	} else {
+		wr_head(w, CBOR_NINT, (uint32_t)(-1 - v));
+	}
+}
+
+/* float16 bits of `f` if that keeps its value exactly (§3 rule 5), else -1 */
+static int32_t float_to_half(float f)
+{
+	uint32_t bits, m;
+	int32_t e;
+	uint16_t sign;
+
+	memcpy(&bits, &f, sizeof(bits));
+	sign = (uint16_t)((bits >> 16) & 0x8000U);
+	e = (int32_t)((bits >> 23) & 0xFFU) - 127;
+	m = bits & 0x7FFFFFU;
+	if ((bits & 0x7FFFFFFFU) == 0U) {
+		return sign;
+	}
+	if (e == 128) {
+		/* inf, or a NaN whose payload fits */
+		return ((m & 0x1FFFU) == 0U) ? (int32_t)(sign | 0x7C00U | (m >> 13)) : -1;
+	}
+	if (e >= -14 && e <= 15) {
+		return ((m & 0x1FFFU) == 0U)
+			       ? (int32_t)(sign | (uint32_t)((e + 15) << 10) | (m >> 13))
+			       : -1;
+	}
+	if (e >= -24 && e < -14) {
+		uint32_t full = 0x800000U | m;
+		uint32_t shift = (uint32_t)(-(e + 1));
+
+		return ((full & ((1UL << shift) - 1U)) == 0U) ? (int32_t)(sign | (full >> shift))
+							       : -1;
+	}
+	return -1;
+}
+
+static void wr_float(struct wr *w, float f)
+{
+	int32_t h = float_to_half(f);
+	uint32_t bits;
+
+	if (h >= 0) {
+		wr_byte(w, 0xF9U);
+		wr_byte(w, (uint8_t)(h >> 8));
+		wr_byte(w, (uint8_t)h);
+		return;
+	}
+	memcpy(&bits, &f, sizeof(bits));
+	wr_byte(w, 0xFAU);
+	for (int sh = 24; sh >= 0; sh -= 8) {
+		wr_byte(w, (uint8_t)(bits >> sh));
+	}
+}
+
+size_t orchard_encode_pvec_doc(const struct orchard_tree *tree, uint32_t body_crc, uint8_t *buf,
+			       size_t cap)
+{
+	struct wr w = {buf, cap, 0};
+
+	wr_byte(&w, 0xD9U);
+	wr_byte(&w, 0xD9U);
+	wr_byte(&w, 0xF7U);
+	wr_head(&w, CBOR_MAP, (body_crc != 0U) ? 4U : 3U);
+	wr_int(&w, 0);
+	wr_int(&w, (int32_t)DOC_PVEC);
+	wr_int(&w, 1);
+	wr_int(&w, (int32_t)FORMAT_VERSION);
+	wr_int(&w, 2);
+	wr_head(&w, CBOR_ARRAY, (uint32_t)tree->pvec_size);
+	for (size_t i = 0; i < tree->pvec_size; i++) {
+		if (tree->pvec[i].type == ORCHARD_PV_FLOAT) {
+			wr_float(&w, tree->pvec[i].v.f);
+		} else {
+			wr_int(&w, tree->pvec[i].v.i);
+		}
+	}
+	if (body_crc != 0U) {
+		wr_int(&w, 3);
+		wr_head(&w, CBOR_UINT, body_crc);
+	}
+	return w.n;
 }
 #endif

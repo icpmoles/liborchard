@@ -376,8 +376,16 @@ constexpr struct orchard_leaf_info leaf(uint16_t id, const char *name, uint8_t k
 
 /** @brief Parameter `i` of the node being ticked: the tree's value, or the port's default */
 ORCHARD_IMPORT_("param") int32_t orchard_param(int32_t i);
-/** @brief Milliseconds since boot (wraps around after 49.7 days) */
+/**
+ * @brief Milliseconds of the current tick (wraps around after 49.7 days): the clock
+ * read once per tick, or the fixed step (protocol §5.11)
+ */
 ORCHARD_IMPORT_("now_ms") uint32_t orchard_now_ms(void);
+/**
+ * @brief 32 random bits from the tree's seeded generator (protocol §5.11). Take
+ * randomness only from here, so a seeded run can be repeated.
+ */
+ORCHARD_IMPORT_("random") uint32_t orchard_random(void);
 /** @brief Print a line on the device console */
 ORCHARD_IMPORT_("log") void orchard_log(const char *msg);
 /** @brief Write the node's "out" entry, if the tree binds one */

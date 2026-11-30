@@ -1182,6 +1182,38 @@ TEST_F(CborLearnTest, VectorDocuments)
 	EXPECT_EQ(pv[0].v.i, 42);
 	EXPECT_STREQ(orchard_rc_name(ORCHARD_RC_PVEC_MISMATCH), "pvec_mismatch");
 }
+TEST_F(CborLearnTest, VectorDocumentRoundTrip)
+{
+	orchard_pvec_set_int(&tree, 0, -300);
+	orchard_pvec_set_float(&tree, 1, 0.5f);
+	orchard_pvec_set_float(&tree, 2, 1.0e-5f); /* not exact in float16 */
+	orchard_pvec_set_float(&tree, 3, 6.0e-8f); /* a float16 subnormal, 2^-24 */
+	pv[3].v.f = 5.9604644775390625e-8f;
+	uint8_t buf[64];
+	size_t n = orchard_encode_pvec_doc(&tree, 0xDEADBEEFu, buf, sizeof(buf));
+
+	ASSERT_LE(n, sizeof(buf));
+	Bytes doc(buf, buf + n);
+	Bytes want = doc_of(M({{I(0), I(3)}, {I(1), I(1)},
+			       {I(2), A({I(-300), C(Bytes{0xF9, 0x38, 0x00}), F(1.0e-5f),
+					 C(Bytes{0xF9, 0x00, 0x01})})},
+			       {I(3), I(0xDEADBEEF)}}));
+	EXPECT_EQ(doc, want);
+
+	std::memset(pv, 0, sizeof(pv));
+	ASSERT_EQ(load_vec(doc, 0xDEADBEEFu), ORCHARD_RC_OK) << msg();
+	EXPECT_EQ(pv[0].v.i, -300);
+	EXPECT_FLOAT_EQ(pv[1].v.f, 0.5f);
+	EXPECT_FLOAT_EQ(pv[2].v.f, 1.0e-5f);
+	EXPECT_FLOAT_EQ(pv[3].v.f, 5.9604644775390625e-8f);
+	EXPECT_EQ(orchard_check_pvec_doc(doc.data(), doc.size(), 4, 5, 0, &lerr),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(orchard_check_pvec_doc(doc.data(), doc.size(), 3, 0, 0, &lerr),
+		  ORCHARD_RC_TOO_LARGE);
+	/* Too small a buffer: the size it needs */
+	EXPECT_EQ(orchard_encode_pvec_doc(&tree, 0xDEADBEEFu, buf, 4), n);
+}
+
 #endif /* ORCHARD_PVEC */
 
 #else /* !(ORCHARD_BLACKBOARD && ORCHARD_DEMAND) */

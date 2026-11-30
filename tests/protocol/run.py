@@ -478,8 +478,28 @@ def scenario(exe, build_dir, flash):
                      'pvec: fewer values than the tree reads')
         expect_error(lambda: smp.request(OP_WRITE, GROUP, 10, {'v': [1, 2, 3, 4, 5]}), 5,
                      'pvec: more values than the vector')
-        expect_error(lambda: smp.request(OP_WRITE, GROUP, 10, {'persist': True}), 8,
-                     'pvec: persist not supported yet')
+        # persist: pvec.opv next to the tree, loaded with it on every activation (§7.9)
+        r = smp.request(OP_WRITE, GROUP, 10, {'v': [300, 1.5], 'persist': True})
+        opv = cbor2.loads(smp.download(f'{TREES}/pvec.opv'))
+        opv = opv.value if hasattr(opv, 'value') else opv
+        check(opv[0] == 3 and list(opv[2]) == [300, 1.5, 0, 0] and opv[3] == zlib.crc32(body),
+              f'pvec persist: the vector document, tied to the body ({opv})')
+        expect_error(lambda: smp.upload(f'{TREES}/pvec.opv', b''), 11,
+                     'fs upload over the running tree\'s vector refused')
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, 7, {'path': f'{TREES}/pvec.opv'}), 20,
+                     'delete of the running tree\'s vector refused')
+        smp.request(OP_WRITE, GROUP, 10, {'v': [7]})
+        smp.request(OP_WRITE, GROUP, 6, {'path': f'{TREES}/pvec.obt', 'persist': False})
+        r = smp.request(OP_READ, GROUP, 10, {})
+        check(r['v'] == [300, 1.5, 0, 0], f'activate: the stored vector is loaded ({r["v"]})')
+        # A vector for another body refuses the activation; the tree runs on
+        smp.upload(f'{TREES}/try.opv', cbor2.dumps(cbor2.CBORTag(55799, {0: 3, 1: 1, 2: [1],
+                                                                          3: 12345})))
+        g = info(dev)['run']['gen']
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, 6, {'path': f'{TREES}/try.obt'}), 22,
+                     'activate with a vector for another body: pvec_mismatch')
+        check(info(dev)['run']['gen'] == g, 'the tree with the good vector still runs')
+        smp.request(OP_WRITE, GROUP, 7, {'path': f'{TREES}/try.opv'})
         # A vector entry where a literal is refused: a parallel threshold
         body = cbor2.dumps([[], [], [[[], [[4, 1, {0: [2, 0]}], [22, 0]]]]])
         doc = cbor2.dumps(cbor2.CBORTag(55799, {0: 2, 1: 1, 2: [[len(body), zlib.crc32(body)]],

@@ -44,6 +44,7 @@ static struct {
 	char trees_dir[PATH_LEN];
 	char state_path[PATH_LEN];
 	char tmp_path[PATH_LEN];
+	char pvec_tmp[PATH_LEN];
 	struct orchard_store_status st;
 	uint8_t req;
 	bool req_persist;
@@ -181,6 +182,117 @@ static void read_state(void)
 	}
 }
 
+/* ------------------------------------------------------- parameter vector */
+
+#if ORCHARD_PVEC
+/* NAME.opv: read before its tree is loaded, written by orchard_store_save_pvec() */
+static uint8_t pvec_buf[CONFIG_ORCHARD_STORE_PVEC_FILE];
+static long pvec_len;
+
+/* The vector file of a tree document: NAME.obt -> NAME.opv */
+static bool pvec_path(char *dst, const char *path)
+{
+	size_t len = strlen(path);
+
+	if (len < 4U || len >= PATH_LEN || strcmp(path + len - 4U, ".obt") != 0) {
+		return false;
+	}
+	memcpy(dst, path, len - 3U);
+	memcpy(dst + len - 3U, "opv", 4);
+	return true;
+}
+
+/*
+ * Read and check the vector of the tree document `path` before the tree is
+ * loaded, so a refused vector leaves the old tree running (§7.9). pvec_len is
+ * then its length, 0 if there is none.
+ */
+static int pvec_prepare(const char *path, struct orchard_store_result *res)
+{
+	static char hdr_buf[ORCHARD_DOC_HEADER_MAX];
+	struct orchard_tree *tree = store.cfg->tree;
+	struct orchard_doc_header h;
+	struct fs_dirent ent;
+	char vpath[PATH_LEN];
+	long hl;
+	int rc;
+
+	pvec_len = 0;
+	if (tree->pvec == NULL || !pvec_path(vpath, path) || fs_stat(vpath, &ent) < 0) {
+		return ORCHARD_RC_OK;
+	}
+	res->err.sec = 0;
+	if (ent.size > sizeof(pvec_buf)) {
+		res->err.msg = "vector file larger than CONFIG_ORCHARD_STORE_PVEC_FILE";
+		return ORCHARD_RC_TOO_LARGE;
+	}
+	pvec_len = orchard_port_read_file(vpath, (char *)pvec_buf, sizeof(pvec_buf));
+	if (pvec_len < 0) {
+		pvec_len = 0;
+		res->err.msg = "vector file not readable";
+		return ORCHARD_RC_IO;
+	}
+	/* The tree's header: its body CRC and the entries it reads */
+	hl = orchard_port_read_file_at(path, 0, hdr_buf, sizeof(hdr_buf));
+	if (hl <= 0 || orchard_doc_read_header((const uint8_t *)hdr_buf, (size_t)hl, &h) != 0) {
+		return ORCHARD_RC_OK; /* the tree loader reports it */
+	}
+	rc = orchard_check_pvec_doc(pvec_buf, (size_t)pvec_len, tree->pvec_size, h.needs[7],
+				    h.body_crc, &res->err);
+	if (rc != ORCHARD_RC_OK) {
+		printk("orchard: %s refused: %s\n", vpath, (res->err.msg != NULL) ? res->err.msg : "");
+		pvec_len = 0;
+	}
+	return rc;
+}
+
+int orchard_store_save_pvec(void)
+{
+	struct orchard_tree *tree;
+	char path[PATH_LEN], vpath[PATH_LEN];
+	struct fs_file_t f;
+	bool running, doc;
+	uint32_t crc;
+	size_t n;
+	ssize_t w;
+	int rc;
+
+	if (store.cfg == NULL) {
+		return ORCHARD_RC_NO_TREE;
+	}
+	tree = store.cfg->tree;
+	k_mutex_lock(&store.mutex, K_FOREVER);
+	running = store.st.running;
+	doc = (store.st.fmt == ORCHARD_FMT_CBOR);
+	crc = store.st.crc;
+	memcpy(path, store.st.path, PATH_LEN);
+	k_mutex_unlock(&store.mutex);
+	if (!running) {
+		return ORCHARD_RC_NO_TREE;
+	}
+	if (!doc || tree->pvec == NULL || !pvec_path(vpath, path)) {
+		return ORCHARD_RC_REFUSED;
+	}
+	n = orchard_encode_pvec_doc(tree, crc, pvec_buf, sizeof(pvec_buf));
+	if (n > sizeof(pvec_buf)) {
+		return ORCHARD_RC_TOO_LARGE;
+	}
+	fs_file_t_init(&f);
+	rc = fs_open(&f, store.pvec_tmp, FS_O_CREATE | FS_O_WRITE | FS_O_TRUNC);
+	if (rc < 0) {
+		return ORCHARD_RC_IO;
+	}
+	w = fs_write(&f, pvec_buf, n);
+	rc = fs_close(&f);
+	if (w != (ssize_t)n || rc < 0 || fs_rename(store.pvec_tmp, vpath) < 0) {
+		printk("orchard: cannot write %s\n", vpath);
+		return ORCHARD_RC_IO;
+	}
+	printk("orchard: wrote %s, %zu entries\n", vpath, tree->pvec_size);
+	return ORCHARD_RC_OK;
+}
+#endif /* ORCHARD_PVEC */
+
 /* ---------------------------------------------------------------- loading */
 
 static void before_build(void *user)
@@ -258,8 +370,20 @@ static int load_file(const char *path, struct orchard_store_result *res, bool *l
 			.table = &table,
 		};
 
+#if ORCHARD_PVEC
+		rc = pvec_prepare(path, res);
+		if (rc == ORCHARD_RC_OK) {
+			rc = orchard_load_doc_file(tree, path, cfg->buf, cfg->buf_size, &opts,
+						   &hdr, &res->err);
+		}
+		/* Checked against this tree's header: loads */
+		if (rc == ORCHARD_RC_OK && pvec_len > 0) {
+			(void)orchard_load_pvec_doc(tree, pvec_buf, (size_t)pvec_len, 0, NULL);
+		}
+#else
 		rc = orchard_load_doc_file(tree, path, cfg->buf, cfg->buf_size, &opts, &hdr,
 					   &res->err);
+#endif
 		*lost = (rc == ORCHARD_RC_INIT_FAILED);
 	} else {
 		struct orchard_json_error jerr;
@@ -530,6 +654,20 @@ static uint8_t flags_locked(const char *path)
 	return f;
 }
 
+/* A tree's vector (NAME.opv) is locked when its tree is (§7.9); with the store mutex */
+static bool opv_locked(const char *path)
+{
+	char obt[PATH_LEN];
+	size_t len = strlen(path);
+
+	if (len < 4U || len >= PATH_LEN || strcmp(path + len - 4U, ".opv") != 0) {
+		return false;
+	}
+	memcpy(obt, path, len - 3U);
+	memcpy(obt + len - 3U, "obt", 4);
+	return flags_locked(obt) != 0U;
+}
+
 uint8_t orchard_store_flags(const char *path)
 {
 	uint8_t f;
@@ -552,9 +690,13 @@ static bool in_trees_dir(const char *path)
 
 int orchard_store_delete(const char *path)
 {
+	bool locked;
 	int rc;
 
-	if (store.cfg == NULL || !in_trees_dir(path) || orchard_store_flags(path) != 0U) {
+	k_mutex_lock(&store.mutex, K_FOREVER);
+	locked = flags_locked(path) != 0U || opv_locked(path);
+	k_mutex_unlock(&store.mutex);
+	if (store.cfg == NULL || !in_trees_dir(path) || locked) {
 		return ORCHARD_RC_REFUSED;
 	}
 	rc = fs_unlink(path);
@@ -613,7 +755,9 @@ static enum mgmt_cb_return fs_access_cb(uint32_t event, enum mgmt_cb_return prev
 	k_mutex_lock(&store.mutex, K_FOREVER);
 	deny = strcmp(fa->filename, store.state_path) == 0 ||
 	       strcmp(fa->filename, store.tmp_path) == 0 ||
+	       strcmp(fa->filename, store.pvec_tmp) == 0 ||
 	       (ends_with(fa->filename, ".obt") && flags_locked(fa->filename) != 0U);
+	deny = deny || opv_locked(fa->filename); /* a tree's vector, as the tree (§7.9) */
 	k_mutex_unlock(&store.mutex);
 	if (deny) {
 		*rc = MGMT_ERR_EACCESSDENIED;
@@ -637,6 +781,7 @@ int orchard_store_init(const struct orchard_store_config *cfg)
 	if (!join(store.trees_dir, cfg->dir, "trees") ||
 	    !join(store.state_path, cfg->dir, "state.cbor") ||
 	    !join(store.tmp_path, cfg->dir, "state.tmp") ||
+	    !join(store.pvec_tmp, cfg->dir, "pvec.tmp") ||
 	    (cfg->fallback != NULL && strlen(cfg->fallback) >= PATH_LEN)) {
 		return -EINVAL;
 	}

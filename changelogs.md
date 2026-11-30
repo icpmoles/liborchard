@@ -60,6 +60,13 @@ API or the tree format.
   `limits.stats`; SMP commands 10 `pvec` (set, seed, restart), 11 `trace`, 12 `stats`
   (`CONFIG_ORCHARD_MCUMGR_PVEC_MAX`, `_TRACE_CHUNK`, `_STATS_PAGE`), and `"i"`, the path
   id, in command 0. The SMP codegen guards types that requests and responses share.
+- Stored vectors: the store loads `NAME.opv` with `NAME.obt` on every activation, after
+  checking it against the tree's header (`orchard_check_pvec_doc()`), and command 10's
+  `persist` writes it (`orchard_store_save_pvec()`, `orchard_encode_pvec_doc()`, floats in
+  preferred serialization). `CONFIG_ORCHARD_STORE_PVEC_FILE`. The file system hook and
+  `delete` protect the vector of a tree in use.
+- `orchard_random()` for WebAssembly and LLEXT leaves (import `random`): 32 bits of the
+  tree's seeded generator.
 - WASI port (`src/port_wasi.c`, WASI preview 1, `wasm32-wasip1`): one thread, so the locks
   are no-ops and threaded leaves are refused (`orchard_init_leaves()` returns `-ENOTSUP`);
   everything else works as on POSIX. The clock and file reading moved to

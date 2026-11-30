@@ -120,7 +120,7 @@ CBOR), and reads the blackboard values of the running tree.
 | 7 | delete (write) | `{"path"}` | `{}` |
 | 8 | bb (read) | `{"off"?}` | `{"v": [...], "gen", "off"}` |
 | 9 | leaves (read, write) | `{"delete"?}` | `{"cat", "dir", "heap", "leaves": [{"id"?, "rc", "msg"?, "file", "name"?, "size"}]}`; write scans first. Only with `CONFIG_ORCHARD_WASM`, see [Leaves in WebAssembly](70_wasm.md) |
-| 10 | pvec (read, write) | `{"v"?, "seed"?, "persist"?, "restart"?}` | `{"v", "gen", "need"}`; a write sets the vector, seeds and restarts between two ticks. `CONFIG_ORCHARD_MCUMGR_PVEC_MAX`, needs `orchard_set_pvec()`; `persist` is not supported yet |
+| 10 | pvec (read, write) | `{"v"?, "seed"?, "persist"?, "restart"?}` | `{"v", "gen", "need"}`; a write sets the vector, seeds and restarts between two ticks. `CONFIG_ORCHARD_MCUMGR_PVEC_MAX`, needs `orchard_set_pvec()`; `persist` writes the running tree's NAME.opv, which the store loads with the tree on every activation |
 | 11 | trace (read) | `{"max"?}` | `{"r": 8-byte records, "gen", "drop", "left"}`, taken out of the ring. `CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK`, needs `orchard_set_trace()` |
 | 12 | stats (read) | `{"off"?, "reset"?}` | `{"s": [[ticks, successes, failures, running, halts, running_ms]], "gen", "off", "total"}`. `CONFIG_ORCHARD_MCUMGR_STATS_PAGE`, needs `orchard_set_stats()` |
 

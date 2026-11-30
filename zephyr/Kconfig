@@ -195,6 +195,18 @@ config ORCHARD_STORE_PATH_LEN
 	  Paths of tree files, including the terminating NUL. Match
 	  CONFIG_MCUMGR_GRP_FS_PATH_LEN.
 
+config ORCHARD_STORE_PVEC_FILE
+	int "Largest parameter vector file, bytes"
+	default 256
+	range 32 16384
+	depends on ORCHARD_STORE && ORCHARD_PVEC
+	help
+	  A tree document's parameter vector, NAME.opv next to NAME.obt
+	  (protocol §5.9), is loaded with the tree on every activation
+	  and at boot, and written by SMP command 10 with "persist". One
+	  static buffer of this size holds it: about 9 bytes per entry,
+	  5 for small ints and exact float16 values, plus 15.
+
 endmenu
 
 config ORCHARD_WASM

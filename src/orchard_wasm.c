@@ -99,6 +99,15 @@ static uint32_t native_now_ms(wasm_exec_env_t env)
 	return (uint32_t)((tree != NULL) ? orchard_now(tree) : orchard_port_now_ms());
 }
 
+static uint32_t native_random(wasm_exec_env_t env)
+{
+	struct orchard_tree *tree = tree_of();
+
+	ARG_UNUSED(env);
+	/* The tree's generator, so a seeded run is the same run (protocol §5.11) */
+	return (tree != NULL) ? orchard_rand(tree) : 0U;
+}
+
 static void native_log(wasm_exec_env_t env, const char *msg)
 {
 	const struct orchard_tree *tree = tree_of();
@@ -164,6 +173,7 @@ static int32_t native_hw_set(wasm_exec_env_t env, int32_t group, int32_t item, i
  */
 int32_t orchard_param(int32_t i);
 uint32_t orchard_now_ms(void);
+uint32_t orchard_random(void);
 void orchard_log(const char *msg);
 void orchard_out_int(int32_t v);
 void orchard_out_bool(int32_t v);
@@ -178,6 +188,10 @@ int32_t orchard_param(int32_t i)
 uint32_t orchard_now_ms(void)
 {
 	return native_now_ms(NULL);
+}
+uint32_t orchard_random(void)
+{
+	return native_random(NULL);
 }
 void orchard_log(const char *msg)
 {
@@ -205,6 +219,7 @@ int32_t orchard_hw_set(int32_t group, int32_t item, int32_t value)
 }
 EXPORT_SYMBOL(orchard_param);
 EXPORT_SYMBOL(orchard_now_ms);
+EXPORT_SYMBOL(orchard_random);
 EXPORT_SYMBOL(orchard_log);
 EXPORT_SYMBOL(orchard_out_int);
 EXPORT_SYMBOL(orchard_out_bool);
@@ -217,6 +232,7 @@ EXPORT_SYMBOL(orchard_hw_set);
 static NativeSymbol natives[] = {
 	{"param", (void *)native_param, "(i)i", NULL},
 	{"now_ms", (void *)native_now_ms, "()i", NULL},
+	{"random", (void *)native_random, "()i", NULL},
 	{"log", (void *)native_log, "($)", NULL},
 	{"out_int", (void *)native_out_int, "(i)", NULL},
 	{"out_bool", (void *)native_out_bool, "(i)", NULL},

@@ -224,6 +224,16 @@ device, in CBOR:
   `ORCHARD_APP_PVEC`, `ORCHARD_APP_TRACE` and `ORCHARD_APP_STATS` in `app_catalog.h`.
 - SMP commands 10 (pvec), 11 (trace) and 12 (stats) tune and observe the running tree
   ([65_smp.md](65_smp.md)); command 0 gives path ids.
+- The store (`orchard_store.h`) keeps a tree's vector as `NAME.opv` next to `NAME.obt`: it
+  checks it against the tree's header before loading the tree (a refused vector leaves the
+  old tree running) and loads it with the tree on every activation and at boot. Command
+  10's `persist` writes it (`orchard_store_save_pvec()`); the file system hook protects it
+  as it protects the tree. `CONFIG_ORCHARD_STORE_PVEC_FILE` sizes its buffer.
+- WebAssembly and LLEXT leaves import `orchard_random()` (the tree's generator) and read
+  the tick's time with `orchard_now_ms()`, so they are reproducible too.
+- The browser simulator (`manager/sim`) has the vector, episodes (`episode {seed, step,
+  reset}`), the trace in every state and the stats; the editor's **Tune** tab drives them,
+  on the simulator or on a device.
 
 ## Cost
 

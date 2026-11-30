@@ -12,6 +12,7 @@
  * @code{.unparsed}
  *   <dir>/state.cbor      {"active": path, "good": path}, written by the device only
  *   <dir>/trees/NAME.obt  tree documents, uploaded with the MCUmgr file system group
+ *   <dir>/trees/NAME.opv  parameter vector of NAME.obt, optional (§5.9)
  * @endcode
  *
  * At boot the store loads `active`; if that fails, `good`; if that fails too,
@@ -150,6 +151,19 @@ const char *orchard_store_trees_dir(void);
 
 /** @brief The fallback JSON tree, NULL if none. */
 const char *orchard_store_fallback(void);
+
+#if ORCHARD_PVEC
+/**
+ * @brief Write the tree's parameter vector as the running tree's NAME.opv
+ * (SMP command 10, "persist"), through a temporary file and a rename.
+ *
+ * Call with the tree lock held, not from the ticking thread.
+ * @return ORCHARD_RC_OK; ORCHARD_RC_NO_TREE; ORCHARD_RC_REFUSED for a JSON
+ *         tree or a tree without a vector; ORCHARD_RC_TOO_LARGE if the
+ *         document exceeds CONFIG_ORCHARD_STORE_PVEC_FILE; ORCHARD_RC_IO.
+ */
+int orchard_store_save_pvec(void);
+#endif
 
 /** @brief The configuration given to orchard_store_init(), NULL before. */
 const struct orchard_store_config *orchard_store_config(void);
