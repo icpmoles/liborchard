@@ -44,3 +44,18 @@ bool orchard_smp_req_leaves(zcbor_state_t *zsd, struct leaves_req *req)
 {
 	return decode_leaves_req(zsd, req);
 }
+
+bool orchard_smp_req_pvec(zcbor_state_t *zsd, struct pvec_req *req)
+{
+	return decode_pvec_req(zsd, req);
+}
+
+bool orchard_smp_req_trace(zcbor_state_t *zsd, struct trace_req *req)
+{
+	return decode_trace_req(zsd, req);
+}
+
+bool orchard_smp_req_stats(zcbor_state_t *zsd, struct stats_req *req)
+{
+	return decode_stats_req(zsd, req);
+}

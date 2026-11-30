@@ -118,6 +118,66 @@ extern "C" {
 #endif
 
 /**
+ * @def ORCHARD_PVEC
+ * @brief 1 to build in the parameter vector, 0 to leave it out.
+ *
+ * A tree file may then write `"$p3"` wherever it takes an integer literal
+ * ("arg", "ms", "n", "value", leaf parameters, subtree input ports): the node
+ * reads entry 3 of a vector the application owns and loads separately
+ * (orchard_set_pvec(), orchard_load_pvec_json()). An optimiser tunes the
+ * vector while the tree file, and so its structure, stays the same. Without
+ * it, trees using `"$p..."` fail to load. Defined like ORCHARD_BLACKBOARD, from
+ * CONFIG_ORCHARD_PVEC.
+ */
+#ifndef ORCHARD_PVEC
+#if defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_PVEC)
+#define ORCHARD_PVEC 0
+#else
+#define ORCHARD_PVEC 1
+#endif
+#endif
+
+/**
+ * @def ORCHARD_TRACE
+ * @brief 1 to build in the trace ring (orchard_trace.h), 0 to leave it out.
+ *
+ * Records (tick, node, new status) into a ring the application owns, for
+ * status changes only or for every tick of every node, chosen at run time.
+ * Off by default on Zephyr (CONFIG_ORCHARD_TRACE), on elsewhere.
+ */
+#ifndef ORCHARD_TRACE
+#if defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_TRACE)
+#define ORCHARD_TRACE 0
+#else
+#define ORCHARD_TRACE 1
+#endif
+#endif
+
+/**
+ * @def ORCHARD_STATS
+ * @brief 1 to build in per-node counters (orchard_trace.h), 0 to leave them out.
+ *
+ * Ticks, successes, failures, halts and time spent RUNNING per node, in an
+ * array the application owns, so struct orchard_node keeps its size. Off by
+ * default on Zephyr (CONFIG_ORCHARD_STATS), on elsewhere.
+ */
+#ifndef ORCHARD_STATS
+#if defined(CONFIG_ORCHARD) && !defined(CONFIG_ORCHARD_STATS)
+#define ORCHARD_STATS 0
+#else
+#define ORCHARD_STATS 1
+#endif
+#endif
+
+/**
+ * @def ORCHARD_NODE_IDS
+ * @brief Stable node IDs (orchard_trace.h): built in with the trace or the stats.
+ */
+#ifndef ORCHARD_NODE_IDS
+#define ORCHARD_NODE_IDS (ORCHARD_TRACE || ORCHARD_STATS)
+#endif
+
+/**
  * @brief Milliseconds of the clock passed to orchard_init().
  *
  * 32-bit: wraps around to 0 every 49.7 days (2^32 ms). Wait nodes compute
@@ -306,8 +366,34 @@ typedef void (*orchard_node_deinit_fn)(void *user, void *ctx);
  */
 struct orchard_param_def {
 	const char *name; /**< Key in the tree file, port name in the catalog */
-	int32_t def;      /**< Value for nodes that do not set it */
+	int32_t def;      /**< Value for nodes that do not set it, raw (ORCHARD_Q() if fixed-point) */
+	/**
+	 * 0: an integer. 1..30: a fixed-point number with that many fraction bits
+	 * (Q format): the leaf reads `value * 2^frac_bits` with orchard_leaf_param(),
+	 * or the value itself with orchard_leaf_param_float(). The tree file writes
+	 * the value (`"gain": 0.25`); blackboard entries and the parameter vector
+	 * are converted. Rounded to the nearest, saturated.
+	 */
+	uint8_t frac_bits;
 };
+
+/**
+ * @brief Raw value of `x` in fixed point with `q` fraction bits, for
+ * orchard_param_def::def. A constant expression: `ORCHARD_Q(0.25, 16)`.
+ */
+#define ORCHARD_Q(x, q) ((int32_t)((x) * (double)(1L << (q)) + ((x) < 0 ? -0.5 : 0.5)))
+
+/** @brief Most fraction bits of a fixed-point leaf parameter */
+#define ORCHARD_Q_MAX 30
+
+/** @brief Integer leaf parameter `name`, `def` for nodes that do not set it. */
+#define ORCHARD_PARAM(name, def) {(name), (def), 0}
+
+/**
+ * @brief Fixed-point leaf parameter `name` with `q` fraction bits, the real
+ * number `value` (a constant) for nodes that do not set it.
+ */
+#define ORCHARD_PARAM_Q(name, value, q) {(name), ORCHARD_Q((value), (q)), (q)}
 
 /**
  * @brief Entry of the table that maps leaf names in the tree file to callbacks.
@@ -334,7 +420,8 @@ struct orchard_leaf_def {
  * `params` is an array of struct orchard_param_def (not a pointer):
  *
  * @code{.c}
- * static const struct orchard_param_def fade_params[] = {{"max", 100}, {"period", 2000}};
+ * static const struct orchard_param_def fade_params[] = {
+ *	ORCHARD_PARAM("max", 100), ORCHARD_PARAM("period", 2000), ORCHARD_PARAM_Q("gamma", 2.2, 16)};
  *
  * ORCHARD_LEAF_PARAMS("fade", NULL, fade_node_init, NULL, fade_params)
  * @endcode
@@ -420,6 +507,11 @@ struct orchard_thread_ops {
 /** `arg` is a blackboard slot: the node uses the entry's value, see orchard_blackboard.h */
 #define ORCHARD_FLAG_ARG_BB 0x04U
 #define ORCHARD_FLAG_INIT 0x08U      /**< the leaf's init hook ran for this node */
+/**
+ * Nodes with an "arg" / "ms" / "n" / "value" (not math): `arg` is an index in
+ * the parameter vector, see #ORCHARD_PVEC
+ */
+#define ORCHARD_FLAG_ARG_PV 0x80U
 #define ORCHARD_FLAG_OP_SHIFT 4U    /**< check nodes: enum orchard_check_op in bits 4..6 */
 #define ORCHARD_FLAG_OP_MASK 0x70U  /**< check nodes: bits of the op */
 #define ORCHARD_FLAG_DONE 0x10U     /**< run_once: the child finished */
@@ -437,11 +529,42 @@ struct orchard_thread_ops {
  * orchard_set_params(). Kept sorted by node, then parameter.
  */
 struct orchard_param {
-	int32_t value; /**< literal, or a blackboard slot if `bb` */
+	int32_t value; /**< literal (raw, scaled if fixed-point), slot or vector index, see `src` */
 	uint16_t node; /**< pool index of the leaf node */
 	uint8_t index; /**< parameter, index in the leaf's `params` */
-	uint8_t bb;    /**< 1 if `value` is a blackboard slot */
+	uint8_t src;   /**< what `value` is: ORCHARD_PARAM_LITERAL, _ENTRY or _PVEC */
 };
+
+/** @name Sources of a leaf parameter, orchard_param::src
+ * @{
+ */
+#define ORCHARD_PARAM_LITERAL 0U /**< a literal */
+#define ORCHARD_PARAM_ENTRY 1U   /**< a blackboard slot */
+#define ORCHARD_PARAM_PVEC 2U    /**< an index in the parameter vector */
+/** @} */
+
+/** @brief Types of a parameter vector entry, orchard_pv::type */
+enum orchard_pv_type {
+	ORCHARD_PV_INT,   /**< `v.i` */
+	ORCHARD_PV_FLOAT, /**< `v.f` */
+};
+
+/**
+ * @brief One entry of the parameter vector, see #ORCHARD_PVEC.
+ *
+ * A node reading an int gets a float rounded to the nearest (halves away
+ * from zero) and saturated; NaN reads 0.
+ */
+struct orchard_pv {
+	union {
+		int32_t i;
+		float f;
+	} v;
+	uint8_t type; /**< enum orchard_pv_type */
+};
+
+struct orchard_trace_rec;
+struct orchard_node_stats;
 
 /** @brief One node of a loaded tree, allocated from the tree's pool. */
 struct orchard_node {
@@ -501,6 +624,36 @@ struct orchard_tree {
 	size_t num_params;             /**< entries the loaded tree uses */
 	/** The leaf whose callback or init hook runs, for orchard_leaf_param() */
 	const struct orchard_node *leaf_node;
+	/*
+	 * Deterministic execution: the members below are set by the functions
+	 * that use them and start at zero (orchard_init()).
+	 */
+	orchard_time_t now; /**< time of the current tick, orchard_now() */
+	uint32_t step_ms;   /**< orchard_set_fixed_step(), 0: read `now_ms` */
+	uint32_t seed;      /**< orchard_seed() */
+	uint32_t rng[4];    /**< xoshiro128** state, see orchard_rand() */
+#if ORCHARD_PVEC
+	struct orchard_pv *pvec; /**< orchard_set_pvec(), may be NULL */
+	size_t pvec_size;        /**< entries in `pvec` */
+	size_t pvec_need;        /**< highest "$pN" of the loaded tree, plus 1 */
+#endif
+#if ORCHARD_NODE_IDS
+	uint32_t *ids;   /**< orchard_set_node_ids(), may be NULL */
+	size_t ids_size; /**< entries in `ids` */
+#endif
+#if ORCHARD_TRACE
+	struct orchard_trace_rec *trace; /**< orchard_set_trace(), may be NULL */
+	size_t trace_size;               /**< entries in `trace` */
+	size_t trace_head;               /**< next entry written */
+	size_t trace_count;              /**< entries not read yet */
+	uint32_t trace_dropped;          /**< entries overwritten before being read */
+	uint8_t trace_mode;              /**< enum orchard_trace_mode */
+#endif
+#if ORCHARD_STATS
+	struct orchard_node_stats *stats; /**< orchard_set_stats(), may be NULL */
+	size_t stats_size;                /**< entries in `stats` */
+	orchard_time_t last_now;          /**< time of the previous tick */
+#endif
 };
 
 /**
@@ -578,6 +731,105 @@ int32_t orchard_node_param(const struct orchard_tree *tree, const struct orchard
  * @return As orchard_node_param(); 0 outside a leaf.
  */
 int32_t orchard_leaf_param(const struct orchard_tree *tree, size_t i);
+
+/**
+ * @brief Parameter `i` of a leaf node as a real number: orchard_node_param()
+ * divided by 2^frac_bits (see orchard_param_def::frac_bits).
+ */
+float orchard_node_param_float(const struct orchard_tree *tree, const struct orchard_node *node,
+			       size_t i);
+
+/** @brief Parameter `i` of the leaf being ticked as a real number, as orchard_leaf_param(). */
+float orchard_leaf_param_float(const struct orchard_tree *tree, size_t i);
+
+/**
+ * @name Deterministic execution
+ *
+ * Same tree, same parameter vector, same seed, same leaf inputs: same
+ * episode, on any target. For that, leaves read time with orchard_now() and
+ * randomness with orchard_rand(), never from the OS. The tree's own nodes
+ * read the clock once per tick. Threaded leaves and demand leases run on the
+ * OS clock and threads, so they are not deterministic.
+ * @{
+ */
+
+/**
+ * @brief Time of the current tick: read once per orchard_tick(), or the fixed
+ * step times the tick number. Before the first tick, the time of the load.
+ */
+static inline orchard_time_t orchard_now(const struct orchard_tree *tree)
+{
+	return tree->now;
+}
+
+/**
+ * @brief Tick on a fixed step instead of the clock: tick k (0 for the first
+ * after loading or orchard_restart()) is at `k * step_ms`. 0 goes back to the clock.
+ */
+void orchard_set_fixed_step(struct orchard_tree *tree, uint32_t step_ms);
+
+/**
+ * @brief Seed the tree's random numbers. The sequence starts over from the
+ * seed whenever a tree is loaded or cleared, and on orchard_restart().
+ *
+ * The generator is xoshiro128**, its state the next four outputs of
+ * splitmix32 started at `seed` (docs: Determinism), so other implementations
+ * (a simulator in Python or the browser) can reproduce the stream.
+ */
+void orchard_seed(struct orchard_tree *tree, uint32_t seed);
+
+/** @brief Next 32 random bits from the tree's generator. */
+uint32_t orchard_rand(struct orchard_tree *tree);
+
+/** @brief A random integer in [0, n), without bias; 0 if n is 0. */
+uint32_t orchard_rand_below(struct orchard_tree *tree, uint32_t n);
+
+/** @brief A random float in [0, 1), 24 bits. */
+float orchard_rand_float(struct orchard_tree *tree);
+
+/**
+ * @brief Start a new episode with the loaded tree, as if it had just been loaded.
+ *
+ * Halts the tree, then resets every node (run_once included), the tick
+ * count, the fixed-step time and the random numbers. Leaf contexts made by
+ * init hooks, the blackboard, the trace ring and the stats are kept.
+ */
+void orchard_restart(struct orchard_tree *tree);
+/** @} */
+
+#if ORCHARD_PVEC
+/**
+ * @name Parameter vector
+ * See #ORCHARD_PVEC. The application owns the storage and may change entries
+ * between ticks; nodes read them when ticked.
+ * @{
+ */
+
+/**
+ * @brief Give the tree its parameter vector. A tree loaded afterwards may use
+ * "$p0" to "$p<n-1>". Call before loading; `pv` is not cleared.
+ */
+void orchard_set_pvec(struct orchard_tree *tree, struct orchard_pv *pv, size_t n);
+
+/** @brief Entries the loaded tree reads: its highest "$pN" plus 1, 0 if none. */
+static inline size_t orchard_pvec_need(const struct orchard_tree *tree)
+{
+	return tree->pvec_need;
+}
+
+/** @brief Set entry `i` to an int. @return 0, -1 if out of range. */
+int orchard_pvec_set_int(struct orchard_tree *tree, size_t i, int32_t v);
+
+/** @brief Set entry `i` to a float. @return 0, -1 if out of range. */
+int orchard_pvec_set_float(struct orchard_tree *tree, size_t i, float v);
+
+/** @brief Entry `i` as an int (a float rounded and saturated), 0 if out of range. */
+int32_t orchard_pvec_int(const struct orchard_tree *tree, size_t i);
+
+/** @brief Entry `i` as a float, 0 if out of range. */
+float orchard_pvec_float(const struct orchard_tree *tree, size_t i);
+/** @} */
+#endif
 
 /**
  * @brief Per-node context of the leaf being ticked, from its `state` argument.

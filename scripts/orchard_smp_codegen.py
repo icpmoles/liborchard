@@ -38,10 +38,11 @@ ORCHARD = os.path.dirname(HERE)
 OUT = os.path.join(ORCHARD, 'src', 'smp')
 
 # Requests the device decodes. info, status and reload take {} and are not decoded.
-REQUESTS = ['tree', 'catalog', 'trees', 'activate', 'delete', 'bb', 'leaves']
+REQUESTS = ['tree', 'catalog', 'trees', 'activate', 'delete', 'bb', 'leaves', 'pvec', 'trace',
+            'stats']
 # Response bodies the device encodes; err-at is the location of a load error.
 RESPONSES = ['err-at', 'tree', 'status', 'info', 'catalog', 'trees', 'activate', 'bb',
-             'leaves']
+             'leaves', 'pvec', 'trace', 'stats']
 
 # The placeholder maximum of lists, and the macro that replaces it in each list
 PLACEHOLDER = '9999'
@@ -50,6 +51,9 @@ LISTS = {
     'trees_rsp_body_trees_tree_entry_m': 'ORCHARD_SMP_MAX_TREES',
     'bb_rsp_body_v_literal_m': 'ORCHARD_SMP_MAX_BB',
     'leaves_rsp_body_leaves_leaf_scan_m': 'ORCHARD_SMP_MAX_LEAVES',
+    'pvec_req_v_literal_m': 'ORCHARD_SMP_MAX_PVEC',
+    'pvec_rsp_body_v_literal_m': 'ORCHARD_SMP_MAX_PVEC',
+    'stats_rsp_body_s_node_stats_m': 'ORCHARD_SMP_MAX_STATS',
 }
 
 HEADER = ('SPDX-License-Identifier: MIT\n\n'
@@ -139,10 +143,28 @@ def bound_lists(files):
             elif not re.search(rf'DEFAULT_MAX_QTY|default-max-qty of {PLACEHOLDER}', line):
                 sys.exit(f'{name}: a list without a maximum macro (add it to LISTS):\n{line}')
         files[name] = '\n'.join(lines)
-    types = files['orchard_smp_rsp_types.h']
-    files['orchard_smp_rsp_types.h'] = types.replace(
-        '#include <zcbor_common.h>\n',
-        '#include <zcbor_common.h>\n#include "orchard_smp_limits.h"\n', 1)
+    for name in ('orchard_smp_req_types.h', 'orchard_smp_rsp_types.h'):
+        files[name] = files[name].replace(
+            '#include <zcbor_common.h>\n',
+            '#include <zcbor_common.h>\n#include "orchard_smp_limits.h"\n', 1)
+
+
+STRUCT = re.compile(r'^struct (\w+) \{\n.*?^\};\n', re.M | re.S)
+
+
+def share_types(files):
+    """A type both a request and a response use (literal_r) is generated in both type
+    headers: guard each copy, so the two headers can be included together."""
+    req, rsp = files['orchard_smp_req_types.h'], files['orchard_smp_rsp_types.h']
+    rsp_defs = {m.group(1): m.group(0) for m in STRUCT.finditer(rsp)}
+    for m in STRUCT.finditer(req):
+        name, text = m.group(1), m.group(0)
+        if rsp_defs.get(name) != text:
+            continue
+        guarded = (f'#ifndef ORCHARD_SMP_TYPE_{name.upper()}\n'
+                   f'#define ORCHARD_SMP_TYPE_{name.upper()}\n{text}#endif\n')
+        files['orchard_smp_req_types.h'] = files['orchard_smp_req_types.h'].replace(text, guarded)
+        files['orchard_smp_rsp_types.h'] = files['orchard_smp_rsp_types.h'].replace(text, guarded)
 
 
 def prefix_entry_points(files):
@@ -212,6 +234,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         files = generate(os.path.abspath(args.cddl), args.zcbor, tmp)
     bound_lists(files)
+    share_types(files)
     prefix_entry_points(files)
     wrappers(files)
 

@@ -35,6 +35,17 @@ static bool decode_repeated_leaves_req_delete(zcbor_state_t *state, struct leave
 static bool decode_repeated_tree_req_off(zcbor_state_t *state, struct tree_req_off *result);
 static bool decode_repeated_trees_req_off(zcbor_state_t *state, struct trees_req_off *result);
 static bool decode_repeated_bb_req_off(zcbor_state_t *state, struct bb_req_off *result);
+static bool decode_repeated_trace_req_max(zcbor_state_t *state, struct trace_req_max *result);
+static bool decode_repeated_stats_req_off(zcbor_state_t *state, struct stats_req_off *result);
+static bool decode_repeated_stats_req_reset(zcbor_state_t *state, struct stats_req_reset *result);
+static bool decode_literal(zcbor_state_t *state, struct literal_r *result);
+static bool decode_repeated_pvec_req_v(zcbor_state_t *state, struct pvec_req_v_r *result);
+static bool decode_repeated_pvec_req_seed(zcbor_state_t *state, struct pvec_req_seed *result);
+static bool decode_repeated_pvec_req_persist(zcbor_state_t *state, struct pvec_req_persist *result);
+static bool decode_repeated_pvec_req_restart(zcbor_state_t *state, struct pvec_req_restart *result);
+static bool decode_stats_req(zcbor_state_t *state, struct stats_req *result);
+static bool decode_trace_req(zcbor_state_t *state, struct trace_req *result);
+static bool decode_pvec_req(zcbor_state_t *state, struct pvec_req *result);
 static bool decode_leaves_req(zcbor_state_t *state, struct leaves_req *result);
 static bool decode_bb_req(zcbor_state_t *state, struct bb_req *result);
 static bool decode_delete_req(zcbor_state_t *state, struct delete_req *result);
@@ -107,6 +118,186 @@ static bool decode_repeated_bb_req_off(
 	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"off", tmp_str.len = sizeof("off") - 1, &tmp_str)))))
 	&& (zcbor_uint32_decode(state, (&(*result).bb_req_off)))
 	&& ((((((*result).bb_req_off <= UINT8_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_repeated_trace_req_max(
+		zcbor_state_t *state, struct trace_req_max *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"max", tmp_str.len = sizeof("max") - 1, &tmp_str)))))
+	&& (zcbor_uint32_decode(state, (&(*result).trace_req_max)))
+	&& ((((((*result).trace_req_max <= UINT16_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_repeated_stats_req_off(
+		zcbor_state_t *state, struct stats_req_off *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"off", tmp_str.len = sizeof("off") - 1, &tmp_str)))))
+	&& (zcbor_uint32_decode(state, (&(*result).stats_req_off)))
+	&& ((((((*result).stats_req_off <= UINT16_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_repeated_stats_req_reset(
+		zcbor_state_t *state, struct stats_req_reset *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"reset", tmp_str.len = sizeof("reset") - 1, &tmp_str)))))
+	&& (zcbor_bool_decode(state, (&(*result).stats_req_reset)))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_literal(
+		zcbor_state_t *state, struct literal_r *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	bool int_res;
+
+	bool res = (((zcbor_union_start_code(state) && (int_res = ((((zcbor_int32_decode(state, (&(*result).literal_i32_m)))
+	&& ((((((*result).literal_i32_m >= INT32_MIN)
+	&& ((*result).literal_i32_m <= INT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) && (((*result).literal_choice = literal_i32_m_c), true))
+	|| (zcbor_union_elem_code(state) && (((zcbor_float16_decode(state, (&(*result).literal_float16)))) && (((*result).literal_choice = literal_float16_c), true)))
+	|| (((zcbor_float32_decode(state, (&(*result).literal_float32)))) && (((*result).literal_choice = literal_float32_c), true))
+	|| (((zcbor_bool_decode(state, (&(*result).literal_bool)))) && (((*result).literal_choice = literal_bool_c), true))), zcbor_union_end_code(state), int_res))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_repeated_pvec_req_v(
+		zcbor_state_t *state, struct pvec_req_v_r *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"v", tmp_str.len = sizeof("v") - 1, &tmp_str)))))
+	&& (zcbor_list_start_decode(state) && ((zcbor_multi_decode(0, ORCHARD_SMP_MAX_PVEC, &(*result).pvec_req_v_literal_m_count, (zcbor_decoder_t *)decode_literal, state, (*&(*result).pvec_req_v_literal_m), sizeof(struct literal_r))) || (zcbor_list_map_end_force_decode(state), false)) && zcbor_list_end_decode(state))));
+
+	if (false) {
+		/* For testing that the types of the arguments are correct.
+		 * A compiler error here means a bug in zcbor.
+		 */
+		decode_literal(state, (*&(*result).pvec_req_v_literal_m));
+	}
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_repeated_pvec_req_seed(
+		zcbor_state_t *state, struct pvec_req_seed *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"seed", tmp_str.len = sizeof("seed") - 1, &tmp_str)))))
+	&& (zcbor_uint32_decode(state, (&(*result).pvec_req_seed)))
+	&& ((((((*result).pvec_req_seed <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_repeated_pvec_req_persist(
+		zcbor_state_t *state, struct pvec_req_persist *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"persist", tmp_str.len = sizeof("persist") - 1, &tmp_str)))))
+	&& (zcbor_bool_decode(state, (&(*result).pvec_req_persist)))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_repeated_pvec_req_restart(
+		zcbor_state_t *state, struct pvec_req_restart *result)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_expect(state, ((tmp_str.value = (uint8_t *)"restart", tmp_str.len = sizeof("restart") - 1, &tmp_str)))))
+	&& (zcbor_bool_decode(state, (&(*result).pvec_req_restart)))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_stats_req(
+		zcbor_state_t *state, struct stats_req *result)
+{
+	zcbor_log("%s\r\n", __func__);
+
+	bool res = (((zcbor_map_start_decode(state) && ((zcbor_present_decode(&((*result).stats_req_off_present), (zcbor_decoder_t *)decode_repeated_stats_req_off, state, (&(*result).stats_req_off))
+	&& zcbor_present_decode(&((*result).stats_req_reset_present), (zcbor_decoder_t *)decode_repeated_stats_req_reset, state, (&(*result).stats_req_reset))) || (zcbor_list_map_end_force_decode(state), false)) && zcbor_map_end_decode(state))));
+
+	if (false) {
+		/* For testing that the types of the arguments are correct.
+		 * A compiler error here means a bug in zcbor.
+		 */
+		decode_repeated_stats_req_off(state, (&(*result).stats_req_off));
+		decode_repeated_stats_req_reset(state, (&(*result).stats_req_reset));
+	}
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_trace_req(
+		zcbor_state_t *state, struct trace_req *result)
+{
+	zcbor_log("%s\r\n", __func__);
+
+	bool res = (((zcbor_map_start_decode(state) && ((zcbor_present_decode(&((*result).trace_req_max_present), (zcbor_decoder_t *)decode_repeated_trace_req_max, state, (&(*result).trace_req_max))) || (zcbor_list_map_end_force_decode(state), false)) && zcbor_map_end_decode(state))));
+
+	if (false) {
+		/* For testing that the types of the arguments are correct.
+		 * A compiler error here means a bug in zcbor.
+		 */
+		decode_repeated_trace_req_max(state, (&(*result).trace_req_max));
+	}
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool decode_pvec_req(
+		zcbor_state_t *state, struct pvec_req *result)
+{
+	zcbor_log("%s\r\n", __func__);
+
+	bool res = (((zcbor_map_start_decode(state) && ((zcbor_present_decode(&((*result).pvec_req_v_present), (zcbor_decoder_t *)decode_repeated_pvec_req_v, state, (&(*result).pvec_req_v))
+	&& zcbor_present_decode(&((*result).pvec_req_seed_present), (zcbor_decoder_t *)decode_repeated_pvec_req_seed, state, (&(*result).pvec_req_seed))
+	&& zcbor_present_decode(&((*result).pvec_req_persist_present), (zcbor_decoder_t *)decode_repeated_pvec_req_persist, state, (&(*result).pvec_req_persist))
+	&& zcbor_present_decode(&((*result).pvec_req_restart_present), (zcbor_decoder_t *)decode_repeated_pvec_req_restart, state, (&(*result).pvec_req_restart))) || (zcbor_list_map_end_force_decode(state), false)) && zcbor_map_end_decode(state))));
+
+	if (false) {
+		/* For testing that the types of the arguments are correct.
+		 * A compiler error here means a bug in zcbor.
+		 */
+		decode_repeated_pvec_req_v(state, (&(*result).pvec_req_v));
+		decode_repeated_pvec_req_seed(state, (&(*result).pvec_req_seed));
+		decode_repeated_pvec_req_persist(state, (&(*result).pvec_req_persist));
+		decode_repeated_pvec_req_restart(state, (&(*result).pvec_req_restart));
+	}
 
 	log_result(state, res, __func__);
 	return res;
@@ -315,4 +506,40 @@ int orchard_smp_cbor_decode_leaves_req(
 
 	return zcbor_entry_function(payload, payload_len, (void *)result, payload_len_out, states,
 		(zcbor_decoder_t *)decode_leaves_req, sizeof(states) / sizeof(zcbor_state_t), 1);
+}
+
+
+int orchard_smp_cbor_decode_pvec_req(
+		const uint8_t *payload, size_t payload_len,
+		struct pvec_req *result,
+		size_t *payload_len_out)
+{
+	zcbor_state_t states[5];
+
+	return zcbor_entry_function(payload, payload_len, (void *)result, payload_len_out, states,
+		(zcbor_decoder_t *)decode_pvec_req, sizeof(states) / sizeof(zcbor_state_t), 1);
+}
+
+
+int orchard_smp_cbor_decode_trace_req(
+		const uint8_t *payload, size_t payload_len,
+		struct trace_req *result,
+		size_t *payload_len_out)
+{
+	zcbor_state_t states[3];
+
+	return zcbor_entry_function(payload, payload_len, (void *)result, payload_len_out, states,
+		(zcbor_decoder_t *)decode_trace_req, sizeof(states) / sizeof(zcbor_state_t), 1);
+}
+
+
+int orchard_smp_cbor_decode_stats_req(
+		const uint8_t *payload, size_t payload_len,
+		struct stats_req *result,
+		size_t *payload_len_out)
+{
+	zcbor_state_t states[3];
+
+	return zcbor_entry_function(payload, payload_len, (void *)result, payload_len_out, states,
+		(zcbor_decoder_t *)decode_stats_req, sizeof(states) / sizeof(zcbor_state_t), 1);
 }

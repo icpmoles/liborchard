@@ -27,6 +27,9 @@ bool orchard_smp_req_activate(zcbor_state_t *zsd, struct activate_req *req);
 bool orchard_smp_req_delete(zcbor_state_t *zsd, struct delete_req *req);
 bool orchard_smp_req_bb(zcbor_state_t *zsd, struct bb_req *req);
 bool orchard_smp_req_leaves(zcbor_state_t *zsd, struct leaves_req *req);
+bool orchard_smp_req_pvec(zcbor_state_t *zsd, struct pvec_req *req);
+bool orchard_smp_req_trace(zcbor_state_t *zsd, struct trace_req *req);
+bool orchard_smp_req_stats(zcbor_state_t *zsd, struct stats_req *req);
 
 bool orchard_smp_rsp_err_at(zcbor_state_t *zse, const struct err_at_at *rsp);
 bool orchard_smp_rsp_tree(zcbor_state_t *zse, const struct tree_rsp_body_r *rsp);
@@ -37,5 +40,8 @@ bool orchard_smp_rsp_trees(zcbor_state_t *zse, const struct trees_rsp_body_r *rs
 bool orchard_smp_rsp_activate(zcbor_state_t *zse, const struct activate_rsp_body_gen *rsp);
 bool orchard_smp_rsp_bb(zcbor_state_t *zse, const struct bb_rsp_body_r *rsp);
 bool orchard_smp_rsp_leaves(zcbor_state_t *zse, const struct leaves_rsp_body_r *rsp);
+bool orchard_smp_rsp_pvec(zcbor_state_t *zse, const struct pvec_rsp_body_r *rsp);
+bool orchard_smp_rsp_trace(zcbor_state_t *zse, const struct trace_rsp_body_r *rsp);
+bool orchard_smp_rsp_stats(zcbor_state_t *zse, const struct stats_rsp_body_r *rsp);
 
 #endif /* ORCHARD_SMP_H_ */

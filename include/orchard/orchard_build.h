@@ -189,11 +189,38 @@ struct orchard_node *orchard_new_threaded(struct orchard_builder *b, const char 
 /**
  * @brief Set the leaf parameter `param` of a leaf node, like `"param": value`.
  *
- * Needs storage, orchard_set_params(). @return `node`, or NULL on error
+ * Needs storage, orchard_set_params(). `value` is raw: for a fixed-point
+ * parameter, ORCHARD_Q(). @return `node`, or NULL on error
  * ("leaf has no such parameter", "more leaf parameters than the parameter storage").
  */
 struct orchard_node *orchard_with_param(struct orchard_builder *b, struct orchard_node *node,
 					const char *param, int32_t value);
+
+#if ORCHARD_PVEC
+/**
+ * @brief Take the node's arg (wait: ms; repeat: n; set, check: value) from
+ * entry `index` of the parameter vector, like `"arg": "$p<index>"`.
+ * @return `node`, or NULL on error.
+ */
+struct orchard_node *orchard_bind_pvec(struct orchard_builder *b, struct orchard_node *node,
+				       size_t index);
+
+/**
+ * @brief Take the leaf parameter `param` from entry `index` of the parameter
+ * vector, like `"param": "$p<index>"`. @return `node`, or NULL on error.
+ */
+struct orchard_node *orchard_bind_param_pvec(struct orchard_builder *b, struct orchard_node *node,
+					     const char *param, size_t index);
+#endif
+
+#if ORCHARD_NODE_IDS
+/**
+ * @brief Give the node a stable ID, like `"uid": 17` (orchard_trace.h).
+ * @return `node`, or NULL on error.
+ */
+struct orchard_node *orchard_with_uid(struct orchard_builder *b, struct orchard_node *node,
+				      uint32_t uid);
+#endif
 
 #if ORCHARD_BLACKBOARD
 /**

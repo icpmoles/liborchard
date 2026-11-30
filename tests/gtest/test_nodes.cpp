@@ -279,12 +279,16 @@ TEST_F(NodeTest, WaitOfZeroSucceedsAtOnce)
 /* The sizes given in README.md and docs/10_api.md */
 TEST(Layout, NodeAndTreeSizes)
 {
+	/*
+	 * The tree's tail (determinism, parameter vector, trace, stats) depends on
+	 * the features built in: the members before it must not move.
+	 */
 	if (sizeof(void *) == 4) {
 		EXPECT_EQ(sizeof(orchard_node), ORCHARD_TIME_64BIT ? 36u : 32u);
-		EXPECT_EQ(sizeof(orchard_tree), 72u);
+		EXPECT_EQ(offsetof(orchard_tree, now), 72u);
 	} else if (sizeof(void *) == 8) {
 		EXPECT_EQ(sizeof(orchard_node), 56u);
-		EXPECT_EQ(sizeof(orchard_tree), 136u);
+		EXPECT_EQ(offsetof(orchard_tree, now), 136u);
 	}
 }
 

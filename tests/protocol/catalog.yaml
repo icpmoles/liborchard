@@ -8,6 +8,9 @@ limits:
   buffer: 6144
   params: 8
   tick_ms: 10
+  pvec: 4
+  trace: 64
+  stats: true
 
 leaves:
   - {id: 1, name: button, kind: condition, ports: [{name: arg, type: int, default: 0, min: 0, max: 2}]}

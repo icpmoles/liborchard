@@ -8,6 +8,12 @@ API or the tree format.
 
 ### Changed
 
+- `struct orchard_param_def` has a third member, `frac_bits`: positional initializers
+  `{"max", 100}` still work but warn with `-Wextra`; write `ORCHARD_PARAM("max", 100)`.
+  `struct orchard_param`'s `bb` is now `src` (`ORCHARD_PARAM_LITERAL`, `_ENTRY`, `_PVEC`).
+  `struct orchard_tree` has new members at its end.
+- Wait, timeout and delay nodes use the time read once at the start of `orchard_tick()`,
+  instead of reading the clock themselves.
 - The SMP group's payloads are decoded and encoded by code that zcbor generates from the
   protocol's `orchard.cddl` (protocol §7.1.1), instead of hand-written zcbor calls:
   `scripts/orchard_smp_codegen.py` writes `src/smp/` (committed; `--check` in CI), and
@@ -22,6 +28,38 @@ API or the tree format.
 
 ### Added
 
+- Parameter vector (`ORCHARD_PVEC`, `CONFIG_ORCHARD_PVEC`, on by default): `"$p3"` in a
+  tree file, in place of an integer (`"arg"`, `"ms"`, `"n"`, `"value"`, leaf parameters,
+  subtree input ports), reads entry 3 of a typed vector (int or float) the application
+  owns: `orchard_set_pvec()`, `orchard_load_pvec_json()` (`[60, 0.35, 400]`),
+  `orchard_pvec_set_int()` / `_float()`, and `orchard_bind_pvec()` /
+  `orchard_bind_param_pvec()` in the builder. An optimiser tunes the vector while the tree
+  file stays the same. Not in math operands. See `docs/15_learning.md`.
+- Fixed-point leaf parameters: `orchard_param_def::frac_bits` (Q format, 1 to 30),
+  `ORCHARD_PARAM_Q()`, `ORCHARD_Q()`, `orchard_leaf_param_float()`. Tree files write the
+  real value (`"gain": 0.25`).
+- Deterministic execution: `orchard_tick()` reads the clock once and every node uses that
+  time (`orchard_now()` for leaves); `orchard_set_fixed_step()` ticks on a fixed step
+  without reading the clock; `orchard_seed()`, `orchard_rand()`, `orchard_rand_below()`,
+  `orchard_rand_float()` (xoshiro128\*\* seeded by splitmix32, documented for other
+  implementations), restarted on every load; `orchard_restart()` starts a new episode with
+  the loaded tree. WebAssembly leaves' `now_ms()` returns the tick's time.
+- Stable node IDs, a trace ring and per-node stats (`orchard_trace.h`; `ORCHARD_TRACE`,
+  `ORCHARD_STATS`, off by default on Zephyr): `"uid"` in tree files or IDs derived from
+  the node's path (`orchard_node_id()`, `orchard_node_by_id()`, `orchard_with_uid()`);
+  `orchard_set_trace()` records status changes or every tick, and halts, into a ring of
+  8-byte records; `orchard_set_stats()` counts ticks, results, halts and time spent
+  RUNNING per node. All in storage the application gives, so `struct orchard_node` keeps
+  its size.
+- `ORCHARD_PARAM()` for `orchard_param_def` entries.
+- The same in the device protocol (protocol §4.2, §4.5, §5.4, §5.9 to §5.11, §7.13 to
+  §7.15): vector references `[2, i]` and tree-needs key 7 in `orchard_load_cbor()`;
+  fixed-point parameters as float ports with constraint 6, checked by
+  `orchard_catalog_check()`; vector documents (type 3) with `orchard_load_pvec_doc()` and
+  error 22 `pvec_mismatch`; catalog limits 15 to 17 from `limits.pvec`, `limits.trace`,
+  `limits.stats`; SMP commands 10 `pvec` (set, seed, restart), 11 `trace`, 12 `stats`
+  (`CONFIG_ORCHARD_MCUMGR_PVEC_MAX`, `_TRACE_CHUNK`, `_STATS_PAGE`), and `"i"`, the path
+  id, in command 0. The SMP codegen guards types that requests and responses share.
 - WASI port (`src/port_wasi.c`, WASI preview 1, `wasm32-wasip1`): one thread, so the locks
   are no-ops and threaded leaves are refused (`orchard_init_leaves()` returns `-ENOTSUP`);
   everything else works as on POSIX. The clock and file reading moved to

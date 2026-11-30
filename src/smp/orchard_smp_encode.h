@@ -81,6 +81,24 @@ int orchard_smp_cbor_encode_leaves_rsp_body(
 		size_t *payload_len_out);
 
 
+int orchard_smp_cbor_encode_pvec_rsp_body(
+		uint8_t *payload, size_t payload_len,
+		const struct pvec_rsp_body_r *input,
+		size_t *payload_len_out);
+
+
+int orchard_smp_cbor_encode_trace_rsp_body(
+		uint8_t *payload, size_t payload_len,
+		const struct trace_rsp_body_r *input,
+		size_t *payload_len_out);
+
+
+int orchard_smp_cbor_encode_stats_rsp_body(
+		uint8_t *payload, size_t payload_len,
+		const struct stats_rsp_body_r *input,
+		size_t *payload_len_out);
+
+
 #ifdef __cplusplus
 }
 #endif

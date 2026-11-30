@@ -53,12 +53,46 @@ static inline int orchard_type_is_leaf(uint8_t type)
 }
 
 /*
- * Set parameter `i` of the leaf `node` (from tree->pool): a literal, or a
- * blackboard slot if `bb`. Replaces an earlier value. -1 if the leaf has no
- * parameter `i` or the storage is full.
+ * Set parameter `i` of the leaf `node` (from tree->pool): a literal, a
+ * blackboard slot or a vector index, as `src` (ORCHARD_PARAM_*). Replaces an
+ * earlier value. -1 if the leaf has no parameter `i` or the storage is full.
  */
 int orchard_param_put(struct orchard_tree *tree, const struct orchard_node *node, size_t i,
-		      int32_t value, bool bb);
+		      int32_t value, uint8_t src);
+
+/* A real number in fixed point with `q` fraction bits: rounded, saturated */
+int32_t orchard_fixed_from_int(int32_t v, unsigned int q);
+int32_t orchard_fixed_from_float(float f, unsigned int q);
+
+/* Whether the node's "arg" / "ms" / "n" / "value" is a parameter vector index */
+static inline bool orchard_arg_is_pvec(const struct orchard_node *node)
+{
+#if ORCHARD_PVEC
+	/* The bit is part of the op on math nodes, which have no "arg" */
+	return node->type != ORCHARD_MATH2 && node->type != ORCHARD_MATH1 &&
+	       node->type != ORCHARD_MATH_CONDITION && (node->flags & ORCHARD_FLAG_ARG_PV) != 0U;
+#else
+	(void)node;
+	return false;
+#endif
+}
+
+/* Trace, stats and IDs (orchard_trace.c), called by the core */
+#if ORCHARD_NODE_IDS
+/* Give every node without an explicit "uid" its path ID */
+void orchard_ids_fill(struct orchard_tree *tree);
+#endif
+#if ORCHARD_TRACE || ORCHARD_STATS
+/* `node` was ticked: status `prev` before, `s` now */
+void orchard_observe(struct orchard_tree *tree, const struct orchard_node *node, uint8_t prev,
+		     enum orchard_status s);
+/* `node` is halted while RUNNING */
+void orchard_observe_halt(struct orchard_tree *tree, const struct orchard_node *node);
+#endif
+#if ORCHARD_TRACE || ORCHARD_STATS || ORCHARD_NODE_IDS
+/* The tree is cleared: empty the ring, zero the counters and the IDs */
+void orchard_observe_reset(struct orchard_tree *tree);
+#endif
 
 /* The stored value of parameter `i` of `node`, NULL if the tree left it to its default */
 const struct orchard_param *orchard_param_get(const struct orchard_tree *tree,

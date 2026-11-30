@@ -143,6 +143,8 @@ enum orchard_rc {
 	ORCHARD_RC_IN_PROGRESS = 19,      /**< activation not finished */
 	ORCHARD_RC_REFUSED = 20,          /**< the file is the active or last good tree */
 	ORCHARD_RC_NO_TREE = 21,          /**< no tree is running */
+	/** a parameter vector document was tuned for another tree body */
+	ORCHARD_RC_PVEC_MISMATCH = 22,
 };
 
 /** @brief Where and why loading failed. Fields the loader does not know are -1. */
@@ -169,6 +171,9 @@ struct orchard_catalog {
 };
 
 /** @brief What the device keeps of a tree document's header (§5.2). */
+/** @brief Needs a tree header can give (§5.2), keys 0 to 7 */
+#define ORCHARD_DOC_NEEDS 8
+
 struct orchard_doc_header {
 	size_t len;          /**< bytes of the header item, magic included */
 	uint32_t type;       /**< document type: 1 catalog, 2 tree */
@@ -179,7 +184,7 @@ struct orchard_doc_header {
 	uint32_t extra_len;  /**< length of the editor (or docs) section, 0 if none */
 	bool has_hash;       /**< `hash` is set */
 	uint8_t hash[8];     /**< catalog hash */
-	uint32_t needs[7];   /**< needs, 0 where not given */
+	uint32_t needs[ORCHARD_DOC_NEEDS]; /**< needs, 0 where not given */
 	bool has_uuid;       /**< `uuid` is set */
 	uint8_t uuid[16];    /**< document UUID */
 	uint32_t rev;        /**< revision */
@@ -277,6 +282,24 @@ bool orchard_catalog_hash(const struct orchard_catalog *cat, uint8_t hash[8]);
  */
 int orchard_catalog_check(const struct orchard_catalog *cat, const struct orchard_tree *tree,
 			  struct orchard_load_error *err);
+
+#if ORCHARD_PVEC
+/**
+ * @brief Load a parameter vector document (§5.9) into the tree's vector.
+ *
+ * `55799({0: 3, 1: 1, 2: [values], ? 3: tree body CRC, ...})`: ints and bools
+ * become ORCHARD_PV_INT, floats ORCHARD_PV_FLOAT; entries after the last value
+ * are zeroed. The vector is left as it was on any error.
+ *
+ * @param body_crc CRC of the loaded tree's body, 0 not to check: a document
+ *                 that names another body fails with ORCHARD_RC_PVEC_MISMATCH.
+ * @return ORCHARD_RC_OK; ORCHARD_RC_BAD_DOCUMENT, _BAD_VERSION, _MALFORMED;
+ *         ORCHARD_RC_TOO_LARGE for more values than the storage;
+ *         ORCHARD_RC_BAD_ARGUMENT for fewer than the tree reads.
+ */
+int orchard_load_pvec_doc(struct orchard_tree *tree, const uint8_t *doc, size_t len,
+			  uint32_t body_crc, struct orchard_load_error *err);
+#endif
 
 /** @brief Name of a result code, e.g. "unknown_leaf". */
 const char *orchard_rc_name(int rc);

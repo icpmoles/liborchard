@@ -86,6 +86,35 @@ config ORCHARD_JSON_SUBTREES
 	  files. Without them a tree file has a "root" only, and the loader
 	  is nearly half the size.
 
+config ORCHARD_PVEC
+	bool "Parameter vector (\"$pN\" values)"
+	depends on ORCHARD
+	default y
+	help
+	  Tree files may write "$p3" in place of an integer literal: the
+	  node reads entry 3 of a vector the application owns and loads
+	  apart from the tree (orchard_set_pvec(), orchard_load_pvec_json()),
+	  so an optimiser can tune values without touching the tree's
+	  structure. Costs one flag test per bound value.
+
+config ORCHARD_TRACE
+	bool "Trace ring and stable node IDs"
+	depends on ORCHARD
+	help
+	  Records (tick, node, new status) into a ring buffer the
+	  application owns, for status changes only or for every tick
+	  (orchard_trace.h). Brings stable node IDs: "uid" in tree files,
+	  else derived from the node's path. One call per ticked node.
+
+config ORCHARD_STATS
+	bool "Per-node statistics"
+	depends on ORCHARD
+	help
+	  Ticks, successes, failures, halts and time spent RUNNING per
+	  node, in an array the application owns (orchard_trace.h); the
+	  node size does not change. Brings stable node IDs, as
+	  ORCHARD_TRACE.
+
 menu "Tree documents (CBOR)"
 	depends on ORCHARD
 
@@ -276,6 +305,8 @@ config ORCHARD_MCUMGR
 	# nest three containers deep (map, "nodes" list, node map)
 	imply ZCBOR_CANONICAL
 	select MCUMGR_SMP_CBOR_MIN_ENCODING_LEVEL_3 if ZCBOR_CANONICAL
+	# The pvec request's values: map, "v" list, and the literal choice (a zcbor union)
+	select MCUMGR_SMP_CBOR_MIN_DECODING_LEVEL_3 if ORCHARD_PVEC && ORCHARD_STORE
 	help
 	  SMP commands to read the loaded tree, the status of its last tick,
 	  and to ask the application to reload it. The application connects
@@ -331,5 +362,35 @@ config ORCHARD_MCUMGR_BB
 	bool "bb command: blackboard values of the running tree"
 	default y
 	depends on ORCHARD_STORE && ORCHARD_BLACKBOARD
+
+config ORCHARD_MCUMGR_PVEC_MAX
+	int "pvec command: most parameter vector entries"
+	default 16
+	range 1 1024
+	depends on ORCHARD_STORE && ORCHARD_PVEC
+	help
+	  Command 10 reads and writes the running tree's parameter vector,
+	  seeds its random numbers and restarts it (protocol §7.13). The
+	  request and the response hold this many entries at most, 8 bytes
+	  of RAM each. The application gives the tree its vector with
+	  orchard_set_pvec(); without one the command is not supported.
+
+config ORCHARD_MCUMGR_TRACE_CHUNK
+	int "trace command: records per response"
+	default 32
+	range 1 512
+	depends on ORCHARD_STORE && ORCHARD_TRACE
+	help
+	  Command 11 takes the oldest records of the trace ring (protocol
+	  §7.14), 8 bytes each in the response and in a static buffer.
+
+config ORCHARD_MCUMGR_STATS_PAGE
+	int "stats command: nodes per page"
+	default 16
+	range 1 256
+	depends on ORCHARD_STORE && ORCHARD_STATS
+	help
+	  Command 12 reads the per-node counters (protocol §7.15), 24 bytes
+	  of RAM per node of a page.
 
 endif

@@ -40,6 +40,7 @@ struct port {
 	uint8_t type;     /* ORCHARD_BB_TYPE_INT, _FLOAT or _BOOL */
 	uint8_t dir;      /* enum port_dir */
 	bool literal;     /* `value` is a literal, else a slot */
+	bool pvec;        /* `value` is a parameter vector index */
 	bool bound;       /* given by the instance, or a default */
 };
 
@@ -259,8 +260,16 @@ static bool parse_children(struct parser *ps, struct orchard_node *node)
 struct ref {
 	int32_t value;
 	bool literal;
+	bool pvec;  /* `value` is a parameter vector index */
 	bool input; /* resolved through an input port */
 };
+
+/* A string value that is a reference: "{name}" or "$pN" */
+static bool at_ref(const struct parser *ps)
+{
+	return ps->p < ps->end && *ps->p == '"' && ps->p + 1 < ps->end &&
+	       (ps->p[1] == '{' || ps->p[1] == '$');
+}
 
 enum ref_use {
 	USE_READ,     /* "arg", "value", check / switch "key" */
@@ -299,13 +308,50 @@ static bool parse_ref(struct parser *ps, enum ref_use use, struct ref *r)
 		return false;
 	}
 	ps->p = s.s;
+	r->input = false;
+	r->pvec = false;
+	if (s.len >= 1 && s.s[0] == '$') {
+#if ORCHARD_PVEC
+		uint32_t idx = 0;
+		size_t i = 2;
+
+		if (s.len < 3 || s.s[1] != 'p') {
+			return fail(ps, "expected \"$p<index>\" of the parameter vector");
+		}
+		for (; i < s.len && s.s[i] >= '0' && s.s[i] <= '9' && idx <= 0xFFFFU; i++) {
+			idx = idx * 10U + (uint32_t)(s.s[i] - '0');
+		}
+		if (i != s.len) {
+			return fail(ps, "expected \"$p<index>\" of the parameter vector");
+		}
+		if (use != USE_READ) {
+			return fail(ps, "the parameter vector is read-only");
+		}
+		if (ps->tree->pvec == NULL) {
+			return fail(ps, "no parameter vector");
+		}
+		if (idx >= ps->tree->pvec_size) {
+			return fail(ps, "parameter vector index out of range");
+		}
+		if (idx + 1U > ps->tree->pvec_need) {
+			ps->tree->pvec_need = idx + 1U;
+		}
+		r->value = (int32_t)idx;
+		r->literal = false;
+		r->pvec = true;
+		r->input = true;
+		ps->p = s.s + s.len + 1;
+		return true;
+#else
+		return fail(ps, "no parameter vector");
+#endif
+	}
 	if (s.len < 3 || s.s[0] != '{' || s.s[s.len - 1] != '}') {
 		return fail(ps, "expected \"{name}\" of a blackboard entry");
 	}
 	s.s++;
 	s.len -= 2;
 	ps->p = s.s;
-	r->input = false;
 
 #if ORCHARD_JSON_SUBTREES
 	port = find_port(ps->scope, s);
@@ -318,6 +364,7 @@ static bool parse_ref(struct parser *ps, enum ref_use use, struct ref *r)
 		}
 		r->value = port->value;
 		r->literal = port->literal;
+		r->pvec = port->pvec;
 		r->input = (port->dir == PORT_IN);
 		ps->p = s.s + s.len + 2;
 		return true;
@@ -362,7 +409,11 @@ static bool parse_slot_ref(struct parser *ps, enum ref_use use, struct ref *r)
 	if (!parse_ref(ps, use, r)) {
 		return false;
 	}
-	if (r->literal) {
+	if (r->pvec && *(at + 1) == '$') {
+		ps->p = at + 1;
+		return fail(ps, "expected \"{name}\" of a blackboard entry");
+	}
+	if (r->literal || r->pvec) {
 		ps->p = at + 2;
 		return fail(ps, "port is bound to a value, not a blackboard entry");
 	}
@@ -387,23 +438,119 @@ static bool parse_literal(struct parser *ps, int32_t *out)
 	return parse_int(ps, out);
 }
 
-/* "arg", "ms", "n", "value": a literal, or "{name}" */
+/*
+ * A JSON number as a double, without the C library's math (it may be left
+ * out): `integral` if it has no fraction and no exponent.
+ */
+static bool parse_real(struct parser *ps, double *out, bool *integral)
+{
+	const char *start;
+	const char *p;
+	bool neg = false, digits = false;
+	double v = 0.0;
+	int exp10 = 0;
+
+	skip_ws(ps);
+	start = ps->p;
+	p = start;
+	*integral = true;
+	if (p < ps->end && *p == '-') {
+		neg = true;
+		p++;
+	}
+	for (; p < ps->end && *p >= '0' && *p <= '9'; p++) {
+		v = v * 10.0 + (*p - '0');
+		digits = true;
+	}
+	if (p < ps->end && *p == '.') {
+		*integral = false;
+		for (p++; p < ps->end && *p >= '0' && *p <= '9'; p++) {
+			v = v * 10.0 + (*p - '0');
+			exp10--;
+			digits = true;
+		}
+	}
+	if (!digits) {
+		return fail(ps, "expected a number");
+	}
+	ps->p = p;
+	if (p < ps->end && (*p == 'e' || *p == 'E')) {
+		int32_t e;
+
+		*integral = false;
+		ps->p++;
+		if (ps->p < ps->end && *ps->p == '+') {
+			ps->p++;
+		}
+		if (!parse_int(ps, &e) || e < -60 || e > 60) {
+			return fail(ps, "exponent out of range");
+		}
+		exp10 += (int)e;
+	}
+	for (; exp10 > 0; exp10--) {
+		v *= 10.0;
+	}
+	for (; exp10 < 0; exp10++) {
+		v /= 10.0;
+	}
+	if (v > 3.0e38) {
+		ps->p = start;
+		return fail(ps, "number out of range");
+	}
+	*out = neg ? -v : v;
+	return true;
+}
+
+/*
+ * A literal of a leaf parameter with `q` fraction bits: an integer or
+ * true / false; with q > 0 also a fraction, converted to fixed point.
+ */
+static bool parse_param_literal(struct parser *ps, unsigned int q, int32_t *out)
+{
+	const char *at;
+	double d;
+	bool integral;
+
+	skip_ws(ps);
+	if (q == 0U || (ps->p < ps->end && (*ps->p == 't' || *ps->p == 'f'))) {
+		if (!parse_literal(ps, out)) {
+			return false;
+		}
+		*out = orchard_fixed_from_int(*out, q);
+		return true;
+	}
+	at = ps->p;
+	if (!parse_real(ps, &d, &integral)) {
+		return false;
+	}
+	d *= (double)((uint32_t)1 << q);
+	if (d >= 2147483647.0 || d <= -2147483648.0) {
+		ps->p = at;
+		return fail(ps, "number out of range");
+	}
+	*out = (int32_t)((d < 0.0) ? d - 0.5 : d + 0.5);
+	return true;
+}
+
+/* "arg", "ms", "n", "value": a literal, "{name}" or "$pN" */
 static bool parse_value(struct parser *ps, struct orchard_node *node)
 {
 	struct ref r;
 
 	skip_ws(ps);
-	node->flags &= (uint8_t)~ORCHARD_FLAG_ARG_BB;
+	node->flags &= (uint8_t)~(ORCHARD_FLAG_ARG_BB | ORCHARD_FLAG_ARG_PV);
 	if (ps->p < ps->end && *ps->p == '"') {
-		/* Plain strings are a type error, "{...}" a reference */
-		if (ps->p + 1 >= ps->end || ps->p[1] != '{') {
+		/* Plain strings are a type error, "{...}" and "$pN" references */
+		if (!at_ref(ps)) {
 			return fail(ps, "expected integer");
 		}
 		if (!parse_ref(ps, USE_READ, &r)) {
 			return false;
 		}
 		node->arg = r.value;
-		if (!r.literal) {
+		if (r.pvec) {
+			node->flags |= ORCHARD_FLAG_ARG_PV;
+		} else if (!r.literal) {
 			node->flags |= ORCHARD_FLAG_ARG_BB;
 		}
 		return true;
@@ -501,11 +648,16 @@ static bool parse_operand(struct parser *ps, struct operand *o)
 	memset(o, 0, sizeof(*o));
 	o->at = ps->p;
 	if (ps->p < ps->end && *ps->p == '"') {
-		if (ps->p + 1 >= ps->end || ps->p[1] != '{') {
+		if (!at_ref(ps)) {
 			return fail(ps, "expected a number or \"{name}\"");
 		}
 		if (!parse_ref(ps, USE_READ, &r)) {
 			return false;
+		}
+		if (r.pvec) {
+			ps->p = o->at;
+			return fail(ps, "math operands cannot read the parameter vector, "
+					"set an entry from it");
 		}
 		o->v = r.value;
 		o->entry = !r.literal;
@@ -597,7 +749,7 @@ static bool parse_params(struct parser *ps, struct orchard_node *node, const cha
 	do {
 		const char *at;
 		int32_t v;
-		bool bb = false;
+		uint8_t src = ORCHARD_PARAM_LITERAL;
 		int i;
 
 		if (!parse_string(ps, &key) || !expect(ps, ':', "expected ':'")) {
@@ -615,18 +767,24 @@ static bool parse_params(struct parser *ps, struct orchard_node *node, const cha
 		if (ps->p < ps->end && *ps->p == '"') {
 			struct ref r;
 
-			if (ps->p + 1 >= ps->end || ps->p[1] != '{') {
+			if (!at_ref(ps)) {
 				return fail(ps, "expected integer");
 			}
 			if (!parse_ref(ps, USE_READ, &r)) {
 				return false;
 			}
 			v = r.value;
-			bb = !r.literal;
-		} else if (!parse_literal(ps, &v)) {
+			src = r.pvec      ? ORCHARD_PARAM_PVEC
+			      : r.literal ? ORCHARD_PARAM_LITERAL
+					  : ORCHARD_PARAM_ENTRY;
+			if (r.literal) {
+				/* Through a port: an integer, as written */
+				v = orchard_fixed_from_int(v, leaf->params[i].frac_bits);
+			}
+		} else if (!parse_param_literal(ps, leaf->params[i].frac_bits, &v)) {
 			return false;
 		}
-		if (orchard_param_put(ps->tree, node, (size_t)i, v, bb) != 0) {
+		if (orchard_param_put(ps->tree, node, (size_t)i, v, src) != 0) {
 			ps->p = at;
 			return fail(ps, "more leaf parameters than the parameter storage");
 		}
@@ -657,7 +815,33 @@ struct node_keys {
 	struct str id;           /* subtree: the definition */
 	const char *ports_at;    /* subtree: the "ports" object */
 #endif
+#if ORCHARD_NODE_IDS
+	const char *uid_at;      /* "uid", NULL if none */
+	int32_t uid;
+#endif
 };
+
+#if ORCHARD_NODE_IDS
+/* Store the node's explicit "uid": it must be unique in the tree */
+static bool set_uid(struct parser *ps, const struct orchard_node *node, const struct node_keys *k)
+{
+	struct orchard_tree *tree = ps->tree;
+	size_t idx = (size_t)(node - tree->pool);
+
+	if (k->uid_at == NULL) {
+		return true;
+	}
+	/* Path IDs are given after the build: every nonzero ID now is a uid */
+	for (size_t i = 0; i < tree->used && i < tree->ids_size; i++) {
+		if (i != idx && tree->ids[i] == (uint32_t)k->uid) {
+			ps->p = k->uid_at;
+			return fail(ps, "duplicate \"uid\"");
+		}
+	}
+	tree->ids[idx] = (uint32_t)k->uid;
+	return true;
+}
+#endif
 
 #if ORCHARD_MATH
 /* math and math_condition: the op, then the operands, which it decides about */
@@ -912,6 +1096,22 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 				}
 				k.seen |= KEY_OPERANDS;
 #endif
+#if ORCHARD_NODE_IDS
+			} else if (str_eq(key, "uid")) {
+				skip_ws(ps);
+				k.uid_at = ps->p;
+				if (!parse_int(ps, &k.uid)) {
+					return false;
+				}
+				if (k.uid <= 0) {
+					ps->p = k.uid_at;
+					return fail(ps, "\"uid\" must be > 0");
+				}
+				if ((size_t)(node - ps->tree->pool) >= ps->tree->ids_size) {
+					ps->p = k.uid_at;
+					return fail(ps, "\"uid\" needs node ID storage");
+				}
+#endif
 			} else if (str_eq(key, "success") || str_eq(key, "failure")) {
 				bool success = str_eq(key, "success");
 
@@ -946,7 +1146,19 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 
 #if ORCHARD_JSON_SUBTREES
 	if (k.subtree) {
-		return expand_subtree(ps, &k, obj_start, out);
+		if (!expand_subtree(ps, &k, obj_start, out)) {
+			return false;
+		}
+#if ORCHARD_NODE_IDS
+		/* The instance's uid names the root of its copy */
+		if (k.uid_at != NULL && (size_t)(*out - ps->tree->pool) >= ps->tree->ids_size) {
+			ps->p = k.uid_at;
+			return fail(ps, "\"uid\" needs node ID storage");
+		}
+		return set_uid(ps, *out, &k);
+#else
+		return true;
+#endif
 	}
 #endif
 
@@ -961,6 +1173,11 @@ static bool parse_node(struct parser *ps, struct orchard_node **out)
 		if (orchard_type_is_leaf(node->type) && !parse_params(ps, node, obj_start)) {
 			return false;
 		}
+#if ORCHARD_NODE_IDS
+		if (!set_uid(ps, node, &k)) {
+			return false;
+		}
+#endif
 		ps->p = after;
 	}
 
@@ -1132,8 +1349,9 @@ static bool parse_port_bindings(struct parser *ps, struct scope *sc)
 				}
 				port->value = r.value;
 				port->literal = r.literal;
+				port->pvec = r.pvec;
 #if ORCHARD_BLACKBOARD
-				if (!r.literal && bb->entries[r.value].type != port->type) {
+				if (!r.literal && !r.pvec && bb->entries[r.value].type != port->type) {
 					ps->p = at + 2;
 					return fail(ps, "port type does not match the blackboard entry");
 				}
@@ -1143,6 +1361,7 @@ static bool parse_port_bindings(struct parser *ps, struct scope *sc)
 					return false;
 				}
 				port->literal = true;
+				port->pvec = false;
 			}
 			if (port->literal && port->dir != PORT_IN) {
 				ps->p = at;
@@ -1391,6 +1610,27 @@ static bool parse_document(struct parser *ps)
 	return fail(ps, "missing \"root\"");
 }
 
+/* Fill `err` from the parser: the message and where it points */
+static void report(const struct parser *ps, bool ok, struct orchard_json_error *err)
+{
+	if (err == NULL) {
+		return;
+	}
+	err->msg = ps->err;
+	err->line = 1;
+	err->col = 1;
+	if (!ok) {
+		for (const char *c = ps->start; c < ps->err_at && c < ps->end; c++) {
+			if (*c == '\n') {
+				err->line++;
+				err->col = 1;
+			} else {
+				err->col++;
+			}
+		}
+	}
+}
+
 int orchard_load_json(struct orchard_tree *tree, const char *json, size_t len,
 		      struct orchard_json_error *err)
 {
@@ -1408,21 +1648,7 @@ int orchard_load_json(struct orchard_tree *tree, const char *json, size_t len,
 	orchard_clear(tree);
 	ok = parse_document(&ps);
 
-	if (err != NULL) {
-		err->msg = ps.err;
-		err->line = 1;
-		err->col = 1;
-		if (!ok) {
-			for (const char *c = json; c < ps.err_at && c < ps.end; c++) {
-				if (*c == '\n') {
-					err->line++;
-					err->col = 1;
-				} else {
-					err->col++;
-				}
-			}
-		}
-	}
+	report(&ps, ok, err);
 
 	if (ok && orchard_init_nodes(tree, &init_name) != 0) {
 		/* The tree is valid, a leaf's init hook refused it */
@@ -1440,3 +1666,138 @@ int orchard_load_json(struct orchard_tree *tree, const char *json, size_t len,
 	}
 	return 0;
 }
+
+#if ORCHARD_PVEC
+/* [values]: stores them in `out` if not NULL, counts them in `*n` */
+static bool parse_pvec_array(struct parser *ps, struct orchard_pv *out, size_t *n)
+{
+	*n = 0;
+	if (!expect(ps, '[', "expected '[' of values") || !enter(ps)) {
+		return false;
+	}
+	if (!accept(ps, ']')) {
+		do {
+			struct orchard_pv v;
+			const char *at;
+
+			memset(&v, 0, sizeof(v));
+			skip_ws(ps);
+			at = ps->p;
+			if (ps->p < ps->end && (*ps->p == 't' || *ps->p == 'f')) {
+				if (!parse_literal(ps, &v.v.i)) {
+					return false;
+				}
+			} else {
+				double d;
+				bool integral;
+
+				if (!parse_real(ps, &d, &integral)) {
+					return false;
+				}
+				if (integral && d >= -2147483648.0 && d <= 2147483647.0) {
+					v.v.i = (int32_t)d;
+				} else {
+					v.type = ORCHARD_PV_FLOAT;
+					v.v.f = (float)d;
+				}
+			}
+			if (*n >= ps->tree->pvec_size) {
+				ps->p = at;
+				return fail(ps, "more values than the parameter vector storage");
+			}
+			if (out != NULL) {
+				out[*n] = v;
+			}
+			(*n)++;
+		} while (accept(ps, ','));
+		if (!expect(ps, ']', "expected ',' or ']'")) {
+			return false;
+		}
+	}
+	ps->depth--;
+	return true;
+}
+
+/* [values], or an object with "pvec": [values] */
+static bool parse_pvec_doc(struct parser *ps, struct orchard_pv *out, size_t *n)
+{
+	bool found = false;
+	struct str key;
+
+	skip_ws(ps);
+	if (ps->p < ps->end && *ps->p == '[') {
+		if (!parse_pvec_array(ps, out, n)) {
+			return false;
+		}
+	} else {
+		if (!expect(ps, '{', "expected '[' or '{'") || !enter(ps)) {
+			return false;
+		}
+		if (!accept(ps, '}')) {
+			do {
+				if (!parse_string(ps, &key) || !expect(ps, ':', "expected ':'")) {
+					return false;
+				}
+				if (str_eq(key, "pvec")) {
+					if (found) {
+						return fail(ps, "duplicate \"pvec\"");
+					}
+					if (!parse_pvec_array(ps, out, n)) {
+						return false;
+					}
+					found = true;
+				} else if (!skip_value(ps)) {
+					return false;
+				}
+			} while (accept(ps, ','));
+			if (!expect(ps, '}', "expected ',' or '}'")) {
+				return false;
+			}
+		}
+		ps->depth--;
+		if (!found) {
+			ps->p = ps->start;
+			return fail(ps, "missing \"pvec\"");
+		}
+	}
+	skip_ws(ps);
+	if (ps->p != ps->end && *ps->p != '\0') {
+		return fail(ps, "trailing data after document");
+	}
+	return true;
+}
+
+int orchard_load_pvec_json(struct orchard_tree *tree, const char *json, size_t len,
+			   struct orchard_json_error *err)
+{
+	struct parser ps;
+	size_t n = 0;
+	bool ok;
+
+	memset(&ps, 0, sizeof(ps));
+	ps.tree = tree;
+	ps.p = json;
+	ps.end = json + len;
+	ps.start = json;
+
+	if (tree->pvec == NULL) {
+		ok = fail(&ps, "no parameter vector");
+	} else {
+		/* Checked whole first, so a bad document leaves the vector as it was */
+		ok = parse_pvec_doc(&ps, NULL, &n);
+		if (ok && n < tree->pvec_need) {
+			ps.p = json;
+			ok = fail(&ps, "fewer values than the tree reads");
+		}
+	}
+	report(&ps, ok, err);
+	if (!ok) {
+		return -1;
+	}
+	ps.p = json;
+	ps.depth = 0;
+	(void)parse_pvec_doc(&ps, tree->pvec, &n);
+	memset(&tree->pvec[n], 0, (tree->pvec_size - n) * sizeof(tree->pvec[0]));
+	return 0;
+}
+#endif

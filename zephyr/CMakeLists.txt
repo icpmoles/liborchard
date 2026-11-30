@@ -11,6 +11,7 @@ if(CONFIG_ORCHARD)
     ${ORCHARD_DIR}/src/orchard_cbor.c
     ${ORCHARD_DIR}/src/orchard_json.c
     ${ORCHARD_DIR}/src/orchard_report.c
+    ${ORCHARD_DIR}/src/orchard_trace.c
     ${ORCHARD_DIR}/src/orchard_worker.c
     ${ORCHARD_DIR}/src/node_types.c
     ${ORCHARD_DIR}/src/port_common.c

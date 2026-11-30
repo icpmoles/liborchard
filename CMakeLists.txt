@@ -14,7 +14,8 @@
 #
 # Clock width: -DORCHARD_TIME_64BIT=ON/OFF (default: ON on 64-bit targets).
 # Optional features, all ON by default: -DORCHARD_BLACKBOARD=OFF,
-# -DORCHARD_DEMAND=OFF, -DORCHARD_JSON_SUBTREES=OFF, -DORCHARD_MATH=OFF (see orchard.h).
+# -DORCHARD_DEMAND=OFF, -DORCHARD_JSON_SUBTREES=OFF, -DORCHARD_MATH=OFF, -DORCHARD_PVEC=OFF,
+# -DORCHARD_TRACE=OFF, -DORCHARD_STATS=OFF (see orchard.h).
 #
 # QNX: configure with the SDP toolchain, e.g.
 #   cmake -B build-qnx -DCMAKE_SYSTEM_NAME=QNX -DCMAKE_C_COMPILER=qcc \
@@ -37,6 +38,7 @@ add_library(orchard STATIC
   src/orchard_cbor.c
   src/orchard_json.c
   src/orchard_report.c
+  src/orchard_trace.c
   src/orchard_worker.c
   src/node_types.c
   src/port_common.c
@@ -76,6 +78,9 @@ option(ORCHARD_DEMAND "Demands: scope and renew nodes (needs ORCHARD_BLACKBOARD)
 option(ORCHARD_JSON_SUBTREES "Subtrees in JSON tree files" ON)
 option(ORCHARD_MATH "math and math_condition nodes (needs ORCHARD_BLACKBOARD; links libm)" ON)
 option(ORCHARD_MATH_FUNCTIONS "math ops of the float functions: pow, atan2, trigonometry, exp, ln..." ON)
+option(ORCHARD_PVEC "Parameter vector: \"$pN\" values tuned apart from the tree" ON)
+option(ORCHARD_TRACE "Trace ring of node status changes, stable node IDs" ON)
+option(ORCHARD_STATS "Per-node counters: ticks, results, halts, time RUNNING" ON)
 if(ORCHARD_DEMAND AND NOT ORCHARD_BLACKBOARD)
   message(FATAL_ERROR "ORCHARD_DEMAND needs ORCHARD_BLACKBOARD")
 endif()
@@ -88,7 +93,7 @@ if(NOT ORCHARD_MATH)
   set(ORCHARD_MATH_FUNCTIONS OFF)
 endif()
 foreach(feature ORCHARD_BLACKBOARD ORCHARD_DEMAND ORCHARD_JSON_SUBTREES ORCHARD_MATH
-        ORCHARD_MATH_FUNCTIONS)
+        ORCHARD_MATH_FUNCTIONS ORCHARD_PVEC ORCHARD_TRACE ORCHARD_STATS)
   if(${feature})
     target_compile_definitions(orchard PUBLIC ${feature}=1)
   else()

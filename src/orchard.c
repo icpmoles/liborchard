@@ -7,6 +7,7 @@
 #include <orchard/orchard.h>
 
 #include <orchard/orchard_demand.h>
+#include <orchard/orchard_trace.h>
 
 #include "blackboard.h"
 #include "node_types.h"
@@ -22,6 +23,213 @@ void orchard_init(struct orchard_tree *tree, struct orchard_node *pool, size_t p
 	tree->num_leaves = num_leaves;
 	tree->user = user;
 	tree->now_ms = now_ms;
+	orchard_seed(tree, 0);
+}
+
+/* The time of the next tick: the clock, or the fixed step times the tick number */
+static orchard_time_t clock_now(const struct orchard_tree *tree)
+{
+	if (tree->step_ms != 0U) {
+		return (orchard_time_t)tree->ticks * tree->step_ms;
+	}
+	return (tree->now_ms != NULL) ? tree->now_ms() : 0;
+}
+
+void orchard_set_fixed_step(struct orchard_tree *tree, uint32_t step_ms)
+{
+	tree->step_ms = step_ms;
+	tree->now = clock_now(tree);
+}
+
+/* splitmix32: expands the seed into the generator's state */
+static uint32_t splitmix32(uint32_t *x)
+{
+	uint32_t z = (*x += 0x9E3779B9U);
+
+	z = (z ^ (z >> 16)) * 0x85EBCA6BU;
+	z = (z ^ (z >> 13)) * 0xC2B2AE35U;
+	return z ^ (z >> 16);
+}
+
+static void reseed(struct orchard_tree *tree)
+{
+	uint32_t x = tree->seed;
+
+	for (size_t i = 0; i < 4U; i++) {
+		tree->rng[i] = splitmix32(&x);
+	}
+	/* xoshiro's only bad state; splitmix32 never gives four zeros, but cheap to be sure */
+	if ((tree->rng[0] | tree->rng[1] | tree->rng[2] | tree->rng[3]) == 0U) {
+		tree->rng[0] = 1U;
+	}
+}
+
+void orchard_seed(struct orchard_tree *tree, uint32_t seed)
+{
+	tree->seed = seed;
+	reseed(tree);
+}
+
+static uint32_t rotl(uint32_t x, unsigned int k)
+{
+	return (x << k) | (x >> (32U - k));
+}
+
+/* xoshiro128** 1.1 (Blackman, Vigna) */
+uint32_t orchard_rand(struct orchard_tree *tree)
+{
+	uint32_t *s = tree->rng;
+	uint32_t result;
+	uint32_t t;
+
+	/* A tree not set up by orchard_init() (orchard.hpp's constexpr Tree) */
+	if ((s[0] | s[1] | s[2] | s[3]) == 0U) {
+		reseed(tree);
+	}
+	result = rotl(s[1] * 5U, 7) * 9U;
+	t = s[1] << 9;
+
+	s[2] ^= s[0];
+	s[3] ^= s[1];
+	s[1] ^= s[2];
+	s[0] ^= s[3];
+	s[2] ^= t;
+	s[3] = rotl(s[3], 11);
+	return result;
+}
+
+/* Lemire's multiply-and-reject: no bias, no division in the common case */
+uint32_t orchard_rand_below(struct orchard_tree *tree, uint32_t n)
+{
+	uint64_t m;
+
+	if (n == 0U) {
+		return 0;
+	}
+	m = (uint64_t)orchard_rand(tree) * n;
+	if ((uint32_t)m < n) {
+		uint32_t floor = (uint32_t)(-n) % n;
+
+		while ((uint32_t)m < floor) {
+			m = (uint64_t)orchard_rand(tree) * n;
+		}
+	}
+	return (uint32_t)(m >> 32);
+}
+
+float orchard_rand_float(struct orchard_tree *tree)
+{
+	return (float)(orchard_rand(tree) >> 8) * (1.0f / 16777216.0f);
+}
+
+/* Nearest int32 to `f`, halves away from zero, saturated; NaN is 0 */
+static int32_t float_to_int(float f)
+{
+	if (f != f) {
+		return 0;
+	}
+	if (f >= 2147483520.0f) {
+		return INT32_MAX;
+	}
+	if (f <= -2147483648.0f) {
+		return INT32_MIN;
+	}
+	return (int32_t)((f < 0.0f) ? f - 0.5f : f + 0.5f);
+}
+
+/* The real value `v` in fixed point with `q` (<= 30) fraction bits, saturated */
+static int32_t int_to_fixed(int32_t v, unsigned int q)
+{
+	int64_t r = (int64_t)v * ((int64_t)1 << q);
+
+	if (r > INT32_MAX) {
+		return INT32_MAX;
+	}
+	if (r < INT32_MIN) {
+		return INT32_MIN;
+	}
+	return (int32_t)r;
+}
+
+static int32_t float_to_fixed(float f, unsigned int q)
+{
+	return float_to_int(f * (float)((uint32_t)1 << q));
+}
+
+#if ORCHARD_PVEC
+void orchard_set_pvec(struct orchard_tree *tree, struct orchard_pv *pv, size_t n)
+{
+	tree->pvec = pv;
+	tree->pvec_size = (pv != NULL) ? n : 0U;
+}
+
+int orchard_pvec_set_int(struct orchard_tree *tree, size_t i, int32_t v)
+{
+	if (i >= tree->pvec_size) {
+		return -1;
+	}
+	tree->pvec[i].v.i = v;
+	tree->pvec[i].type = ORCHARD_PV_INT;
+	return 0;
+}
+
+int orchard_pvec_set_float(struct orchard_tree *tree, size_t i, float v)
+{
+	if (i >= tree->pvec_size) {
+		return -1;
+	}
+	tree->pvec[i].v.f = v;
+	tree->pvec[i].type = ORCHARD_PV_FLOAT;
+	return 0;
+}
+
+int32_t orchard_pvec_int(const struct orchard_tree *tree, size_t i)
+{
+	const struct orchard_pv *pv;
+
+	if (i >= tree->pvec_size) {
+		return 0;
+	}
+	pv = &tree->pvec[i];
+	return (pv->type == ORCHARD_PV_FLOAT) ? float_to_int(pv->v.f) : pv->v.i;
+}
+
+float orchard_pvec_float(const struct orchard_tree *tree, size_t i)
+{
+	const struct orchard_pv *pv;
+
+	if (i >= tree->pvec_size) {
+		return 0.0f;
+	}
+	pv = &tree->pvec[i];
+	return (pv->type == ORCHARD_PV_FLOAT) ? pv->v.f : (float)pv->v.i;
+}
+#endif
+
+int32_t orchard_node_arg(const struct orchard_tree *tree, const struct orchard_node *node)
+{
+#if ORCHARD_PVEC
+	if ((node->flags & ORCHARD_FLAG_ARG_PV) != 0U) {
+		return orchard_pvec_int(tree, (size_t)node->arg);
+	}
+#endif
+#if ORCHARD_BLACKBOARD
+	if ((node->flags & ORCHARD_FLAG_ARG_BB) != 0U && tree->bb != NULL) {
+		return orchard_bb_get_int(tree->bb, node->arg);
+	}
+#endif
+	(void)tree;
+	return node->arg;
+}
+
+int32_t orchard_fixed_from_int(int32_t v, unsigned int q)
+{
+	return (q == 0U) ? v : int_to_fixed(v, q);
+}
+
+int32_t orchard_fixed_from_float(float f, unsigned int q)
+{
+	return float_to_fixed(f, q);
 }
 
 void orchard_set_params(struct orchard_tree *tree, struct orchard_param *params, size_t n)
@@ -58,7 +266,7 @@ static size_t param_pos(const struct orchard_tree *tree, uint16_t node, uint8_t 
 }
 
 int orchard_param_put(struct orchard_tree *tree, const struct orchard_node *node, size_t i,
-		      int32_t value, bool bb)
+		      int32_t value, uint8_t src)
 {
 	size_t idx = (size_t)(node - tree->pool);
 	struct orchard_param *p;
@@ -81,7 +289,7 @@ int orchard_param_put(struct orchard_tree *tree, const struct orchard_node *node
 	p->value = value;
 	p->node = (uint16_t)idx;
 	p->index = (uint8_t)i;
-	p->bb = bb ? 1U : 0U;
+	p->src = src;
 	return 0;
 }
 
@@ -103,6 +311,7 @@ int32_t orchard_node_param(const struct orchard_tree *tree, const struct orchard
 			   size_t i)
 {
 	const struct orchard_param *p;
+	unsigned int q;
 
 	if (node == NULL || !orchard_type_is_leaf(node->type) || i >= node->leaf->num_params ||
 	    i >= ORCHARD_PARAMS_MAX) {
@@ -112,17 +321,59 @@ int32_t orchard_node_param(const struct orchard_tree *tree, const struct orchard
 	if (p == NULL) {
 		return node->leaf->params[i].def;
 	}
+	q = node->leaf->params[i].frac_bits;
+	switch (p->src) {
 #if ORCHARD_BLACKBOARD
-	if (p->bb != 0U && tree->bb != NULL) {
-		return orchard_bb_get_int(tree->bb, p->value);
-	}
+	case ORCHARD_PARAM_ENTRY:
+		if (tree->bb == NULL) {
+			return 0;
+		}
+		if (q == 0U) {
+			return orchard_bb_get_int(tree->bb, p->value);
+		} else {
+			struct orchard_bb_typed t = orchard_bb_load(tree->bb, p->value);
+
+			if (t.type == ORCHARD_BB_TYPE_FLOAT) {
+				return float_to_fixed(t.v.f, q);
+			}
+			return int_to_fixed((t.type == ORCHARD_BB_TYPE_BOOL) ? (int32_t)t.v.b : t.v.i, q);
+		}
 #endif
-	return p->value;
+#if ORCHARD_PVEC
+	case ORCHARD_PARAM_PVEC:
+		if ((size_t)p->value >= tree->pvec_size) {
+			return 0;
+		}
+		if (tree->pvec[p->value].type == ORCHARD_PV_FLOAT) {
+			return float_to_fixed(tree->pvec[p->value].v.f, q);
+		}
+		return orchard_fixed_from_int(tree->pvec[p->value].v.i, q);
+#endif
+	default:
+		return p->value;
+	}
+}
+
+float orchard_node_param_float(const struct orchard_tree *tree, const struct orchard_node *node,
+			       size_t i)
+{
+	int32_t v = orchard_node_param(tree, node, i);
+	unsigned int q = 0;
+
+	if (node != NULL && orchard_type_is_leaf(node->type) && i < node->leaf->num_params) {
+		q = node->leaf->params[i].frac_bits;
+	}
+	return (float)v / (float)((uint32_t)1 << q);
 }
 
 int32_t orchard_leaf_param(const struct orchard_tree *tree, size_t i)
 {
 	return orchard_node_param(tree, tree->leaf_node, i);
+}
+
+float orchard_leaf_param_float(const struct orchard_tree *tree, size_t i)
+{
+	return orchard_node_param_float(tree, tree->leaf_node, i);
 }
 
 static void deinit_nodes(struct orchard_tree *tree, size_t end)
@@ -144,6 +395,10 @@ static void deinit_nodes(struct orchard_tree *tree, size_t end)
 
 int orchard_init_nodes(struct orchard_tree *tree, const char **err_name)
 {
+#if ORCHARD_NODE_IDS
+	orchard_ids_fill(tree);
+#endif
+	tree->now = clock_now(tree);
 	for (size_t i = 0; i < tree->used; i++) {
 		struct orchard_node *node = &tree->pool[i];
 		int rc;
@@ -177,6 +432,14 @@ void orchard_clear(struct orchard_tree *tree)
 	tree->root = NULL;
 	tree->ticks = 0;
 	tree->gen++;
+#if ORCHARD_PVEC
+	tree->pvec_need = 0;
+#endif
+	reseed(tree);
+	tree->now = clock_now(tree);
+#if ORCHARD_TRACE || ORCHARD_STATS || ORCHARD_NODE_IDS
+	orchard_observe_reset(tree);
+#endif
 }
 
 #if ORCHARD_DEMAND
@@ -189,7 +452,7 @@ static struct orchard_demand *demand_of(const struct orchard_tree *tree,
 #endif
 
 /* Reset a node that was RUNNING and is not going to be ticked to completion */
-static void halt_node(const struct orchard_tree *tree, struct orchard_node *node)
+static void halt_node(struct orchard_tree *tree, struct orchard_node *node)
 {
 	if (node->status != ORCHARD_RUNNING) {
 		return;
@@ -204,6 +467,9 @@ static void halt_node(const struct orchard_tree *tree, struct orchard_node *node
 	if (node->type == ORCHARD_SCOPE) {
 		orchard_demand_release(demand_of(tree, node));
 	}
+#endif
+#if ORCHARD_TRACE || ORCHARD_STATS
+	orchard_observe_halt(tree, node);
 #endif
 	node->status = ORCHARD_IDLE;
 	node->cur = NULL;
@@ -236,11 +502,10 @@ static bool time_is_up(const struct orchard_tree *tree, struct orchard_node *nod
 	int32_t ms = orchard_node_arg(tree, node);
 
 	if (node->status != ORCHARD_RUNNING) {
-		set_wait_start(node, tree->now_ms());
+		set_wait_start(node, tree->now);
 	}
 	/* Unsigned: with a 32-bit clock the difference is right across the wrap */
-	return ms <= 0 ||
-	       (orchard_time_t)(tree->now_ms() - wait_start(node)) >= (orchard_time_t)ms;
+	return ms <= 0 || (orchard_time_t)(tree->now - wait_start(node)) >= (orchard_time_t)ms;
 }
 
 #if ORCHARD_BLACKBOARD
@@ -253,6 +518,17 @@ static struct orchard_bb_typed node_value(const struct orchard_tree *tree,
 	if ((node->flags & ORCHARD_FLAG_ARG_BB) != 0U) {
 		t = orchard_bb_load(tree->bb, node->arg);
 	}
+#if ORCHARD_PVEC
+	if ((node->flags & ORCHARD_FLAG_ARG_PV) != 0U) {
+		if ((size_t)node->arg < tree->pvec_size &&
+		    tree->pvec[node->arg].type == ORCHARD_PV_FLOAT) {
+			t.type = ORCHARD_BB_TYPE_FLOAT;
+			t.v.f = tree->pvec[node->arg].v.f;
+		} else {
+			t.v.i = orchard_pvec_int(tree, (size_t)node->arg);
+		}
+	}
+#endif
 	return t;
 }
 
@@ -351,7 +627,7 @@ static enum orchard_status tick_composite(struct orchard_tree *tree, struct orch
 	return (stop == ORCHARD_FAILURE) ? ORCHARD_SUCCESS : ORCHARD_FAILURE;
 }
 
-static void halt_running_children(const struct orchard_tree *tree, struct orchard_node *node)
+static void halt_running_children(struct orchard_tree *tree, struct orchard_node *node)
 {
 	for (struct orchard_node *c = node->child; c != NULL; c = c->next) {
 		halt_node(tree, c);
@@ -493,6 +769,9 @@ static enum orchard_status tick_repeat(struct orchard_tree *tree, struct orchard
 static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_node *node)
 {
 	enum orchard_status s;
+#if ORCHARD_TRACE || ORCHARD_STATS
+	uint8_t prev = node->status;
+#endif
 
 	switch (node->type) {
 	case ORCHARD_SEQUENCE:
@@ -642,6 +921,9 @@ static enum orchard_status tick_node(struct orchard_tree *tree, struct orchard_n
 	if (s != ORCHARD_RUNNING) {
 		node->state = 0;
 	}
+#if ORCHARD_TRACE || ORCHARD_STATS
+	orchard_observe(tree, node, prev, s);
+#endif
 	return s;
 }
 
@@ -654,8 +936,16 @@ enum orchard_status orchard_tick(struct orchard_tree *tree)
 	for (size_t i = 0; i < tree->used; i++) {
 		tree->pool[i].flags &= (uint8_t)~ORCHARD_FLAG_TICKED;
 	}
+	tree->now = clock_now(tree);
 	tree->ticks++;
-	return tick_node(tree, tree->root);
+	{
+		enum orchard_status s = tick_node(tree, tree->root);
+
+#if ORCHARD_STATS
+		tree->last_now = tree->now;
+#endif
+		return s;
+	}
 }
 
 void orchard_halt(struct orchard_tree *tree)
@@ -663,4 +953,26 @@ void orchard_halt(struct orchard_tree *tree)
 	if (tree->root != NULL) {
 		halt_node(tree, tree->root);
 	}
+}
+
+void orchard_restart(struct orchard_tree *tree)
+{
+	orchard_halt(tree);
+	for (size_t i = 0; i < tree->used; i++) {
+		struct orchard_node *node = &tree->pool[i];
+
+		node->status = ORCHARD_IDLE;
+		node->cur = NULL;
+		node->state = 0;
+#if ORCHARD_TIME_64BIT
+		node->state_hi = 0;
+#endif
+		node->flags &= (uint8_t)~ORCHARD_FLAG_TICKED;
+		if (node->type == ORCHARD_RUN_ONCE) {
+			node->flags &= (uint8_t)~(ORCHARD_FLAG_DONE | ORCHARD_FLAG_PASSED);
+		}
+	}
+	tree->ticks = 0;
+	reseed(tree);
+	tree->now = clock_now(tree);
 }

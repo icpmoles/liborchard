@@ -25,6 +25,7 @@
 
 #define DOC_CATALOG 1U
 #define DOC_TREE 2U
+#define DOC_PVEC 3U
 #define FORMAT_VERSION 1U
 
 #define SUBTREE_CODE 23
@@ -41,6 +42,7 @@
 
 /* Port types (§4.5) that a leaf parameter takes */
 #define PTYPE_INT 0U
+#define PTYPE_FLOAT 1U
 #define PTYPE_BOOL 2U
 
 /* Leaf kinds (§4.5); KIND_ANY: not in the catalog, look in both tables */
@@ -77,7 +79,7 @@ const char *orchard_rc_name(int rc)
 		"unknown_leaf", "unknown_entry",    "type_mismatch", "bad_children",
 		"bad_argument", "bad_subtree",      "no_local_entries", "init_failed",
 		"catalog_mismatch", "io",           "busy",          "in_progress",
-		"refused",      "no_tree",
+		"refused",      "no_tree",          "pvec_mismatch",
 	};
 
 	return (rc >= 0 && (size_t)rc < sizeof(names) / sizeof(names[0])) ? names[rc] : "unknown";
@@ -161,7 +163,7 @@ static bool header_needs(struct cbor_rd *r, struct orchard_doc_header *h)
 		if (k == 0) {
 			continue;
 		}
-		if (key < 7U) {
+		if (key < ORCHARD_DOC_NEEDS) {
 			if (!cbor_uint(r, UINT32_MAX, &h->needs[key])) {
 				return false;
 			}
@@ -358,6 +360,7 @@ struct leaf_model {
 	struct bport port[LEAF_MAX_PORTS];
 	const char *pname[LEAF_MAX_PORTS];
 	size_t plen[LEAF_MAX_PORTS];
+	uint8_t frac[LEAF_MAX_PORTS]; /* fixed-point parameters: constraint 6, else 0 */
 	bool unsupported; /* ports the runtime cannot give a leaf */
 };
 
@@ -399,6 +402,9 @@ static bool parse_leaf_model(struct cbor_rd *r, uint32_t *id, struct leaf_model 
 		struct bport *bp = (i < LEAF_MAX_PORTS) ? &m->port[i] : &dummy;
 		size_t pn;
 		uint32_t dir, type, bind;
+		uint32_t frac = 0;
+		struct cbor_lit def = {LIT_INT, 0, 0.0f};
+		bool has_def = false;
 		const char *pname;
 		size_t plen;
 
@@ -417,10 +423,6 @@ static bool parse_leaf_model(struct cbor_rd *r, uint32_t *id, struct leaf_model 
 		if (dir == DIR_IN) {
 			bp->use = has_arg ? U_PARAM : U_ARG;
 			bp->required = 1;
-			/* Parameters are integers: int, or bool as 0 and 1 */
-			if (has_arg && type != PTYPE_INT && type != PTYPE_BOOL) {
-				m->unsupported = true;
-			}
 			has_arg = true;
 		} else {
 			if (has_out) {
@@ -447,20 +449,44 @@ static bool parse_leaf_model(struct cbor_rd *r, uint32_t *id, struct leaf_model 
 					continue;
 				}
 				if (key == 0U && dir == DIR_IN) {
-					struct cbor_lit lit;
-
-					if (!cbor_literal(r, &lit)) {
+					if (!cbor_literal(r, &def)) {
 						return false;
 					}
-					if (lit.kind == LIT_FLOAT) {
-						m->unsupported = true;
+					has_def = true;
+				} else if (key == 6U) {
+					if (!cbor_uint(r, ORCHARD_Q_MAX, &frac) || frac == 0U) {
+						return false;
 					}
-					bp->def = lit.i;
-					bp->required = 0;
 				} else if (!cbor_skip(r)) {
 					return false;
 				}
 			}
+		}
+		if (bp->use == U_PARAM) {
+			/*
+			 * Parameters are integers: int, bool as 0 and 1, or a float
+			 * with fraction bits (constraint 6), fixed point (§4.5)
+			 */
+			bool fixed = (type == PTYPE_FLOAT && frac != 0U);
+
+			if (type != PTYPE_INT && type != PTYPE_BOOL && !fixed) {
+				m->unsupported = true;
+			}
+			if (i < LEAF_MAX_PORTS) {
+				m->frac[i] = (uint8_t)frac;
+			}
+			if (has_def) {
+				bp->def = (def.kind == LIT_FLOAT) ? orchard_fixed_from_float(def.f, frac)
+								  : orchard_fixed_from_int(def.i, frac);
+			}
+		} else if (has_def) {
+			if (def.kind == LIT_FLOAT) {
+				m->unsupported = true;
+			}
+			bp->def = def.i;
+		}
+		if (has_def) {
+			bp->required = 0;
 		}
 	}
 	return true;
@@ -633,7 +659,8 @@ int orchard_catalog_check(const struct orchard_catalog *cat, const struct orchar
 		e.name_len = m.name_len;
 		if (m.unsupported) {
 			e.rc = ORCHARD_RC_BAD_ARGUMENT;
-			e.msg = "leaf ports do not fit the runtime (arg, int parameters, one out)";
+			e.msg = "leaf ports do not fit the runtime (arg, int or fixed-point parameters, "
+				"one out)";
 			goto out;
 		}
 		leaf = rt_find_leaf(tree, m.name, m.name_len, m.kind == KIND_THREADED, &other);
@@ -653,6 +680,11 @@ int orchard_catalog_check(const struct orchard_catalog *cat, const struct orchar
 			    !name_eq(leaf->params[k].name, m.pname[p], m.plen[p])) {
 				same = false;
 				break;
+			}
+			if (m.frac[p] != leaf->params[k].frac_bits) {
+				e.rc = ORCHARD_RC_BAD_ARGUMENT;
+				e.msg = "parameter fraction bits differ from the leaf table";
+				goto out;
 			}
 			if (m.port[p].required == 0U && m.port[p].def != leaf->params[k].def) {
 				e.rc = ORCHARD_RC_BAD_ARGUMENT;
@@ -804,10 +836,11 @@ struct defn {
 
 /* A subtree port as bound by the instance being expanded */
 struct bound {
-	int32_t v; /* literal, or slot */
+	int32_t v; /* literal, slot or vector index */
 	uint8_t type;
 	uint8_t dir;
 	bool literal;
+	bool pvec; /* `v` is an index in the parameter vector */
 	bool ro;
 };
 
@@ -1141,9 +1174,10 @@ struct val {
 	uint8_t type;    /* slot: ORCHARD_BB_TYPE_* */
 	bool ro;         /* slot: read-only for trees */
 	bool through_in; /* reached through an in port */
+	bool pvec;       /* `v` is an index in the parameter vector */
 };
 
-/* value = literal / [0, i] / [1, i] */
+/* value = literal / [0, i] / [1, i] / [2, i] */
 static int read_value(struct loader *ld, struct cbor_rd *r, const struct scope *sc, struct val *v)
 {
 	const uint8_t *at = r->p;
@@ -1153,9 +1187,31 @@ static int read_value(struct loader *ld, struct cbor_rd *r, const struct scope *
 		size_t n;
 		uint32_t k, i;
 
-		if (!cbor_array(r, &n) || n != 2U || !cbor_uint(r, 1, &k) ||
+		if (!cbor_array(r, &n) || n != 2U || !cbor_uint(r, 2, &k) ||
 		    !cbor_uint(r, 0xFFFFU, &i)) {
 			return MALFORMED(ld, at);
+		}
+		if (k == 2U) {
+#if ORCHARD_PVEC
+			struct orchard_tree *t = ld->tree;
+
+			if (t->pvec == NULL) {
+				return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "no parameter vector");
+			}
+			if (i >= t->pvec_size) {
+				return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at,
+					    "parameter vector index out of range");
+			}
+			if (ld->build && i + 1U > t->pvec_need) {
+				t->pvec_need = i + 1U;
+			}
+			v->pvec = true;
+			v->v = (int32_t)i;
+			v->through_in = true;
+			return ORCHARD_RC_OK;
+#else
+			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "no parameter vector");
+#endif
 		}
 		if (k == 0U) {
 			if (i >= ld->nbb) {
@@ -1171,6 +1227,7 @@ static int read_value(struct loader *ld, struct cbor_rd *r, const struct scope *
 			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "port reference out of range");
 		}
 		v->literal = sc->port[i].literal;
+		v->pvec = sc->port[i].pvec;
 		v->kind = LIT_INT;
 		v->v = sc->port[i].v;
 		v->type = sc->port[i].type;
@@ -1196,9 +1253,37 @@ static int read_value(struct loader *ld, struct cbor_rd *r, const struct scope *
 static int apply_port(struct loader *ld, struct orchard_node *node, const struct bport *p,
 		      const struct val *v, const uint8_t *at, int32_t *thresh)
 {
-	if (v->literal && v->kind == LIT_FLOAT && p->use != U_A && p->use != U_B) {
+	/* Leaf parameters: p->def is the parameter's index, from map_params() */
+	unsigned int frac = (p->use == U_PARAM) ? node->leaf->params[p->def].frac_bits : 0U;
+
+	if (v->literal && v->kind == LIT_FLOAT && p->use != U_A && p->use != U_B && frac == 0U) {
 		return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "float literals are not supported here");
 	}
+#if ORCHARD_PVEC
+	/* A vector entry stands for a literal the host tunes (§5.4) */
+	if (v->pvec) {
+		if ((p->bind & BIND_LIT) == 0U) {
+			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "port needs a blackboard entry");
+		}
+		switch (p->use) {
+		case U_ARG:
+		case U_MS:
+			node->arg = v->v;
+			node->flags = (uint8_t)((node->flags & ~ORCHARD_FLAG_ARG_BB) |
+						ORCHARD_FLAG_ARG_PV);
+			return ORCHARD_RC_OK;
+		case U_PARAM:
+			break;
+		case U_A:
+		case U_B:
+			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at,
+				    "math operands cannot read the parameter vector");
+		default:
+			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at,
+				    "port takes a literal, not a parameter vector entry");
+		}
+	}
+#endif
 	if (v->literal && (p->bind & BIND_LIT) == 0U && p->use != U_OP) {
 		return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "port needs a blackboard entry");
 	}
@@ -1211,7 +1296,7 @@ static int apply_port(struct loader *ld, struct orchard_node *node, const struct
 				return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "ms must be >= 0");
 			}
 			node->arg = v->v;
-			node->flags &= (uint8_t)~ORCHARD_FLAG_ARG_BB;
+			node->flags &= (uint8_t)~(ORCHARD_FLAG_ARG_BB | ORCHARD_FLAG_ARG_PV);
 			return ORCHARD_RC_OK;
 		}
 		if (v->type == ORCHARD_BB_TYPE_DEMAND) {
@@ -1221,7 +1306,7 @@ static int apply_port(struct loader *ld, struct orchard_node *node, const struct
 			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "port takes a literal only");
 		}
 		node->arg = v->v;
-		node->flags |= ORCHARD_FLAG_ARG_BB;
+		node->flags = (uint8_t)((node->flags & ~ORCHARD_FLAG_ARG_PV) | ORCHARD_FLAG_ARG_BB);
 		return ORCHARD_RC_OK;
 	case U_KEY:
 	case U_OUT:
@@ -1285,20 +1370,31 @@ static int apply_port(struct loader *ld, struct orchard_node *node, const struct
 		}
 		thresh[p->use == U_THRESH_F] = v->v;
 		return ORCHARD_RC_OK;
-	case U_PARAM:
-		if (!v->literal && v->type == ORCHARD_BB_TYPE_DEMAND) {
+	case U_PARAM: {
+		uint8_t src = v->pvec      ? ORCHARD_PARAM_PVEC
+			      : v->literal ? ORCHARD_PARAM_LITERAL
+					   : ORCHARD_PARAM_ENTRY;
+		int32_t value = v->v;
+
+		if (src == ORCHARD_PARAM_ENTRY && v->type == ORCHARD_BB_TYPE_DEMAND) {
 			return fail(ld, ORCHARD_RC_TYPE_MISMATCH, at, "a demand is not a value");
 		}
-		if (!v->literal && (p->bind & BIND_REF) == 0U) {
+		if (src == ORCHARD_PARAM_ENTRY && (p->bind & BIND_REF) == 0U) {
 			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "port takes a literal only");
 		}
+		if (src == ORCHARD_PARAM_LITERAL) {
+			/* A fixed-point parameter's literal is the real value */
+			value = (v->kind == LIT_FLOAT) ? orchard_fixed_from_float(v->f, frac)
+						       : orchard_fixed_from_int(v->v, frac);
+		}
 		/* Checked against the storage in the check pass, stored in the build pass */
-		if (ld->build ? orchard_param_put(ld->tree, node, (size_t)p->def, v->v, !v->literal) != 0
+		if (ld->build ? orchard_param_put(ld->tree, node, (size_t)p->def, value, src) != 0
 			      : ++ld->nparams > ld->tree->params_size) {
 			return fail(ld, ORCHARD_RC_TOO_LARGE, at,
 				    "more leaf parameters than the parameter storage");
 		}
 		return ORCHARD_RC_OK;
+	}
 	case U_OP:
 		if (!v->literal || v->v < ORCHARD_OP_EQ || v->v > ORCHARD_OP_GE) {
 			return fail(ld, ORCHARD_RC_BAD_ARGUMENT, at, "unknown op");
@@ -1484,6 +1580,7 @@ static int enter_subtree(struct loader *ld, struct cbor_rd *r, bool has_args,
 		if (!read_port_decl(&pr, &sc->port[p], &lit, &has_def)) {
 			return MALFORMED(ld, pr.p);
 		}
+		sc->port[p].pvec = false;
 		if (has_def) {
 			sc->port[p].literal = true;
 			sc->port[p].v = lit.i;
@@ -1533,6 +1630,15 @@ static int enter_subtree(struct loader *ld, struct cbor_rd *r, bool has_args,
 						    "float literals are not supported here");
 				}
 				b->literal = true;
+				b->pvec = false;
+				b->v = v.v;
+			} else if (v.pvec) {
+				if (b->dir != DIR_IN) {
+					return fail(ld, ORCHARD_RC_BAD_ARGUMENT, vat,
+						    "output port needs a blackboard entry");
+				}
+				b->literal = false;
+				b->pvec = true;
 				b->v = v.v;
 			} else {
 				if (v.type != b->type) {
@@ -1545,6 +1651,7 @@ static int enter_subtree(struct loader *ld, struct cbor_rd *r, bool has_args,
 							 : "input port is written");
 				}
 				b->literal = false;
+				b->pvec = false;
 				b->v = v.v;
 				b->ro = v.ro;
 			}
@@ -1829,7 +1936,12 @@ int orchard_load_doc_body(struct orchard_tree *tree, const struct orchard_doc_he
 	}
 	if (nd[0] > tree->pool_size || nd[1] > ORCHARD_CBOR_MAX_DEPTH ||
 	    nd[2] > ORCHARD_CBOR_MAX_BB || nd[4] > ORCHARD_CBOR_MAX_DEFS ||
-	    nd[5] > ORCHARD_CBOR_MAX_NESTING || nd[6] > ORCHARD_CBOR_MAX_PORTS) {
+	    nd[5] > ORCHARD_CBOR_MAX_NESTING || nd[6] > ORCHARD_CBOR_MAX_PORTS ||
+#if ORCHARD_PVEC
+	    nd[7] > tree->pvec_size) {
+#else
+	    nd[7] > 0U) {
+#endif
 		return header_fail(err, ORCHARD_RC_TOO_LARGE, "needs exceed the limits");
 	}
 #if ORCHARD_CBOR_STRICT_CATALOG
@@ -1872,3 +1984,137 @@ int orchard_load_doc(struct orchard_tree *tree, const uint8_t *doc, size_t len,
 	}
 	return orchard_load_doc_body(tree, &h, doc + h.len, opts, err);
 }
+
+#if ORCHARD_PVEC
+/* values: [* literal]; stored in `out` unless NULL */
+static bool pvec_values(struct cbor_rd *r, struct orchard_pv *out, size_t cap, size_t *n,
+			bool *too_many)
+{
+	if (!cbor_array(r, n)) {
+		return false;
+	}
+	*too_many = *n > cap;
+	for (size_t i = 0; i < *n; i++) {
+		struct cbor_lit lit;
+
+		if (!cbor_literal(r, &lit)) {
+			return false;
+		}
+		if (out != NULL && i < cap) {
+			memset(&out[i], 0, sizeof(out[i]));
+			if (lit.kind == LIT_FLOAT) {
+				out[i].type = ORCHARD_PV_FLOAT;
+				out[i].v.f = lit.f;
+			} else {
+				out[i].v.i = lit.i;
+			}
+		}
+	}
+	return true;
+}
+
+/* The whole document: values stored in `out` unless NULL, the body CRC it names in `crc` */
+static int pvec_doc(const uint8_t *doc, size_t len, struct orchard_pv *out, size_t cap,
+		    size_t *n, uint32_t *crc, const char **msg)
+{
+	struct cbor_rd r;
+	size_t keys;
+	uint32_t type = 0, version = 0;
+	bool has_values = false, too_many = false;
+
+	*crc = 0;
+	*n = 0;
+	if (len < 3U || doc[0] != 0xD9U || doc[1] != 0xD9U || doc[2] != 0xF7U) {
+		*msg = "no CBOR magic";
+		return ORCHARD_RC_BAD_DOCUMENT;
+	}
+	cbor_rd_init(&r, doc + 3, len - 3U);
+	if (!cbor_map(&r, &keys)) {
+		*msg = "document malformed";
+		return ORCHARD_RC_MALFORMED;
+	}
+	for (size_t i = 0; i < keys; i++) {
+		uint32_t key;
+		int k = next_key(&r, &key);
+		bool ok = true;
+
+		if (k <= 0) {
+			if (k < 0) {
+				*msg = "document malformed";
+				return ORCHARD_RC_MALFORMED;
+			}
+			continue;
+		}
+		switch (key) {
+		case 0:
+			ok = cbor_uint(&r, UINT32_MAX, &type);
+			if (ok && type != DOC_PVEC) {
+				*msg = "not a parameter vector document";
+				return ORCHARD_RC_BAD_DOCUMENT;
+			}
+			break;
+		case 1:
+			ok = cbor_uint(&r, UINT32_MAX, &version);
+			if (ok && version != FORMAT_VERSION) {
+				*msg = "format version not supported";
+				return ORCHARD_RC_BAD_VERSION;
+			}
+			break;
+		case 2:
+			ok = pvec_values(&r, out, cap, n, &too_many);
+			has_values = ok;
+			break;
+		case 3:
+			ok = cbor_uint(&r, UINT32_MAX, crc);
+			break;
+		default:
+			ok = cbor_skip(&r);
+			break;
+		}
+		if (!ok) {
+			*msg = "document malformed";
+			return ORCHARD_RC_MALFORMED;
+		}
+	}
+	if (type != DOC_PVEC || version == 0U || !has_values || r.p != r.end) {
+		*msg = (type != DOC_PVEC) ? "not a parameter vector document" : "document malformed";
+		return (type != DOC_PVEC) ? ORCHARD_RC_BAD_DOCUMENT : ORCHARD_RC_MALFORMED;
+	}
+	if (too_many) {
+		*msg = "more values than the parameter vector storage";
+		return ORCHARD_RC_TOO_LARGE;
+	}
+	return ORCHARD_RC_OK;
+}
+
+int orchard_load_pvec_doc(struct orchard_tree *tree, const uint8_t *doc, size_t len,
+			  uint32_t body_crc, struct orchard_load_error *err)
+{
+	const char *msg = NULL;
+	uint32_t crc;
+	size_t n;
+	int rc;
+
+	if (tree->pvec == NULL) {
+		return header_fail(err, ORCHARD_RC_TOO_LARGE, "no parameter vector");
+	}
+	/* Checked whole first, so a bad document leaves the vector as it was */
+	rc = pvec_doc(doc, len, NULL, tree->pvec_size, &n, &crc, &msg);
+	if (rc != ORCHARD_RC_OK) {
+		return header_fail(err, rc, msg);
+	}
+	if (body_crc != 0U && crc != 0U && crc != body_crc) {
+		return header_fail(err, ORCHARD_RC_PVEC_MISMATCH,
+				   "the vector was tuned for another tree body");
+	}
+	if (n < tree->pvec_need) {
+		return header_fail(err, ORCHARD_RC_BAD_ARGUMENT, "fewer values than the tree reads");
+	}
+	(void)pvec_doc(doc, len, tree->pvec, tree->pvec_size, &n, &crc, &msg);
+	memset(&tree->pvec[n], 0, (tree->pvec_size - n) * sizeof(tree->pvec[0]));
+	if (err != NULL) {
+		err_reset(err);
+	}
+	return ORCHARD_RC_OK;
+}
+#endif

@@ -377,7 +377,22 @@ public:
 		 * is in Zephyr's minimal C++ library).
 		 */
 		: pool_{}, tree_{pool_, N, 0, nullptr, leaves, L, user, now_ms, 0, 0, nullptr, 0, nullptr, nullptr,
-				       nullptr, 0, 0, nullptr}
+				       nullptr, 0, 0, nullptr,
+				       /* now, step_ms, seed, rng: seeded on first use */
+				       0, 0, 0, {0, 0, 0, 0}
+#if ORCHARD_PVEC
+				       , nullptr, 0, 0
+#endif
+#if ORCHARD_NODE_IDS
+				       , nullptr, 0
+#endif
+#if ORCHARD_TRACE
+				       , nullptr, 0, 0, 0, 0, 0
+#endif
+#if ORCHARD_STATS
+				       , nullptr, 0, 0
+#endif
+		  }
 	{
 	}
 

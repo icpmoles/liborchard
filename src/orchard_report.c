@@ -72,7 +72,7 @@ bool orchard_node_has_arg(const struct orchard_node *node)
 
 const char *orchard_node_arg_ref(const struct orchard_tree *tree, const struct orchard_node *node)
 {
-	if ((node->flags & ORCHARD_FLAG_ARG_BB) == 0U || tree->bb == NULL) {
+	if ((node->flags & ORCHARD_FLAG_ARG_BB) == 0U || tree->bb == NULL || orchard_arg_is_pvec(node)) {
 		return NULL;
 	}
 	return tree->bb->entries[node->arg].name;
@@ -106,6 +106,9 @@ static int print_arg(char *buf, size_t cap, const struct orchard_tree *tree,
 {
 	const char *ref = orchard_node_arg_ref(tree, node);
 
+	if (orchard_arg_is_pvec(node)) {
+		return snprintf(buf, cap, " $p%ld%s", (long)node->arg, suffix);
+	}
 	if (ref != NULL) {
 		return snprintf(buf, cap, " {%s}%s", ref, suffix);
 	}
@@ -158,7 +161,22 @@ static int print_operand(char *buf, size_t cap, const struct orchard_tree *tree,
 }
 #endif
 
-/* " name=42" or " name={entry}" per parameter the tree set; defaults are left out */
+/* " name=0.25": a fixed-point value with `q` fraction bits, to three decimals */
+static int print_fixed(char *buf, size_t cap, const char *name, int32_t v, unsigned int q)
+{
+	uint64_t mag = (v < 0) ? (uint64_t)(-(int64_t)v) : (uint64_t)v;
+	uint64_t milli = (mag * 1000U + ((uint64_t)1 << (q - 1U))) >> q;
+	char frac[8];
+
+	(void)snprintf(frac, sizeof(frac), "%03u", (unsigned int)(milli % 1000U));
+	for (int i = 2; i > 0 && frac[i] == '0'; i--) {
+		frac[i] = '\0';
+	}
+	return snprintf(buf, cap, " %s=%s%lu.%s", name, v < 0 ? "-" : "",
+			(unsigned long)(milli / 1000U), frac);
+}
+
+/* " name=42", " name={entry}" or " name=$p3" per parameter the tree set; defaults are left out */
 static size_t print_params(char *buf, size_t cap, const struct orchard_tree *tree,
 			   const struct orchard_node *node)
 {
@@ -167,19 +185,28 @@ static size_t print_params(char *buf, size_t cap, const struct orchard_tree *tre
 	for (size_t i = 0; i < node->leaf->num_params && i < ORCHARD_PARAMS_MAX; i++) {
 		const struct orchard_param *p = orchard_param_get(tree, node, i);
 		const char *name = node->leaf->params[i].name;
+		unsigned int q = node->leaf->params[i].frac_bits;
 
 		if (p == NULL) {
 			continue;
 		}
 #if ORCHARD_BLACKBOARD
-		if (p->bb != 0U && tree->bb != NULL) {
+		if (p->src == ORCHARD_PARAM_ENTRY && tree->bb != NULL) {
 			n += advance(snprintf(buf + n, cap - n, " %s={%s}", name,
 					      tree->bb->entries[p->value].name),
 				     cap - n);
 			continue;
 		}
 #endif
-		n += advance(snprintf(buf + n, cap - n, " %s=%ld", name, (long)p->value), cap - n);
+		if (p->src == ORCHARD_PARAM_PVEC) {
+			n += advance(snprintf(buf + n, cap - n, " %s=$p%ld", name, (long)p->value),
+				     cap - n);
+		} else if (q != 0U) {
+			n += advance(print_fixed(buf + n, cap - n, name, p->value, q), cap - n);
+		} else {
+			n += advance(snprintf(buf + n, cap - n, " %s=%ld", name, (long)p->value),
+				     cap - n);
+		}
 	}
 	return n;
 }

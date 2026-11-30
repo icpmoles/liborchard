@@ -15,6 +15,7 @@
 #include <orchard/orchard_demand.h>
 #include <orchard/orchard_mgmt.h>
 #include <orchard/orchard_port.h>
+#include <orchard/orchard_trace.h>
 #include <orchard/orchard_store.h>
 #include <orchard/orchard_worker.h>
 
@@ -60,7 +61,8 @@ static enum orchard_status fade_run(void *user, int32_t arg, struct orchard_work
 /* As many fades at once as app/basic, with its parameters */
 ORCHARD_WORKERS_DEFINE(fade_workers, 4, 2048, 8);
 
-static const struct orchard_param_def fade_params[] = {{"max", 100}, {"period", 2000}};
+static const struct orchard_param_def fade_params[] = {ORCHARD_PARAM("max", 100),
+						      ORCHARD_PARAM("period", 2000)};
 
 static const struct orchard_leaf_def leaves[] = {
 	ORCHARD_LEAF("button", leaf_button),
@@ -86,6 +88,9 @@ static struct orchard_bb_entry entries[] = {
 static struct orchard_blackboard bb;
 static struct orchard_node pool[ORCHARD_APP_POOL_NODES];
 static struct orchard_param params[ORCHARD_APP_PARAMS];
+static struct orchard_pv pvec[ORCHARD_APP_PVEC];
+static struct orchard_trace_rec ring[ORCHARD_APP_TRACE];
+static struct orchard_node_stats stats[ORCHARD_APP_POOL_NODES];
 static char buf[ORCHARD_APP_BUFFER_SIZE];
 static struct orchard_tree tree;
 static K_MUTEX_DEFINE(lock);
@@ -144,6 +149,9 @@ int main(void)
 		     orchard_port_now_ms);
 	orchard_set_blackboard(&tree, &bb);
 	orchard_set_params(&tree, params, ARRAY_SIZE(params));
+	orchard_set_pvec(&tree, pvec, ARRAY_SIZE(pvec));
+	orchard_set_trace(&tree, ring, ARRAY_SIZE(ring), ORCHARD_TRACE_CHANGES);
+	orchard_set_stats(&tree, stats, ARRAY_SIZE(stats));
 	if (orchard_init_leaves(&tree, threaded, ARRAY_SIZE(threaded)) != 0) {
 		printk("test: threaded leaves failed\n");
 	}

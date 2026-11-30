@@ -6,6 +6,7 @@
  */
 
 #include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
@@ -755,7 +756,7 @@ TEST_F(CborTest, SurvivesDamagedBodies)
 
 /* ---- leaf parameters: in ports after the arg, by name */
 
-const orchard_param_def glow_params[] = {{"max", 100}, {"period", 2000}};
+const orchard_param_def glow_params[] = {ORCHARD_PARAM("max", 100), ORCHARD_PARAM("period", 2000)};
 
 const orchard_leaf_def glow_leaves[] = {
 	ORCHARD_LEAF_PARAMS("glow", succeed, nullptr, nullptr, glow_params),
@@ -943,6 +944,245 @@ TEST_F(CborParamTest, LeavesOutsideTheCatalogHaveNone)
 	EXPECT_EQ(load({M({{I(0), I(3)}})}), ORCHARD_RC_OK) << lerr.msg;
 	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 1), 2000);
 }
+
+#if ORCHARD_PVEC
+/* ---- parameter vector ([2, i]), fixed-point parameters, vector documents */
+
+int32_t dim_seen[2];
+orchard_tree *dim_tree;
+
+orchard_status dim(void *, int32_t, uint32_t *)
+{
+	dim_seen[0] = orchard_leaf_param(dim_tree, 0);
+	dim_seen[1] = orchard_leaf_param(dim_tree, 1);
+	return ORCHARD_SUCCESS;
+}
+
+/* gain: Q16.16, 0.5 by default; count: an int, 1 by default */
+const orchard_param_def dim_params[] = {ORCHARD_PARAM_Q("gain", 0.5, 16), ORCHARD_PARAM("count", 1)};
+
+const orchard_leaf_def dim_leaves[] = {
+	ORCHARD_LEAF_PARAMS("dim", dim, nullptr, nullptr, dim_params),
+};
+
+/* dim's model: arg, gain (float, fraction bits `frac`), count */
+C dim_model(int frac)
+{
+	C gain = (frac != 0) ? port("gain", 0, 1, M({{I(0), F(0.5f)}, {I(6), I(frac)}}))
+			     : port("gain", 0, 1, M({{I(0), F(0.5f)}}));
+
+	return A({A({I(7), T("dim"), I(0),
+		     A({port("arg", 0, 0, M({{I(0), I(0)}})), gain,
+			port("count", 0, 0, M({{I(0), I(1)}}))})})});
+}
+
+/* A document: magic, then the map */
+Bytes doc_of(const C &map)
+{
+	Bytes doc{0xD9, 0xD9, 0xF7};
+
+	doc.insert(doc.end(), map.b.begin(), map.b.end());
+	return doc;
+}
+
+C pvref(int i) { return A({I(2), I(i)}); }
+
+class CborLearnTest : public ::testing::Test {
+protected:
+	void SetUp() override
+	{
+		entries[0] = entry("level", ORCHARD_BB_TYPE_INT);
+		orchard_bb_init(&bb, entries, 1);
+		orchard_init(&tree, pool, 16, dim_leaves, 1, nullptr, clock_ms);
+		orchard_set_blackboard(&tree, &bb);
+		orchard_set_params(&tree, storage, 8);
+		orchard_set_pvec(&tree, pv, 4);
+		std::memset(pv, 0, sizeof(pv));
+		dim_tree = &tree;
+		catalog_doc = catalog_of(dim_model(16));
+		catalog = {catalog_doc.data(), catalog_doc.size()};
+		opts.catalog = &catalog;
+	}
+
+	void TearDown() override { orchard_clear(&tree); }
+
+	/* defs: imports dim; entry level */
+	int load(const C &defs)
+	{
+		body = A({A({A({I(0), T("level"), I(0)})}), A({T("dim")}), defs}).b;
+		return orchard_load_cbor(&tree, body.data(), body.size(), &opts, &lerr);
+	}
+
+	int load_main(std::initializer_list<C> nodes) { return load(A({A({A({}), A(nodes)})})); }
+
+	int load_vec(const Bytes &doc, uint32_t crc = 0)
+	{
+		return orchard_load_pvec_doc(&tree, doc.data(), doc.size(), crc, &lerr);
+	}
+
+	const char *msg() const { return lerr.msg != nullptr ? lerr.msg : ""; }
+
+	orchard_bb_entry entries[1];
+	orchard_blackboard bb;
+	orchard_node pool[16];
+	orchard_param storage[8];
+	orchard_pv pv[4];
+	orchard_tree tree;
+	Bytes catalog_doc;
+	orchard_catalog catalog;
+	orchard_cbor_opts opts{};
+	orchard_load_error lerr;
+	Bytes body;
+};
+
+TEST_F(CborLearnTest, CatalogFixedPointParameters)
+{
+	EXPECT_EQ(orchard_catalog_check(&catalog, &tree, &lerr), ORCHARD_RC_OK) << msg();
+
+	Bytes other = catalog_of(dim_model(8));
+	orchard_catalog c8 = {other.data(), other.size()};
+	EXPECT_EQ(orchard_catalog_check(&c8, &tree, &lerr), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(msg(), "parameter fraction bits differ from the leaf table");
+
+	/* A float parameter without fraction bits does not fit the runtime */
+	Bytes plain = catalog_of(dim_model(0));
+	orchard_catalog c0 = {plain.data(), plain.size()};
+	EXPECT_EQ(orchard_catalog_check(&c0, &tree, &lerr), ORCHARD_RC_BAD_ARGUMENT);
+}
+
+TEST_F(CborLearnTest, FixedPointLiteralsAreRealValues)
+{
+	ASSERT_EQ(load_main({A({SEQ, I(3)}), A({-1, I(0), M({{I(1), F(0.25f)}})}),
+			     A({-1, I(0), M({{I(1), I(2)}})}), A({-1, I(0)})}),
+		  ORCHARD_RC_OK)
+		<< msg();
+	EXPECT_EQ(orchard_node_param(&tree, &pool[1], 0), 16384);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[2], 0), 131072);
+	EXPECT_EQ(orchard_node_param(&tree, &pool[3], 0), 32768); /* the default */
+	/* An int parameter takes no float */
+	EXPECT_EQ(load_main({A({-1, I(0), M({{I(2), F(1.5f)}})})}), ORCHARD_RC_BAD_ARGUMENT);
+}
+
+TEST_F(CborLearnTest, VectorReferences)
+{
+	orchard_pvec_set_int(&tree, 0, 3);
+	orchard_pvec_set_float(&tree, 1, 0.75f);
+	orchard_pvec_set_int(&tree, 2, 25);
+	ASSERT_EQ(load_main({A({SEQ, I(2)}),
+			     A({-1, I(0), M({{I(0), pvref(0)}, {I(1), pvref(1)}, {I(2), pvref(0)}})}),
+			     A({WAIT, I(0), M({{I(0), pvref(2)}})})}),
+		  ORCHARD_RC_OK)
+		<< msg();
+	EXPECT_EQ(orchard_pvec_need(&tree), 3u);
+	orchard_set_fixed_step(&tree, 10);
+	orchard_restart(&tree);
+	EXPECT_EQ(orchard_tick(&tree), ORCHARD_RUNNING);
+	EXPECT_EQ(dim_seen[0], 49152); /* 0.75 in Q16.16 */
+	EXPECT_EQ(dim_seen[1], 3);
+	EXPECT_EQ(orchard_tick(&tree), ORCHARD_RUNNING); /* t = 10 */
+	EXPECT_EQ(orchard_tick(&tree), ORCHARD_RUNNING); /* t = 20 */
+	EXPECT_EQ(orchard_tick(&tree), ORCHARD_SUCCESS); /* t = 30 >= 25 */
+}
+
+TEST_F(CborLearnTest, VectorBindingRules)
+{
+	EXPECT_EQ(load_main({A({WAIT, I(0), M({{I(0), pvref(4)}})})}), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(msg(), "parameter vector index out of range");
+	/* Entries only: check's key, set's key */
+	EXPECT_EQ(load_main({A({CHECK, I(0), M({{I(0), pvref(0)}, {I(1), I(1)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_EQ(load_main({A({SET, I(0), M({{I(0), pvref(0)}, {I(1), I(1)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	/* set's value may read it */
+	EXPECT_EQ(load_main({A({SET, I(0), M({{I(0), bbref(0)}, {I(1), pvref(0)}})})}),
+		  ORCHARD_RC_OK)
+		<< msg();
+	/* Literal-only ports */
+	EXPECT_EQ(load_main({A({PARALLEL, I(1), M({{I(0), pvref(0)}})}), A({ALWAYS, I(0)})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+#if ORCHARD_MATH
+	EXPECT_EQ(load_main({A({26, I(0), M({{I(1), pvref(0)}, {I(2), I(1)}})})}),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(msg(), "math operands cannot read the parameter vector");
+#endif
+	orchard_set_pvec(&tree, nullptr, 0);
+	EXPECT_EQ(load_main({A({WAIT, I(0), M({{I(0), pvref(0)}})})}), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(msg(), "no parameter vector");
+}
+
+TEST_F(CborLearnTest, SubtreeInPortBoundToTheVector)
+{
+	orchard_pvec_set_int(&tree, 1, 40);
+	/* defs[1]: ports [in int], a wait on port 0 */
+	C defs = A({A({A({}), A({A({SUBTREE, I(0), M({{I(0), I(1)}, {I(1), M({{I(0), pvref(1)}})}})})})}),
+		    A({A({A({I(0), I(0)})}), A({A({WAIT, I(0), M({{I(0), portref(0)}})})})})});
+	ASSERT_EQ(load(defs), ORCHARD_RC_OK) << msg();
+	EXPECT_EQ(orchard_pvec_need(&tree), 2u);
+	orchard_set_fixed_step(&tree, 20);
+	orchard_restart(&tree);
+	EXPECT_EQ(orchard_tick(&tree), ORCHARD_RUNNING); /* t = 0 */
+	EXPECT_EQ(orchard_tick(&tree), ORCHARD_RUNNING); /* t = 20 */
+	EXPECT_EQ(orchard_tick(&tree), ORCHARD_SUCCESS); /* t = 40 */
+
+	/* An out port cannot be */
+	defs = A({A({A({}), A({A({SUBTREE, I(0), M({{I(0), I(1)}, {I(1), M({{I(0), pvref(1)}})}})})})}),
+		  A({A({A({I(1), I(0)})}), A({A({ALWAYS, I(0)})})})});
+	EXPECT_EQ(load(defs), ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(msg(), "output port needs a blackboard entry");
+}
+
+TEST_F(CborLearnTest, NeedsKey7IsCheckedAgainstTheStorage)
+{
+	Bytes b = A({A({}), A({}), A({A({A({}), A({A({ALWAYS, I(0)})})})})}).b;
+	C sections = A({A({I(static_cast<int64_t>(b.size())), I(orchard_crc32(0, b.data(), b.size()))})});
+	Bytes doc = doc_of(M({{I(0), I(2)}, {I(1), I(1)}, {I(2), sections}, {I(4), M({{I(7), I(5)}})}}));
+	orchard_doc_header h;
+
+	doc.insert(doc.end(), b.begin(), b.end());
+	ASSERT_EQ(orchard_doc_read_header(doc.data(), doc.size(), &h), ORCHARD_RC_OK);
+	EXPECT_EQ(h.needs[7], 5u);
+	EXPECT_EQ(orchard_load_doc(&tree, doc.data(), doc.size(), &opts, nullptr, &lerr),
+		  ORCHARD_RC_TOO_LARGE);
+	EXPECT_EQ(lerr.sec, 0);
+}
+
+TEST_F(CborLearnTest, VectorDocuments)
+{
+	ASSERT_EQ(load_main({A({WAIT, I(0), M({{I(0), pvref(2)}})})}), ORCHARD_RC_OK) << msg();
+	uint32_t crc = orchard_crc32(0, body.data(), body.size());
+
+	Bytes doc = doc_of(M({{I(0), I(3)}, {I(1), I(1)}, {I(2), A({I(5), F(0.5f), B(true)})},
+			      {I(3), I(crc)}}));
+	ASSERT_EQ(load_vec(doc, crc), ORCHARD_RC_OK) << msg();
+	EXPECT_EQ(pv[0].type, ORCHARD_PV_INT);
+	EXPECT_EQ(pv[0].v.i, 5);
+	EXPECT_EQ(pv[1].type, ORCHARD_PV_FLOAT);
+	EXPECT_FLOAT_EQ(pv[1].v.f, 0.5f);
+	EXPECT_EQ(pv[2].v.i, 1);
+	EXPECT_EQ(pv[3].v.i, 0);
+
+	/* Tuned for another body */
+	EXPECT_EQ(load_vec(doc, crc + 1), ORCHARD_RC_PVEC_MISMATCH);
+	EXPECT_EQ(load_vec(doc, 0), ORCHARD_RC_OK); /* not checked */
+
+	/* Errors leave the vector as it was */
+	pv[0].v.i = 42;
+	EXPECT_EQ(load_vec(doc_of(M({{I(0), I(3)}, {I(1), I(1)}, {I(2), A({I(1), I(2)})}}))),
+		  ORCHARD_RC_BAD_ARGUMENT);
+	EXPECT_STREQ(msg(), "fewer values than the tree reads");
+	EXPECT_EQ(load_vec(doc_of(M({{I(0), I(3)}, {I(1), I(1)},
+				     {I(2), A({I(1), I(2), I(3), I(4), I(5)})}}))),
+		  ORCHARD_RC_TOO_LARGE);
+	EXPECT_EQ(load_vec(doc_of(M({{I(0), I(2)}, {I(1), I(1)}, {I(2), A({})}}))),
+		  ORCHARD_RC_BAD_DOCUMENT);
+	EXPECT_EQ(load_vec(doc_of(M({{I(0), I(3)}, {I(1), I(2)}, {I(2), A({})}}))),
+		  ORCHARD_RC_BAD_VERSION);
+	EXPECT_EQ(load_vec(doc_of(M({{I(0), I(3)}, {I(1), I(1)}, {I(2), A({T("x")})}}))),
+		  ORCHARD_RC_MALFORMED);
+	EXPECT_EQ(pv[0].v.i, 42);
+	EXPECT_STREQ(orchard_rc_name(ORCHARD_RC_PVEC_MISMATCH), "pvec_mismatch");
+}
+#endif /* ORCHARD_PVEC */
 
 #else /* !(ORCHARD_BLACKBOARD && ORCHARD_DEMAND) */
 

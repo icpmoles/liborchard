@@ -52,6 +52,13 @@ struct activate_rsp_body_gen {
 	uint32_t activate_rsp_body_gen;
 };
 
+struct trace_rsp_body_r {
+	struct zcbor_string trace_rsp_body_r;
+	uint32_t trace_rsp_body_gen;
+	uint32_t trace_rsp_body_drop;
+	uint32_t trace_rsp_body_left;
+};
+
 struct err_loc_def {
 	uint32_t err_loc_def;
 };
@@ -97,6 +104,10 @@ struct node_desc_b {
 	struct zcbor_string node_desc_b;
 };
 
+struct node_desc_i {
+	uint32_t node_desc_i;
+};
+
 struct node_desc_k {
 	struct zcbor_string node_desc_k;
 };
@@ -111,6 +122,8 @@ struct node_desc {
 	struct node_desc_b node_desc_b;
 	bool node_desc_b_present;
 	uint32_t node_desc_d;
+	struct node_desc_i node_desc_i;
+	bool node_desc_i_present;
 	struct node_desc_k node_desc_k;
 	bool node_desc_k_present;
 	struct zcbor_string node_desc_l;
@@ -154,6 +167,8 @@ struct trees_rsp_body_r {
 	size_t trees_rsp_body_trees_tree_entry_m_count;
 };
 
+#ifndef ORCHARD_SMP_TYPE_LITERAL_R
+#define ORCHARD_SMP_TYPE_LITERAL_R
 struct literal_r {
 	union {
 		int32_t literal_i32_m;
@@ -168,6 +183,7 @@ struct literal_r {
 		literal_bool_c,
 	} literal_choice;
 };
+#endif
 
 struct bb_rsp_body_r {
 	struct literal_r bb_rsp_body_v_literal_m[ORCHARD_SMP_MAX_BB];
@@ -212,6 +228,30 @@ struct leaves_rsp_body_r {
 	uint32_t heap_used;
 	struct leaf_scan leaves_rsp_body_leaves_leaf_scan_m[ORCHARD_SMP_MAX_LEAVES];
 	size_t leaves_rsp_body_leaves_leaf_scan_m_count;
+};
+
+struct pvec_rsp_body_r {
+	struct literal_r pvec_rsp_body_v_literal_m[ORCHARD_SMP_MAX_PVEC];
+	size_t pvec_rsp_body_v_literal_m_count;
+	uint32_t pvec_rsp_body_gen;
+	uint32_t pvec_rsp_body_need;
+};
+
+struct node_stats {
+	uint32_t node_stats_ticks;
+	uint32_t node_stats_successes;
+	uint32_t node_stats_failures;
+	uint32_t node_stats_running;
+	uint32_t node_stats_halts;
+	uint32_t node_stats_running_ms;
+};
+
+struct stats_rsp_body_r {
+	struct node_stats stats_rsp_body_s_node_stats_m[ORCHARD_SMP_MAX_STATS];
+	size_t stats_rsp_body_s_node_stats_m_count;
+	uint32_t stats_rsp_body_gen;
+	uint32_t stats_rsp_body_off;
+	uint32_t stats_rsp_body_total;
 };
 
 struct info_rsp_body_fs_r {

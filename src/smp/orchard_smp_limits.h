@@ -36,4 +36,18 @@
 #define ORCHARD_SMP_MAX_LEAVES 1
 #endif
 
+/* pvec: the whole parameter vector, in a request and in a response */
+#if defined(CONFIG_ORCHARD_MCUMGR_PVEC_MAX)
+#define ORCHARD_SMP_MAX_PVEC CONFIG_ORCHARD_MCUMGR_PVEC_MAX
+#else
+#define ORCHARD_SMP_MAX_PVEC 1
+#endif
+
+/* stats: nodes per page */
+#if defined(CONFIG_ORCHARD_MCUMGR_STATS_PAGE)
+#define ORCHARD_SMP_MAX_STATS CONFIG_ORCHARD_MCUMGR_STATS_PAGE
+#else
+#define ORCHARD_SMP_MAX_STATS 1
+#endif
+
 #endif /* ORCHARD_SMP_LIMITS_H_ */

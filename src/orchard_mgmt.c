@@ -14,12 +14,15 @@
 #include <zephyr/mgmt/mcumgr/mgmt/mgmt.h>
 #include <zephyr/mgmt/mcumgr/mgmt/handlers.h>
 #include <zephyr/mgmt/mcumgr/smp/smp.h>
+#include <zephyr/sys/byteorder.h>
 #include <string.h>
 #include <zcbor_common.h>
 
 #include <orchard/orchard_mgmt.h>
 #include <orchard/orchard_report.h>
+#include <orchard/orchard_trace.h>
 
+#include "blackboard.h"
 #include "smp/orchard_smp.h"
 
 #if defined(CONFIG_ORCHARD_STORE)
@@ -45,6 +48,9 @@
 #define ORCHARD_MGMT_ID_DELETE 7
 #define ORCHARD_MGMT_ID_BB 8
 #define ORCHARD_MGMT_ID_LEAVES 9
+#define ORCHARD_MGMT_ID_PVEC 10
+#define ORCHARD_MGMT_ID_TRACE 11
+#define ORCHARD_MGMT_ID_STATS 12
 
 /* Version of the orchard device protocol (§3.1) */
 #define PROTOCOL_VERSION 1
@@ -102,6 +108,15 @@ static union {
 	struct activate_rsp_body_gen activate;
 	struct bb_rsp_body_r bb;
 	struct leaves_rsp_body_r leaves;
+#if defined(CONFIG_ORCHARD_MCUMGR_PVEC_MAX)
+	struct pvec_rsp_body_r pvec;
+#endif
+#if defined(CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK)
+	struct trace_rsp_body_r trace;
+#endif
+#if defined(CONFIG_ORCHARD_MCUMGR_STATS_PAGE)
+	struct stats_rsp_body_r stats;
+#endif
 #endif
 } rsp;
 
@@ -131,6 +146,11 @@ static void describe_node(void *ctx, const struct orchard_node *node, size_t ind
 	*nd = (struct node_desc){0};
 	nd->node_desc_t = zstr(orchard_node_type_name(node));
 	nd->node_desc_d = depth;
+#if ORCHARD_NODE_IDS
+	/* Stable across loads of the same tree (spec 5.10); computed if there is no storage */
+	nd->node_desc_i.node_desc_i = orchard_node_id(mgmt_tree, node);
+	nd->node_desc_i_present = true;
+#endif
 	if (leaf != NULL) {
 		nd->node_desc_n.node_desc_n = zstr(leaf);
 		nd->node_desc_n_present = true;
@@ -143,7 +163,8 @@ static void describe_node(void *ctx, const struct orchard_node *node, size_t ind
 			nd->node_desc_b.node_desc_b = zstr(ref);
 			nd->node_desc_b_present = true;
 		} else {
-			nd->node_desc_a.node_desc_a = node->arg;
+			/* A "$pN" arg is reported as its current value */
+			nd->node_desc_a.node_desc_a = orchard_node_arg(mgmt_tree, node);
 			nd->node_desc_a_present = true;
 		}
 	}
@@ -568,7 +589,7 @@ static int orchard_mgmt_delete(struct smp_streamer *ctxt)
 	return (rc == ORCHARD_RC_OK) ? MGMT_ERR_EOK : group_error(ctxt->writer->zs, rc, NULL);
 }
 
-#if defined(CONFIG_ORCHARD_MCUMGR_BB)
+#if defined(CONFIG_ORCHARD_MCUMGR_BB) || defined(CONFIG_ORCHARD_MCUMGR_PVEC_MAX)
 /* A float in its shortest form: float16 if that keeps the value (§3 rule 5) */
 static struct literal_r float_literal(float f)
 {
@@ -577,7 +598,9 @@ static struct literal_r float_literal(float f)
 	}
 	return (struct literal_r){.literal_float32 = f, .literal_choice = literal_float32_c};
 }
+#endif
 
+#if defined(CONFIG_ORCHARD_MCUMGR_BB)
 /* Read: {"off"?} -> {"v": [...], "gen", "off"}: the running tree's blackboard table */
 static int orchard_mgmt_bb(struct smp_streamer *ctxt)
 {
@@ -634,6 +657,177 @@ static int orchard_mgmt_bb(struct smp_streamer *ctxt)
 	return orchard_smp_rsp_bb(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
 }
 #endif /* CONFIG_ORCHARD_MCUMGR_BB */
+
+#if defined(CONFIG_ORCHARD_MCUMGR_PVEC_MAX)
+/*
+ * Read: {} -> {"v", "gen", "need"}. Write: {"v"?, "seed"?, "persist"?, "restart"?}:
+ * set the vector, seed, restart, between two ticks (the tree lock), then as a read.
+ */
+static int orchard_mgmt_pvec(struct smp_streamer *ctxt)
+{
+	struct pvec_rsp_body_r *r = &rsp.pvec;
+	struct pvec_req req;
+	size_t n;
+	int rc;
+
+	if (!orchard_smp_req_pvec(ctxt->reader->zs, &req)) {
+		return MGMT_ERR_EINVAL;
+	}
+	/* Storing the vector as the tree's .opv is not implemented yet */
+	if (req.pvec_req_persist_present && req.pvec_req_persist.pvec_req_persist) {
+		return MGMT_ERR_ENOTSUP;
+	}
+	rc = lock_tree();
+	if (rc != MGMT_ERR_EOK) {
+		return rc;
+	}
+	if (mgmt_tree->pvec == NULL) {
+		k_mutex_unlock(mgmt_lock);
+		return MGMT_ERR_ENOTSUP;
+	}
+	if (req.pvec_req_v_present) {
+		const struct pvec_req_v_r *v = &req.pvec_req_v;
+
+		n = v->pvec_req_v_literal_m_count;
+		if (n > mgmt_tree->pvec_size || n < mgmt_tree->pvec_need) {
+			k_mutex_unlock(mgmt_lock);
+			return group_error(ctxt->writer->zs,
+					   (n > mgmt_tree->pvec_size) ? ORCHARD_RC_TOO_LARGE
+								      : ORCHARD_RC_BAD_ARGUMENT,
+					   NULL);
+		}
+		for (size_t i = 0; i < mgmt_tree->pvec_size; i++) {
+			const struct literal_r *l = &v->pvec_req_v_literal_m[i];
+
+			if (i >= n) {
+				(void)orchard_pvec_set_int(mgmt_tree, i, 0);
+			} else if (l->literal_choice == literal_float16_c) {
+				(void)orchard_pvec_set_float(mgmt_tree, i, l->literal_float16);
+			} else if (l->literal_choice == literal_float32_c) {
+				(void)orchard_pvec_set_float(mgmt_tree, i, l->literal_float32);
+			} else if (l->literal_choice == literal_bool_c) {
+				(void)orchard_pvec_set_int(mgmt_tree, i, l->literal_bool ? 1 : 0);
+			} else {
+				(void)orchard_pvec_set_int(mgmt_tree, i, l->literal_i32_m);
+			}
+		}
+	}
+	if (req.pvec_req_seed_present) {
+		orchard_seed(mgmt_tree, req.pvec_req_seed.pvec_req_seed);
+	}
+	if (req.pvec_req_restart_present && req.pvec_req_restart.pvec_req_restart) {
+		orchard_restart(mgmt_tree);
+	}
+	n = MIN(mgmt_tree->pvec_size, (size_t)ORCHARD_SMP_MAX_PVEC);
+	for (size_t i = 0; i < n; i++) {
+		const struct orchard_pv *pv = &mgmt_tree->pvec[i];
+
+		r->pvec_rsp_body_v_literal_m[i] =
+			(pv->type == ORCHARD_PV_FLOAT)
+				? float_literal(pv->v.f)
+				: (struct literal_r){.literal_i32_m = pv->v.i,
+						     .literal_choice = literal_i32_m_c};
+	}
+	r->pvec_rsp_body_v_literal_m_count = n;
+	r->pvec_rsp_body_gen = mgmt_tree->gen;
+	r->pvec_rsp_body_need = (uint32_t)mgmt_tree->pvec_need;
+	k_mutex_unlock(mgmt_lock);
+	return orchard_smp_rsp_pvec(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+}
+#endif /* CONFIG_ORCHARD_MCUMGR_PVEC_MAX */
+
+#if defined(CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK)
+static uint8_t trace_buf[CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK * 8];
+
+/* Read: {"max"?} -> {"r", "gen", "drop", "left"}: takes the oldest records of the ring */
+static int orchard_mgmt_trace(struct smp_streamer *ctxt)
+{
+	struct trace_rsp_body_r *r = &rsp.trace;
+	struct trace_req req;
+	struct orchard_trace_rec rec;
+	uint32_t max = CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK;
+	size_t n = 0;
+	int rc;
+
+	if (!orchard_smp_req_trace(ctxt->reader->zs, &req)) {
+		return MGMT_ERR_EINVAL;
+	}
+	if (req.trace_req_max_present) {
+		max = MIN(max, req.trace_req_max.trace_req_max);
+	}
+	rc = lock_tree();
+	if (rc != MGMT_ERR_EOK) {
+		return rc;
+	}
+	if (mgmt_tree->trace == NULL) {
+		k_mutex_unlock(mgmt_lock);
+		return MGMT_ERR_ENOTSUP;
+	}
+	while (n < max && orchard_trace_read(mgmt_tree, &rec, 1) == 1U) {
+		uint8_t *b = &trace_buf[n++ * 8U];
+
+		sys_put_le32(rec.tick, b);
+		sys_put_le16(rec.node, b + 4);
+		b[6] = rec.status;
+		b[7] = rec.prev;
+	}
+	r->trace_rsp_body_gen = mgmt_tree->gen;
+	r->trace_rsp_body_drop = orchard_trace_dropped(mgmt_tree);
+	r->trace_rsp_body_left = (uint32_t)orchard_trace_pending(mgmt_tree);
+	k_mutex_unlock(mgmt_lock);
+	r->trace_rsp_body_r = zbytes(trace_buf, n * 8U);
+	return orchard_smp_rsp_trace(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+}
+#endif /* CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK */
+
+#if defined(CONFIG_ORCHARD_MCUMGR_STATS_PAGE)
+/* Read: {"off"?, "reset"?} -> {"s", "gen", "off", "total"}: counters by runtime node */
+static int orchard_mgmt_stats(struct smp_streamer *ctxt)
+{
+	struct stats_rsp_body_r *r = &rsp.stats;
+	struct stats_req req;
+	uint32_t off;
+	size_t n = 0;
+	int rc;
+
+	if (!orchard_smp_req_stats(ctxt->reader->zs, &req)) {
+		return MGMT_ERR_EINVAL;
+	}
+	off = req.stats_req_off_present ? req.stats_req_off.stats_req_off : 0U;
+	rc = lock_tree();
+	if (rc != MGMT_ERR_EOK) {
+		return rc;
+	}
+	if (mgmt_tree->stats == NULL) {
+		k_mutex_unlock(mgmt_lock);
+		return MGMT_ERR_ENOTSUP;
+	}
+	for (size_t i = off; i < mgmt_tree->used && n < ORCHARD_SMP_MAX_STATS; i++) {
+		const struct orchard_node_stats *st = orchard_stats_of(mgmt_tree, &mgmt_tree->pool[i]);
+		struct node_stats *o = &r->stats_rsp_body_s_node_stats_m[n++];
+
+		if (st == NULL) {
+			*o = (struct node_stats){0};
+			continue;
+		}
+		o->node_stats_ticks = st->ticks;
+		o->node_stats_successes = st->successes;
+		o->node_stats_failures = st->failures;
+		o->node_stats_running = st->running;
+		o->node_stats_halts = st->halts;
+		o->node_stats_running_ms = st->running_ms;
+	}
+	if (req.stats_req_reset_present && req.stats_req_reset.stats_req_reset) {
+		orchard_stats_reset(mgmt_tree);
+	}
+	r->stats_rsp_body_s_node_stats_m_count = n;
+	r->stats_rsp_body_gen = mgmt_tree->gen;
+	r->stats_rsp_body_off = off;
+	r->stats_rsp_body_total = (uint32_t)mgmt_tree->used;
+	k_mutex_unlock(mgmt_lock);
+	return orchard_smp_rsp_stats(ctxt->writer->zs, r) ? MGMT_ERR_EOK : MGMT_ERR_EMSGSIZE;
+}
+#endif /* CONFIG_ORCHARD_MCUMGR_STATS_PAGE */
 
 #if defined(CONFIG_ORCHARD_WASM)
 /* How long a scan may take: loading every module and reloading the tree */
@@ -767,6 +961,15 @@ static const struct mgmt_handler orchard_mgmt_handlers[] = {
 	[ORCHARD_MGMT_ID_DELETE] = {.mh_write = orchard_mgmt_delete},
 #if defined(CONFIG_ORCHARD_MCUMGR_BB)
 	[ORCHARD_MGMT_ID_BB] = {.mh_read = orchard_mgmt_bb},
+#endif
+#if defined(CONFIG_ORCHARD_MCUMGR_PVEC_MAX)
+	[ORCHARD_MGMT_ID_PVEC] = {.mh_read = orchard_mgmt_pvec, .mh_write = orchard_mgmt_pvec},
+#endif
+#if defined(CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK)
+	[ORCHARD_MGMT_ID_TRACE] = {.mh_read = orchard_mgmt_trace},
+#endif
+#if defined(CONFIG_ORCHARD_MCUMGR_STATS_PAGE)
+	[ORCHARD_MGMT_ID_STATS] = {.mh_read = orchard_mgmt_stats},
 #endif
 #if defined(CONFIG_ORCHARD_WASM)
 	[ORCHARD_MGMT_ID_LEAVES] = {.mh_read = orchard_mgmt_leaves,

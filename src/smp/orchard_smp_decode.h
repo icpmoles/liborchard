@@ -69,6 +69,24 @@ int orchard_smp_cbor_decode_leaves_req(
 		size_t *payload_len_out);
 
 
+int orchard_smp_cbor_decode_pvec_req(
+		const uint8_t *payload, size_t payload_len,
+		struct pvec_req *result,
+		size_t *payload_len_out);
+
+
+int orchard_smp_cbor_decode_trace_req(
+		const uint8_t *payload, size_t payload_len,
+		struct trace_req *result,
+		size_t *payload_len_out);
+
+
+int orchard_smp_cbor_decode_stats_req(
+		const uint8_t *payload, size_t payload_len,
+		struct stats_req *result,
+		size_t *payload_len_out);
+
+
 #ifdef __cplusplus
 }
 #endif

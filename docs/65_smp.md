@@ -120,6 +120,13 @@ CBOR), and reads the blackboard values of the running tree.
 | 7 | delete (write) | `{"path"}` | `{}` |
 | 8 | bb (read) | `{"off"?}` | `{"v": [...], "gen", "off"}` |
 | 9 | leaves (read, write) | `{"delete"?}` | `{"cat", "dir", "heap", "leaves": [{"id"?, "rc", "msg"?, "file", "name"?, "size"}]}`; write scans first. Only with `CONFIG_ORCHARD_WASM`, see [Leaves in WebAssembly](70_wasm.md) |
+| 10 | pvec (read, write) | `{"v"?, "seed"?, "persist"?, "restart"?}` | `{"v", "gen", "need"}`; a write sets the vector, seeds and restarts between two ticks. `CONFIG_ORCHARD_MCUMGR_PVEC_MAX`, needs `orchard_set_pvec()`; `persist` is not supported yet |
+| 11 | trace (read) | `{"max"?}` | `{"r": 8-byte records, "gen", "drop", "left"}`, taken out of the ring. `CONFIG_ORCHARD_MCUMGR_TRACE_CHUNK`, needs `orchard_set_trace()` |
+| 12 | stats (read) | `{"off"?, "reset"?}` | `{"s": [[ticks, successes, failures, running, halts, running_ms]], "gen", "off", "total"}`. `CONFIG_ORCHARD_MCUMGR_STATS_PAGE`, needs `orchard_set_stats()` |
+
+Commands 10 to 12 serve [tuning, tracing and reproducible runs](15_learning.md); without
+the tree's storage they answer `not_supported`. With trace or stats built in, command 0
+also gives each node's stable id, `"i"`.
 
 Tree files are uploaded and downloaded with the MCUmgr file system group. The
 application sets up the store once and lets the ticking thread run its requests:

@@ -181,7 +181,9 @@ class Smp:
         if version is None:
             version = 1 if group >= 64 else 0
         self.seq = (self.seq + 1) & 0xFF
-        payload = cbor2.dumps(body)
+        # Floats in their shortest form (§3 rule 5): canonical encoding does that, and also
+        # sorts keys, which requests with floats already have in order
+        payload = cbor2.dumps(body, canonical=has_float(body))
         hdr = struct.pack('>BBHHBB', (version << 3) | op, 0, len(payload), group, self.seq, cmd)
         os.write(self.fd, frame(hdr + payload))
         while True:
@@ -283,6 +285,16 @@ def expect_error(fn, rc, what):
         return e
     check(False, f'{what}: no error, expected rc {rc}')
     return None
+
+
+def has_float(v):
+    if isinstance(v, float):
+        return True
+    if isinstance(v, dict):
+        return any(has_float(x) for x in v.values())
+    if isinstance(v, (list, tuple)):
+        return any(has_float(x) for x in v)
+    return False
 
 
 def split_doc(b):
@@ -447,6 +459,49 @@ def scenario(exe, build_dir, flash):
             if not r['trees'] or off >= r['total']:
                 break
         check(len(seen) == 6 and len(set(seen)) == 6, f'trees: paged listing ({len(seen)} files)')
+
+        # Stable node ids in tree (§5.10): the root's is the FNV offset basis
+        t = smp.request(OP_READ, GROUP, 0, {'off': 0})
+        check(t['nodes'][0].get('i') == 0x811c9dc5, 'tree: the root\'s stable id')
+
+        # Parameter vector (§5.4, §7.13): a wait reading [2, 0]
+        body = cbor2.dumps([[], [], [[[], [[18, 0, {0: [2, 0]}]]]]])
+        doc = cbor2.dumps(cbor2.CBORTag(55799, {0: 2, 1: 1, 2: [[len(body), zlib.crc32(body)]],
+                                                4: {7: 1}, 5: {0: bytes(16), 1: 1}})) + body
+        smp.upload(f'{TREES}/pvec.obt', doc)
+        smp.request(OP_WRITE, GROUP, 6, {'path': f'{TREES}/pvec.obt', 'persist': False})
+        r = smp.request(OP_READ, GROUP, 10, {})
+        check(r['need'] == 1 and len(r['v']) == 4, f'pvec: 4 entries, the tree reads 1 ({r})')
+        r = smp.request(OP_WRITE, GROUP, 10, {'v': [500, 0.25], 'seed': 7, 'restart': True})
+        check(r['v'] == [500, 0.25, 0, 0], f'pvec: written, the rest zeroed ({r["v"]})')
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, 10, {'v': []}), 12,
+                     'pvec: fewer values than the tree reads')
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, 10, {'v': [1, 2, 3, 4, 5]}), 5,
+                     'pvec: more values than the vector')
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, 10, {'persist': True}), 8,
+                     'pvec: persist not supported yet')
+        # A vector entry where a literal is refused: a parallel threshold
+        body = cbor2.dumps([[], [], [[[], [[4, 1, {0: [2, 0]}], [22, 0]]]]])
+        doc = cbor2.dumps(cbor2.CBORTag(55799, {0: 2, 1: 1, 2: [[len(body), zlib.crc32(body)]],
+                                                5: {0: bytes(16), 1: 1}})) + body
+        smp.upload(f'{TREES}/pvbad.obt', doc)
+        expect_error(lambda: smp.request(OP_WRITE, GROUP, 6, {'path': f'{TREES}/pvbad.obt'}), 12,
+                     'activate: [2, i] on a literal-only port refused')
+
+        # Trace (§7.14) and stats (§7.15)
+        time.sleep(0.3)
+        r = smp.request(OP_READ, GROUP, 11, {})
+        recs = [struct.unpack('<IHBB', r['r'][k:k + 8]) for k in range(0, len(r['r']), 8)]
+        check(len(r['r']) % 8 == 0 and any(x[1] == 0 and x[2] == 2 for x in recs),
+              f'trace: 8-byte records, the wait started running ({recs[:4]})')
+        r2 = smp.request(OP_READ, GROUP, 11, {'max': 1})
+        check(len(r2['r']) <= 8, 'trace: max bounds the response')
+        r = smp.request(OP_READ, GROUP, 12, {})
+        check(r['total'] == 1 and r['s'][0][0] > 0 and r['s'][0][3] > 0,
+              f'stats: the wait ticked and ran ({r["s"]})')
+        before = smp.request(OP_READ, GROUP, 12, {'reset': True})['s'][0][0]
+        r = smp.request(OP_READ, GROUP, 12, {})
+        check(r['s'][0][0] < before, f'stats: reset ({before} ticks, then {r["s"][0][0]})')
     finally:
         print(dev.output(), end='')
         dev.stop()

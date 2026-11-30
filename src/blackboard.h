@@ -23,17 +23,11 @@ struct orchard_bb_typed orchard_bb_load(struct orchard_blackboard *bb, int slot)
 /* Store `val` in `slot`, converted to the entry's type */
 void orchard_bb_store(struct orchard_blackboard *bb, int slot, struct orchard_bb_typed val);
 
-/* The int32 a node uses for "arg" / "ms" / "value": literal, or its entry's value */
-#if ORCHARD_BLACKBOARD
+/*
+ * The int32 a node uses for "arg" / "ms" / "value": literal, its entry's
+ * value, or its parameter vector entry (orchard.c)
+ */
 int32_t orchard_node_arg(const struct orchard_tree *tree, const struct orchard_node *node);
-#else
-static inline int32_t orchard_node_arg(const struct orchard_tree *tree,
-				       const struct orchard_node *node)
-{
-	(void)tree;
-	return node->arg;
-}
-#endif
 
 /* Slot index of a node's "key" / "out", -1 for none */
 static inline int orchard_node_slot(const struct orchard_node *node)

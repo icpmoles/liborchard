@@ -61,6 +61,14 @@
  * blackboard entry. Subtrees are expanded when the tree is loaded: each
  * instance takes its own nodes.
  *
+ * Parameter vector (#ORCHARD_PVEC): `"$p3"` in place of an integer ("arg",
+ * "ms", "n", "value", a leaf parameter, a subtree input port) reads entry 3
+ * of the vector loaded with orchard_load_pvec_json() or set in C. Not in
+ * math operands: set an entry from the vector first.
+ *
+ * Node IDs (orchard_trace.h): `"uid": 17` gives a node a stable ID (> 0,
+ * unique in the tree), needs orchard_set_node_ids().
+ *
  * Unknown keys are ignored, so "comment" can be used for notes.
  *
  * The parser works in place on the caller's buffer, stores no strings and
@@ -130,6 +138,23 @@ struct orchard_json_error {
  */
 int orchard_load_json(struct orchard_tree *tree, const char *json, size_t len,
 		      struct orchard_json_error *err);
+
+#if ORCHARD_PVEC
+/**
+ * @brief Load the parameter vector from `[100, 0.25, -3, true]`, or from an
+ * object with that array as "pvec" (other keys are ignored).
+ *
+ * Integers are ORCHARD_PV_INT, numbers with a fraction or an exponent
+ * ORCHARD_PV_FLOAT, true / false the ints 1 / 0. Entries after the last value
+ * are zeroed. Fails, leaving the vector as it was, if there are more values
+ * than the storage given to orchard_set_pvec() or fewer than the loaded tree
+ * reads (orchard_pvec_need()). Call between ticks.
+ *
+ * @return 0 on success, -1 on error.
+ */
+int orchard_load_pvec_json(struct orchard_tree *tree, const char *json, size_t len,
+			   struct orchard_json_error *err);
+#endif
 
 #ifdef __cplusplus
 }

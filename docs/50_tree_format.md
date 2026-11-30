@@ -264,7 +264,13 @@ Cortex-M0+. In C, `orchard_new_math()` and `orchard_new_math_condition()` in
 ## Values
 
 - `"arg"` and `"ms"` are integers in the int32 range. Fractions and exponents are
-  rejected, except in `"a"` and `"b"` of `math`. `"ms"` must be zero or more.
+  rejected, except in `"a"` and `"b"` of `math` and in fixed-point leaf parameters.
+  `"ms"` must be zero or more.
+- `"$p3"` in place of an integer reads entry 3 of the parameter vector, loaded apart from
+  the tree ([15_learning.md](15_learning.md#parameter-vector)): in `"arg"`, `"ms"`,
+  `"n"`, `"value"`, leaf parameters and subtree input ports, not in math operands.
+- `"uid"` on any node gives it a stable ID, an integer > 0 unique in the tree
+  ([15_learning.md](15_learning.md#stable-node-ids)).
 - `"name"` and `"type"` are compared byte by byte. Escape sequences are not decoded,
   so names should be plain ASCII.
 

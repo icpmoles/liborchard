@@ -54,3 +54,18 @@ bool orchard_smp_rsp_leaves(zcbor_state_t *zse, const struct leaves_rsp_body_r *
 {
 	return encode_leaves_rsp_body(zse, rsp);
 }
+
+bool orchard_smp_rsp_pvec(zcbor_state_t *zse, const struct pvec_rsp_body_r *rsp)
+{
+	return encode_pvec_rsp_body(zse, rsp);
+}
+
+bool orchard_smp_rsp_trace(zcbor_state_t *zse, const struct trace_rsp_body_r *rsp)
+{
+	return encode_trace_rsp_body(zse, rsp);
+}
+
+bool orchard_smp_rsp_stats(zcbor_state_t *zse, const struct stats_rsp_body_r *rsp)
+{
+	return encode_stats_rsp_body(zse, rsp);
+}

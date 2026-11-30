@@ -5,6 +5,9 @@
   drawing a tree file (script and Sphinx directive)
 - [C API](10_api.md): setting up a tree, building one in code, writing leaves, ticking,
   reporting status
+- [Tuning, tracing and reproducible runs](15_learning.md): the parameter vector
+  (`"$pN"`), fixed-point leaf parameters, deterministic ticks and random numbers, stable
+  node IDs, the trace ring and per-node stats
 - [Platforms](60_porting.md): Zephyr, POSIX (Linux, QNX), and adding a new port
 - [SMP group](65_smp.md): read the tree and its live status from a host over MCUmgr
 - [Leaves in WebAssembly](70_wasm.md): leaf types written in C, compiled to WebAssembly

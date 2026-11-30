@@ -7,6 +7,8 @@ Headers:
 - `orchard/orchard_build.h`: build a tree in C instead of loading JSON
 - `orchard/orchard_port.h`: clock and `orchard_load_json_file()`, implemented per platform
 - `orchard/orchard_report.h`: walk the tree, read each node's last status, print it
+- `orchard/orchard_trace.h`: stable node IDs, the trace ring, per-node stats
+  ([15_learning.md](15_learning.md))
 - `orchard/orchard_mgmt.h`: Zephyr only, serve the tree over SMP ([65_smp.md](65_smp.md))
 - `orchard/orchard.hpp`: C++14 interface, trees checked by the compiler
   ([Using from C++](#using-from-c))
@@ -254,8 +256,8 @@ default, that a tree sets per node. Give them to the leaf's table entry with
 enum { GLOW_MAX, GLOW_PERIOD };
 
 static const struct orchard_param_def glow_params[] = {
-	[GLOW_MAX] = {"max", 100},      /* peak brightness, percent */
-	[GLOW_PERIOD] = {"period", 2000}, /* ms */
+	[GLOW_MAX] = ORCHARD_PARAM("max", 100),       /* peak brightness, percent */
+	[GLOW_PERIOD] = ORCHARD_PARAM("period", 2000), /* ms */
 };
 
 static const struct orchard_leaf_def leaves[] = {
@@ -291,6 +293,9 @@ started. A leaf has at most `ORCHARD_PARAMS_MAX` (6) parameters. Each value a no
 takes one entry of the storage; parameters left at their default take none. A tree that
 sets more than the storage holds fails to load ("more leaf parameters than the parameter
 storage"). The builder sets them with `orchard_with_param()` and `orchard_bind_param()`.
+
+A parameter may be fixed-point (`ORCHARD_PARAM_Q()`), and any value may come from the
+parameter vector (`"$p3"`): see [15_learning.md](15_learning.md#typed-leaf-parameters).
 
 In the catalog of the device protocol, parameters are the leaf's in ports after `arg`,
 with the same names, order and defaults; `orchard_catalog_check()` compares them.
@@ -493,7 +498,8 @@ that CMake also uses as a test.
 
 - No heap allocation, anywhere.
 - RAM: `sizeof(struct orchard_node)` × pool size, plus one `struct orchard_tree`
-  (72 bytes on 32-bit targets, with either clock width), plus 8 bytes per entry of the
+  (on 32-bit targets: 72 bytes, with either clock width, plus what the features of
+  [15_learning.md](15_learning.md#cost) add), plus 8 bytes per entry of the
   parameter storage if leaves have parameters, plus the file buffer if you load from a file.
 - Each tick first clears the "ticked" flag of every node, one byte write per node.
 - Stack while loading: the parser recurses once per level of JSON nesting, capped at

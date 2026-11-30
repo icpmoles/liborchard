@@ -16,6 +16,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <zcbor_common.h>
+#include "orchard_smp_limits.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -82,6 +83,76 @@ struct bb_req_off {
 struct bb_req {
 	struct bb_req_off bb_req_off;
 	bool bb_req_off_present;
+};
+
+struct trace_req_max {
+	uint32_t trace_req_max;
+};
+
+struct trace_req {
+	struct trace_req_max trace_req_max;
+	bool trace_req_max_present;
+};
+
+struct stats_req_off {
+	uint32_t stats_req_off;
+};
+
+struct stats_req_reset {
+	bool stats_req_reset;
+};
+
+struct stats_req {
+	struct stats_req_off stats_req_off;
+	bool stats_req_off_present;
+	struct stats_req_reset stats_req_reset;
+	bool stats_req_reset_present;
+};
+
+#ifndef ORCHARD_SMP_TYPE_LITERAL_R
+#define ORCHARD_SMP_TYPE_LITERAL_R
+struct literal_r {
+	union {
+		int32_t literal_i32_m;
+		float literal_float16;
+		float literal_float32;
+		bool literal_bool;
+	};
+	enum {
+		literal_i32_m_c,
+		literal_float16_c,
+		literal_float32_c,
+		literal_bool_c,
+	} literal_choice;
+};
+#endif
+
+struct pvec_req_v_r {
+	struct literal_r pvec_req_v_literal_m[ORCHARD_SMP_MAX_PVEC];
+	size_t pvec_req_v_literal_m_count;
+};
+
+struct pvec_req_seed {
+	uint32_t pvec_req_seed;
+};
+
+struct pvec_req_persist {
+	bool pvec_req_persist;
+};
+
+struct pvec_req_restart {
+	bool pvec_req_restart;
+};
+
+struct pvec_req {
+	struct pvec_req_v_r pvec_req_v;
+	bool pvec_req_v_present;
+	struct pvec_req_seed pvec_req_seed;
+	bool pvec_req_seed_present;
+	struct pvec_req_persist pvec_req_persist;
+	bool pvec_req_persist_present;
+	struct pvec_req_restart pvec_req_restart;
+	bool pvec_req_restart_present;
 };
 
 #ifdef __cplusplus

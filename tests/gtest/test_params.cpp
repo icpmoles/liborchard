@@ -31,7 +31,7 @@ orchard_tree *ticking;
 std::vector<Seen> calls;
 std::vector<int32_t> inits;
 
-const orchard_param_def glow_params[] = {{"max", 100}, {"period", 2000}};
+const orchard_param_def glow_params[] = {ORCHARD_PARAM("max", 100), ORCHARD_PARAM("period", 2000)};
 
 orchard_status glow(void *, int32_t, uint32_t *)
 {

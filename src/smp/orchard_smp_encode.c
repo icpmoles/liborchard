@@ -39,6 +39,7 @@ static bool encode_repeated_err_loc_port(zcbor_state_t *state, const struct err_
 static bool encode_err_loc(zcbor_state_t *state, const struct err_loc *input);
 static bool encode_repeated_node_desc_a(zcbor_state_t *state, const struct node_desc_a *input);
 static bool encode_repeated_node_desc_b(zcbor_state_t *state, const struct node_desc_b *input);
+static bool encode_repeated_node_desc_i(zcbor_state_t *state, const struct node_desc_i *input);
 static bool encode_repeated_node_desc_k(zcbor_state_t *state, const struct node_desc_k *input);
 static bool encode_repeated_node_desc_n(zcbor_state_t *state, const struct node_desc_n *input);
 static bool encode_node_desc(zcbor_state_t *state, const struct node_desc *input);
@@ -51,6 +52,7 @@ static bool encode_repeated_leaf_scan_id(zcbor_state_t *state, const struct leaf
 static bool encode_repeated_leaf_scan_msg(zcbor_state_t *state, const struct leaf_scan_msg *input);
 static bool encode_repeated_leaf_scan_name(zcbor_state_t *state, const struct leaf_scan_name *input);
 static bool encode_leaf_scan(zcbor_state_t *state, const struct leaf_scan *input);
+static bool encode_node_stats(zcbor_state_t *state, const struct node_stats *input);
 static bool encode_repeated_info_rsp_body_fs(zcbor_state_t *state, const struct info_rsp_body_fs_r *input);
 static bool encode_repeated_info_rsp_body_up(zcbor_state_t *state, const struct info_rsp_body_up *input);
 static bool encode_repeated_mem_ram(zcbor_state_t *state, const struct mem_ram *input);
@@ -64,6 +66,9 @@ static bool encode_repeated_info_rsp_body_run(zcbor_state_t *state, const struct
 static bool encode_repeated_load_result_at(zcbor_state_t *state, const struct load_result_at *input);
 static bool encode_load_result(zcbor_state_t *state, const struct load_result *input);
 static bool encode_repeated_info_rsp_body_last(zcbor_state_t *state, const struct info_rsp_body_last *input);
+static bool encode_stats_rsp_body(zcbor_state_t *state, const struct stats_rsp_body_r *input);
+static bool encode_trace_rsp_body(zcbor_state_t *state, const struct trace_rsp_body_r *input);
+static bool encode_pvec_rsp_body(zcbor_state_t *state, const struct pvec_rsp_body_r *input);
 static bool encode_leaves_rsp_body(zcbor_state_t *state, const struct leaves_rsp_body_r *input);
 static bool encode_bb_rsp_body(zcbor_state_t *state, const struct bb_rsp_body_r *input);
 static bool encode_activate_rsp_body_gen(zcbor_state_t *state, const struct activate_rsp_body_gen *input);
@@ -202,6 +207,20 @@ static bool encode_repeated_node_desc_b(
 	return res;
 }
 
+static bool encode_repeated_node_desc_i(
+		zcbor_state_t *state, const struct node_desc_i *input)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"i", tmp_str.len = sizeof("i") - 1, &tmp_str)))))
+	&& ((((((*input).node_desc_i <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).node_desc_i)))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
 static bool encode_repeated_node_desc_k(
 		zcbor_state_t *state, const struct node_desc_k *input)
 {
@@ -234,17 +253,18 @@ static bool encode_node_desc(
 	zcbor_log("%s\r\n", __func__);
 	struct zcbor_string tmp_str;
 
-	bool res = (((zcbor_map_start_encode(state, 7) && (((!(*input).node_desc_a_present || encode_repeated_node_desc_a(state, (&(*input).node_desc_a)))
+	bool res = (((zcbor_map_start_encode(state, 8) && (((!(*input).node_desc_a_present || encode_repeated_node_desc_a(state, (&(*input).node_desc_a)))
 	&& (!(*input).node_desc_b_present || encode_repeated_node_desc_b(state, (&(*input).node_desc_b)))
 	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"d", tmp_str.len = sizeof("d") - 1, &tmp_str)))))
 	&& ((((((*input).node_desc_d <= UINT16_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
 	&& (zcbor_uint32_encode(state, (&(*input).node_desc_d))))
+	&& (!(*input).node_desc_i_present || encode_repeated_node_desc_i(state, (&(*input).node_desc_i)))
 	&& (!(*input).node_desc_k_present || encode_repeated_node_desc_k(state, (&(*input).node_desc_k)))
 	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"l", tmp_str.len = sizeof("l") - 1, &tmp_str)))))
 	&& (zcbor_tstr_encode(state, (&(*input).node_desc_l))))
 	&& (!(*input).node_desc_n_present || encode_repeated_node_desc_n(state, (&(*input).node_desc_n)))
 	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"t", tmp_str.len = sizeof("t") - 1, &tmp_str)))))
-	&& (zcbor_tstr_encode(state, (&(*input).node_desc_t))))) || (zcbor_list_map_end_force_encode(state), false)) && zcbor_map_end_encode(state, 7))));
+	&& (zcbor_tstr_encode(state, (&(*input).node_desc_t))))) || (zcbor_list_map_end_force_encode(state), false)) && zcbor_map_end_encode(state, 8))));
 
 	log_result(state, res, __func__);
 	return res;
@@ -389,6 +409,28 @@ static bool encode_leaf_scan(
 	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"size", tmp_str.len = sizeof("size") - 1, &tmp_str)))))
 	&& ((((((*input).leaf_scan_size <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
 	&& (zcbor_uint32_encode(state, (&(*input).leaf_scan_size))))) || (zcbor_list_map_end_force_encode(state), false)) && zcbor_map_end_encode(state, 6))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool encode_node_stats(
+		zcbor_state_t *state, const struct node_stats *input)
+{
+	zcbor_log("%s\r\n", __func__);
+
+	bool res = (((zcbor_list_start_encode(state, 6) && (((((((((*input).node_stats_ticks <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).node_stats_ticks))))
+	&& (((((((*input).node_stats_successes <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).node_stats_successes))))
+	&& (((((((*input).node_stats_failures <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).node_stats_failures))))
+	&& (((((((*input).node_stats_running <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).node_stats_running))))
+	&& (((((((*input).node_stats_halts <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).node_stats_halts))))
+	&& (((((((*input).node_stats_running_ms <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).node_stats_running_ms))))) || (zcbor_list_map_end_force_encode(state), false)) && zcbor_list_end_encode(state, 6))));
 
 	log_result(state, res, __func__);
 	return res;
@@ -583,6 +625,69 @@ static bool encode_repeated_info_rsp_body_last(
 
 	bool res = ((((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"last", tmp_str.len = sizeof("last") - 1, &tmp_str)))))
 	&& (encode_load_result(state, (&(*input).info_rsp_body_last)))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool encode_stats_rsp_body(
+		zcbor_state_t *state, const struct stats_rsp_body_r *input)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"s", tmp_str.len = sizeof("s") - 1, &tmp_str)))))
+	&& (zcbor_list_start_encode(state, ORCHARD_SMP_MAX_STATS) && ((zcbor_multi_encode_minmax(0, ORCHARD_SMP_MAX_STATS, &(*input).stats_rsp_body_s_node_stats_m_count, (zcbor_encoder_t *)encode_node_stats, state, (*&(*input).stats_rsp_body_s_node_stats_m), sizeof(struct node_stats))) || (zcbor_list_map_end_force_encode(state), false)) && zcbor_list_end_encode(state, ORCHARD_SMP_MAX_STATS)))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"gen", tmp_str.len = sizeof("gen") - 1, &tmp_str)))))
+	&& ((((((*input).stats_rsp_body_gen <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).stats_rsp_body_gen))))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"off", tmp_str.len = sizeof("off") - 1, &tmp_str)))))
+	&& ((((((*input).stats_rsp_body_off <= UINT16_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).stats_rsp_body_off))))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"total", tmp_str.len = sizeof("total") - 1, &tmp_str)))))
+	&& ((((((*input).stats_rsp_body_total <= UINT16_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).stats_rsp_body_total)))))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool encode_trace_rsp_body(
+		zcbor_state_t *state, const struct trace_rsp_body_r *input)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"r", tmp_str.len = sizeof("r") - 1, &tmp_str)))))
+	&& (zcbor_bstr_encode(state, (&(*input).trace_rsp_body_r))))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"gen", tmp_str.len = sizeof("gen") - 1, &tmp_str)))))
+	&& ((((((*input).trace_rsp_body_gen <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).trace_rsp_body_gen))))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"drop", tmp_str.len = sizeof("drop") - 1, &tmp_str)))))
+	&& ((((((*input).trace_rsp_body_drop <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).trace_rsp_body_drop))))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"left", tmp_str.len = sizeof("left") - 1, &tmp_str)))))
+	&& ((((((*input).trace_rsp_body_left <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).trace_rsp_body_left)))))));
+
+	log_result(state, res, __func__);
+	return res;
+}
+
+static bool encode_pvec_rsp_body(
+		zcbor_state_t *state, const struct pvec_rsp_body_r *input)
+{
+	zcbor_log("%s\r\n", __func__);
+	struct zcbor_string tmp_str;
+
+	bool res = ((((((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"v", tmp_str.len = sizeof("v") - 1, &tmp_str)))))
+	&& (zcbor_list_start_encode(state, ORCHARD_SMP_MAX_PVEC) && ((zcbor_multi_encode_minmax(0, ORCHARD_SMP_MAX_PVEC, &(*input).pvec_rsp_body_v_literal_m_count, (zcbor_encoder_t *)encode_literal, state, (*&(*input).pvec_rsp_body_v_literal_m), sizeof(struct literal_r))) || (zcbor_list_map_end_force_encode(state), false)) && zcbor_list_end_encode(state, ORCHARD_SMP_MAX_PVEC)))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"gen", tmp_str.len = sizeof("gen") - 1, &tmp_str)))))
+	&& ((((((*input).pvec_rsp_body_gen <= UINT32_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).pvec_rsp_body_gen))))
+	&& (((zcbor_tstr_encode(state, ((tmp_str.value = (uint8_t *)"need", tmp_str.len = sizeof("need") - 1, &tmp_str)))))
+	&& ((((((*input).pvec_rsp_body_need <= UINT16_MAX)) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))) || (zcbor_error(state, ZCBOR_ERR_WRONG_RANGE), false))
+	&& (zcbor_uint32_encode(state, (&(*input).pvec_rsp_body_need)))))));
 
 	log_result(state, res, __func__);
 	return res;
@@ -863,4 +968,40 @@ int orchard_smp_cbor_encode_leaves_rsp_body(
 
 	return zcbor_entry_function(payload, payload_len, (void *)input, payload_len_out, states,
 		(zcbor_decoder_t *)encode_leaves_rsp_body, sizeof(states) / sizeof(zcbor_state_t), 4);
+}
+
+
+int orchard_smp_cbor_encode_pvec_rsp_body(
+		uint8_t *payload, size_t payload_len,
+		const struct pvec_rsp_body_r *input,
+		size_t *payload_len_out)
+{
+	zcbor_state_t states[4];
+
+	return zcbor_entry_function(payload, payload_len, (void *)input, payload_len_out, states,
+		(zcbor_decoder_t *)encode_pvec_rsp_body, sizeof(states) / sizeof(zcbor_state_t), 3);
+}
+
+
+int orchard_smp_cbor_encode_trace_rsp_body(
+		uint8_t *payload, size_t payload_len,
+		const struct trace_rsp_body_r *input,
+		size_t *payload_len_out)
+{
+	zcbor_state_t states[2];
+
+	return zcbor_entry_function(payload, payload_len, (void *)input, payload_len_out, states,
+		(zcbor_decoder_t *)encode_trace_rsp_body, sizeof(states) / sizeof(zcbor_state_t), 4);
+}
+
+
+int orchard_smp_cbor_encode_stats_rsp_body(
+		uint8_t *payload, size_t payload_len,
+		const struct stats_rsp_body_r *input,
+		size_t *payload_len_out)
+{
+	zcbor_state_t states[4];
+
+	return zcbor_entry_function(payload, payload_len, (void *)input, payload_len_out, states,
+		(zcbor_decoder_t *)encode_stats_rsp_body, sizeof(states) / sizeof(zcbor_state_t), 4);
 }

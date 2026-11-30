@@ -178,11 +178,3 @@ int orchard_bb_out_bool(struct orchard_blackboard *bb, bool v)
 
 	return out_typed(bb, t);
 }
-
-int32_t orchard_node_arg(const struct orchard_tree *tree, const struct orchard_node *node)
-{
-	if ((node->flags & ORCHARD_FLAG_ARG_BB) != 0U && tree->bb != NULL) {
-		return orchard_bb_get_int(tree->bb, node->arg);
-	}
-	return node->arg;
-}

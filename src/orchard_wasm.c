@@ -92,8 +92,11 @@ static int32_t native_param(wasm_exec_env_t env, int32_t i)
 
 static uint32_t native_now_ms(wasm_exec_env_t env)
 {
+	const struct orchard_tree *tree = tree_of();
+
 	ARG_UNUSED(env);
-	return (uint32_t)orchard_port_now_ms();
+	/* The tick's time, so leaves see the fixed step too (orchard_set_fixed_step()) */
+	return (uint32_t)((tree != NULL) ? orchard_now(tree) : orchard_port_now_ms());
 }
 
 static void native_log(wasm_exec_env_t env, const char *msg)
@@ -595,6 +598,7 @@ static void add_leaf(struct slot *s, struct orchard_leaf_def *def)
 		if (p->dir == 0U) {
 			s->params[np].name = p->name;
 			s->params[np].def = p->has_default ? p->def : 0;
+			s->params[np].frac_bits = 0;
 			np++;
 		}
 	}

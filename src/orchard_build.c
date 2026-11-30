@@ -241,9 +241,9 @@ struct orchard_node *orchard_new_threaded(struct orchard_builder *b, const char 
 	return new_leaf(b, name, arg, ORCHARD_THREADED, 0);
 }
 
-/* Store parameter `param` of a leaf node, a literal or a slot */
+/* Store parameter `param` of a leaf node: a literal, a slot or a vector index (ORCHARD_PARAM_*) */
 static struct orchard_node *put_param(struct orchard_builder *b, struct orchard_node *node,
-				      const char *param, int32_t value, bool bb)
+				      const char *param, int32_t value, uint8_t src)
 {
 	int i;
 
@@ -258,7 +258,7 @@ static struct orchard_node *put_param(struct orchard_builder *b, struct orchard_
 		b->err_name = param;
 		return fail(b, "leaf has no such parameter");
 	}
-	if (orchard_param_put(b->tree, node, (size_t)i, value, bb) != 0) {
+	if (orchard_param_put(b->tree, node, (size_t)i, value, src) != 0) {
 		return fail(b, "more leaf parameters than the parameter storage");
 	}
 	return node;
@@ -270,7 +270,7 @@ struct orchard_node *orchard_with_param(struct orchard_builder *b, struct orchar
 	if (b->err != NULL) {
 		return NULL;
 	}
-	return put_param(b, node, param, value, false);
+	return put_param(b, node, param, value, ORCHARD_PARAM_LITERAL);
 }
 
 #if ORCHARD_BLACKBOARD
@@ -362,7 +362,7 @@ struct orchard_node *orchard_bind_param(struct orchard_builder *b, struct orchar
 	if (slot < 0) {
 		return NULL;
 	}
-	return put_param(b, node, param, slot, true);
+	return put_param(b, node, param, slot, ORCHARD_PARAM_ENTRY);
 }
 
 struct orchard_node *orchard_bind_out(struct orchard_builder *b, struct orchard_node *node,
@@ -591,3 +591,77 @@ struct orchard_node *orchard_new_always(struct orchard_builder *b, bool success)
 {
 	return new_node(b, success ? ORCHARD_ALWAYS_SUCCESS : ORCHARD_ALWAYS_FAILURE);
 }
+
+#if ORCHARD_PVEC
+/* Entry `index` of the vector, noted as read by the tree */
+static bool use_pvec(struct orchard_builder *b, size_t index)
+{
+	if (b->tree->pvec == NULL) {
+		fail(b, "no parameter vector");
+		return false;
+	}
+	if (index >= b->tree->pvec_size) {
+		fail(b, "parameter vector index out of range");
+		return false;
+	}
+	if (index + 1U > b->tree->pvec_need) {
+		b->tree->pvec_need = index + 1U;
+	}
+	return true;
+}
+
+struct orchard_node *orchard_bind_pvec(struct orchard_builder *b, struct orchard_node *node,
+				       size_t index)
+{
+	if (node == NULL || b->err != NULL) {
+		return NULL;
+	}
+	if ((orchard_type_desc(node->type)->keys & KEY_VALUE) == 0U) {
+		return fail(b, "node has no value to bind");
+	}
+	if (!use_pvec(b, index)) {
+		return NULL;
+	}
+	node->arg = (int32_t)index;
+	node->flags = (uint8_t)((node->flags & ~ORCHARD_FLAG_ARG_BB) | ORCHARD_FLAG_ARG_PV);
+	return node;
+}
+
+struct orchard_node *orchard_bind_param_pvec(struct orchard_builder *b, struct orchard_node *node,
+					     const char *param, size_t index)
+{
+	if (node == NULL || b->err != NULL) {
+		return NULL;
+	}
+	if (!use_pvec(b, index)) {
+		return NULL;
+	}
+	return put_param(b, node, param, (int32_t)index, ORCHARD_PARAM_PVEC);
+}
+#endif
+
+#if ORCHARD_NODE_IDS
+struct orchard_node *orchard_with_uid(struct orchard_builder *b, struct orchard_node *node,
+				      uint32_t uid)
+{
+	size_t idx;
+
+	if (node == NULL || b->err != NULL) {
+		return NULL;
+	}
+	idx = (size_t)(node - b->tree->pool);
+	if (uid == 0U || uid > (uint32_t)INT32_MAX) {
+		return fail(b, "\"uid\" must be > 0");
+	}
+	if (idx >= b->tree->ids_size) {
+		return fail(b, "\"uid\" needs node ID storage");
+	}
+	for (size_t i = 0; i < b->tree->used && i < b->tree->ids_size; i++) {
+		if (i != idx && b->tree->ids[i] == uid) {
+			return fail(b, "duplicate \"uid\"");
+		}
+	}
+	b->tree->ids[idx] = uid;
+	return node;
+}
+#endif
